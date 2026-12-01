@@ -272,6 +272,7 @@ class TestProductionFailClosed:
 
         monkeypatch.setenv("DSP_ENVIRONMENT", "production")
         monkeypatch.setenv("DSP_INVESTMENT_DATA_PROVIDER", "upstox")
+        monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")
         monkeypatch.setenv("DSP_UPSTOX_ANALYTICS_TOKEN", _SECRET)
         monkeypatch.setenv("DSP_FINANCIAL_STATEMENT_API_KEY", "test-statement-key")
         monkeypatch.setenv(

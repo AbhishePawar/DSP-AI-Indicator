@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from contracts.enums import AssetClass
+from data_engine.reference_catalog import ReferenceCatalog
 
 _BSE_CODE_RE = re.compile(r"^\d{5,6}$")
 _TICKER_RE = re.compile(r"^[A-Za-z0-9.\-]{1,32}$")
@@ -31,7 +32,7 @@ class AssetIdentity:
     query: str
     symbol: str
     name: str
-    asset_class: AssetClass
+    asset_class: AssetClass | None
     exchange: str
     currency: str
     unit: str = "shares"
@@ -44,16 +45,42 @@ class AssetIdentity:
     ambiguous: bool = False
     candidates: tuple[dict[str, Any], ...] = ()
     provenance: str = "dsp.asset_resolver.master"
+    reference_id: str | None = None
+    reference_category: str | None = None
+    reference_source: str | None = None
+    reference_isins: tuple[str, ...] = ()
+    fund_plan: str | None = None
+    fund_option: str | None = None
+
+    @property
+    def identity_verified(self) -> bool:
+        # Conservative eligibility for existing identity records.
+        # Catalog candidates require separate evidence verification.
+        return (
+            not self.ambiguous
+            and self.provenance in {
+                "dsp.asset_resolver.equity_ticker_master",
+                "dsp.asset_resolver.equity_name_master",
+                "dsp.asset_resolver.bse_code_master",
+            }
+            and bool(self.isin)
+        )
 
     @property
     def allows_equity_valuation(self) -> bool:
         """Only equities are eligible for DCF, Owner Earnings, and Buffett indicator."""
-        return self.asset_class is AssetClass.EQUITY
+        return (
+            self.asset_class is AssetClass.EQUITY
+            and self.identity_verified
+        )
 
     @property
     def allows_buffett_analysis(self) -> bool:
         """Buffett indicator applies strictly to equities."""
-        return self.asset_class is AssetClass.EQUITY
+        return (
+            self.asset_class is AssetClass.EQUITY
+            and self.identity_verified
+        )
 
     @property
     def allows_commodity_research(self) -> bool:
@@ -65,7 +92,11 @@ class AssetIdentity:
             "query": self.query,
             "symbol": self.symbol,
             "name": self.name,
-            "asset_class": self.asset_class.value,
+            "asset_class": (
+                self.asset_class.value
+                if self.asset_class is not None
+                else None
+            ),
             "exchange": self.exchange,
             "currency": self.currency,
             "unit": self.unit,
@@ -76,13 +107,30 @@ class AssetIdentity:
             "sector": self.sector,
             "macro_drivers": list(self.macro_drivers),
             "ambiguous": self.ambiguous,
+            "identity_verified": self.identity_verified,
+            "reference_id": self.reference_id,
+            "reference_category": self.reference_category,
+            "reference_source": self.reference_source,
+            "reference_isins": list(self.reference_isins),
+            "fund_plan": self.fund_plan,
+            "fund_option": self.fund_option,
             "candidates": list(self.candidates),
             "provenance": self.provenance,
             "analytical_eligibility": {
                 "equity_valuation": self.allows_equity_valuation,
                 "buffett_analysis": self.allows_buffett_analysis,
                 "commodity_research": self.allows_commodity_research,
-                "market_quote": True,
+                "market_quote": (
+                    not self.ambiguous
+                    and self.reference_category is None
+                    and (
+                        self.identity_verified
+                        or self.asset_class in {
+                            AssetClass.COMMODITY,
+                            AssetClass.INDEX,
+                        }
+                    )
+                ),
                 "ai_research": True,
             },
         }
@@ -503,9 +551,115 @@ _EQUITIES_REFERENCE: tuple[dict[str, Any], ...] = (
 class AssetResolutionService:
     """Thread-safe dynamic asset resolution and classification service."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        reference_catalog: ReferenceCatalog | None = None,
+    ) -> None:
+        self._reference_catalog = reference_catalog
         self._lock = threading.Lock()
         self._dynamic_cache: dict[str, AssetIdentity] = {}
+
+    def _resolve_reference(
+        self,
+        query: str,
+        exchange: str | None,
+        currency: str,
+    ) -> AssetIdentity | None:
+
+        catalog = self._reference_catalog
+
+        if catalog is None:
+            return None
+
+        if currency.strip().upper() != "INR":
+            return None
+
+        matches = catalog.resolve(query, exchange)
+
+        if not matches:
+            return None
+
+        def candidate(record):
+            return {
+                "reference_id": record.instrument_id,
+                "symbol": record.symbol,
+                "name": record.name,
+                "exchange": record.exchange,
+                "category": record.category,
+                "isins": list(record.isins),
+                "fund_plan": record.plan or None,
+                "fund_option": record.option or None,
+            }
+
+        if len(matches) > 1:
+            return AssetIdentity(
+                query=query,
+                symbol=query.upper(),
+                name=query,
+                asset_class=None,
+                exchange=exchange or "",
+                currency="INR",
+                ambiguous=True,
+                candidates=tuple(
+                    candidate(record)
+                    for record in matches[:50]
+                ),
+                provenance="dsp.asset_resolver.reference_ambiguous",
+            )
+
+        record = matches[0]
+
+        classification = {
+            "equity_candidate": AssetClass.EQUITY,
+            "fund": AssetClass.FUND,
+        }.get(record.category)
+
+        isin = (
+            record.isins[0]
+            if len(record.isins) == 1
+            else None
+        )
+
+        venues = set()
+
+        if isin:
+            venues = {
+                item.exchange
+                for item in catalog.resolve(isin)
+                if item.exchange in {"NSE", "BSE"}
+                and isin in item.isins
+            }
+
+        return AssetIdentity(
+            query=query,
+            symbol=record.symbol,
+            name=record.name,
+            asset_class=classification,
+            exchange=record.exchange,
+            currency="INR",
+            unit=(
+                "shares"
+                if classification is AssetClass.EQUITY
+                else "units"
+            ),
+            bse_code=(
+                record.exchange_code or None
+                if record.exchange == "BSE"
+                else None
+            ),
+            isin=isin,
+            dual_listed=(
+                record.exchange in {"NSE", "BSE"}
+                and {"NSE", "BSE"}.issubset(venues)
+            ),
+            provenance="dsp.asset_resolver.reference_candidate",
+            reference_id=record.instrument_id,
+            reference_category=record.category,
+            reference_source=record.source,
+            reference_isins=record.isins,
+            fund_plan=record.plan or None,
+            fund_option=record.option or None,
+        )
 
     @staticmethod
     def _normalize(text: str) -> str:
@@ -525,11 +679,16 @@ class AssetResolutionService:
             return None
 
         cache_key = (
-            f"{raw.upper()}:{preferred_exchange.upper() if preferred_exchange else ''}"
+            f"{raw.upper()}:"
+            f"{preferred_exchange.strip().upper() if preferred_exchange else ''}:"
+            f"{currency.strip().upper()}"
         )
         with self._lock:
             cached = self._dynamic_cache.get(cache_key)
-            if cached is not None:
+            if (
+                cached is not None
+                and self._reference_catalog is None
+            ):
                 return cached
 
         norm = self._normalize(raw)
@@ -542,6 +701,13 @@ class AssetResolutionService:
                 or upper == comm.symbol
                 or norm == self._normalize(comm.query)
             ):
+                if (
+                    preferred_exchange
+                    and preferred_exchange.strip().upper()
+                    != comm.exchange
+                ):
+                    continue
+
                 res = AssetIdentity(
                     query=raw,
                     symbol=comm.symbol,
@@ -568,6 +734,13 @@ class AssetResolutionService:
                 or upper == idx.symbol
                 or norm == self._normalize(idx.query)
             ):
+                if (
+                    preferred_exchange
+                    and preferred_exchange.strip().upper()
+                    != idx.exchange
+                ):
+                    continue
+
                 res = AssetIdentity(
                     query=raw,
                     symbol=idx.symbol,
@@ -587,6 +760,27 @@ class AssetResolutionService:
                 )
                 self._cache(cache_key, res)
                 return res
+
+        if self._reference_catalog is not None:
+
+            venue = (
+                preferred_exchange.strip().upper()
+                if preferred_exchange
+                else None
+            )
+
+            if venue in {None, "NSE", "BSE", "AMFI"}:
+
+                return self._resolve_reference(
+                    raw,
+                    venue,
+                    currency,
+                )
+
+            # Built-in commodity and index matches have already
+            # been evaluated. Unsupported venues must not reach
+            # speculative legacy equity fallback.
+            return None
 
         # 3. Numeric BSE Scrip Code
         if _BSE_CODE_RE.match(raw):
@@ -751,10 +945,19 @@ class AssetResolutionService:
 
     def _cache(self, key: str, value: AssetIdentity) -> None:
         with self._lock:
+            self._dynamic_cache.pop(key, None)
             self._dynamic_cache[key] = value
 
+            while len(self._dynamic_cache) > 4096:
+                oldest = next(iter(self._dynamic_cache))
+                del self._dynamic_cache[oldest]
+
     def register_dynamic_asset(self, asset: AssetIdentity) -> None:
-        cache_key = f"{asset.query.upper()}:{asset.exchange.upper()}"
+        cache_key = (
+            f"{asset.query.strip().upper()}:"
+            f"{asset.exchange.strip().upper()}:"
+            f"{asset.currency.strip().upper()}"
+        )
         self._cache(cache_key, asset)
 
 

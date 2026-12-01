@@ -340,30 +340,67 @@ def _validate_currency_set(
     periods: tuple[AuthenticatedStatementPeriod, ...],
     quote_currency: str | None,
 ) -> str:
-    currencies = {
-        (p.reporting_currency or "").strip().upper()
-        for p in periods
-        if (p.reporting_currency or "").strip()
-    }
-    if not currencies:
+    """Require a complete, homogeneous currency basis."""
+
+    if not periods:
         raise AuthenticatedValuationError(
-            f"{DATA_UNAVAILABLE} (statement currency missing)"
+            f"{DATA_UNAVAILABLE} (statement periods missing)"
         )
-    if len(currencies) > 1:
+
+    currencies = set()
+
+    for period in periods:
+        raw = period.reporting_currency
+
+        if not isinstance(raw, str) or not raw.strip():
+            raise AuthenticatedValuationError(
+                f"{DATA_UNAVAILABLE} (statement currency missing)"
+            )
+
+        currency = raw.strip().upper()
+
+        if (
+            len(currency) != 3
+            or not currency.isascii()
+            or not currency.isalpha()
+        ):
+            raise AuthenticatedValuationError(
+                f"{DATA_UNAVAILABLE} (invalid statement currency)"
+            )
+
+        currencies.add(currency)
+
+    if len(currencies) != 1:
         raise AuthenticatedValuationError(
             f"{DATA_UNAVAILABLE} (mixed statement currencies)"
         )
+
     reporting = next(iter(currencies))
-    if len(reporting) != 3:
+
+    if (
+        not isinstance(quote_currency, str)
+        or not quote_currency.strip()
+    ):
         raise AuthenticatedValuationError(
-            f"{DATA_UNAVAILABLE} (invalid statement currency)"
+            f"{DATA_UNAVAILABLE} (quote currency missing)"
         )
-    if quote_currency:
-        q = quote_currency.strip().upper()
-        if q and q != reporting:
-            raise AuthenticatedValuationError(
-                f"{DATA_UNAVAILABLE} (quote/statement currency mismatch)"
-            )
+
+    trading = quote_currency.strip().upper()
+
+    if (
+        len(trading) != 3
+        or not trading.isascii()
+        or not trading.isalpha()
+    ):
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} (invalid quote currency)"
+        )
+
+    if trading != reporting:
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} (quote/statement currency mismatch)"
+        )
+
     return reporting
 
 
@@ -502,6 +539,14 @@ def _resolve_price(quote: AuthenticatedMarketQuote) -> float:
     return float(price)
 
 
+def _first_available_number(
+    primary: float | None,
+    fallback: float | None,
+) -> float | None:
+    """Missing values may fall back; legitimate zero values may not."""
+    return primary if primary is not None else fallback
+
+
 def _to_fundamental_statement(
     period: AuthenticatedStatementPeriod,
     instrument: Instrument,
@@ -533,7 +578,10 @@ def _to_fundamental_statement(
         revenue=_sf(period.revenue),
         cost_of_revenue=_sf(period.cost_of_revenue),
         gross_profit=_sf(period.gross_profit),
-        operating_income=_sf(period.operating_income) or _sf(period.ebit),
+        operating_income=_first_available_number(
+            _sf(period.operating_income),
+            _sf(period.ebit),
+        ),
         net_income=_sf(period.net_income),
         eps_basic=_sf(period.eps_basic),
         eps_diluted=_sf(period.eps_diluted),
@@ -634,6 +682,33 @@ def signals_from_assessment(
     )
 
 
+def _canonical_valuation_exchange(value: str | None) -> str:
+    normalized = str(value or "").strip().upper()
+
+    return {
+        "NSE_EQ": "NSE",
+        "BSE_EQ": "BSE",
+    }.get(normalized, normalized)
+
+
+def _assert_valuation_exchange(
+    requested: str | None,
+    returned: str | None,
+    *,
+    connector: str,
+) -> None:
+
+    expected = _canonical_valuation_exchange(requested)
+    actual = _canonical_valuation_exchange(returned)
+
+    if expected and actual != expected:
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} "
+            f"({connector} exchange identity mismatch: "
+            f"requested {expected}, got {actual or 'unknown'})"
+        )
+
+
 def load_authenticated_valuation_bundle(
     ticker: str,
     *,
@@ -664,11 +739,36 @@ def load_authenticated_valuation_bundle(
         statement_service=statement_service,
         get_statements=get_statements,
     )
-    quote_currency = (
-        getattr(statements.identity, "currency", None)
-        or getattr(statements, "reporting_currency", None)
-        or currency
+    # Validate the statement identity before requesting market data.
+    _assert_valuation_exchange(
+        exchange,
+        statements.identity.exchange,
+        connector="statement",
     )
+
+    statement_symbol = str(
+        statements.identity.symbol or ""
+    ).strip().upper()
+
+    if statement_symbol != symbol:
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} "
+            "(statement symbol identity mismatch)"
+        )
+
+    # Trading currency is distinct from financial reporting currency.
+    venue = _canonical_valuation_exchange(
+        exchange or statements.identity.exchange
+    )
+
+    if venue in {"NSE", "BSE"}:
+        quote_currency = "INR"
+    else:
+        quote_currency = (
+            getattr(statements.identity, "currency", None)
+            or getattr(statements, "reporting_currency", None)
+            or currency
+        )
     quote = _fetch_quote(
         symbol,
         exchange=exchange,
@@ -676,6 +776,27 @@ def load_authenticated_valuation_bundle(
         quote_service=quote_service,
         get_quote=get_quote,
     )
+
+    # Provider callbacks and adapters must not bypass venue checks.
+    _assert_valuation_exchange(
+        exchange,
+        quote.exchange,
+        connector="quote",
+    )
+
+    _assert_valuation_exchange(
+        statements.identity.exchange,
+        quote.exchange,
+        connector="statement/quote",
+    )
+
+    if venue in {"NSE", "BSE"} and (
+        str(quote.currency or "").strip().upper() != "INR"
+    ):
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} "
+            "(Indian market quote currency must be INR)"
+        )
 
     _reject_null_provider(statements.provenance.provider_id, connector="statements")
     _reject_null_provider(quote.provenance.provider_id, connector="quote")

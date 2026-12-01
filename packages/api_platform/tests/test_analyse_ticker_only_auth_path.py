@@ -63,9 +63,9 @@ def _seed_bundle(*, revenue: float = 500.0):
                 "symbol": TICKER,
                 "exchange": EXCHANGE,
                 "company_name": "Tata Consultancy Services",
-                "currency": "USD",
+                "currency": "INR",
             },
-            "reporting_currency": "USD",
+            "reporting_currency": "INR",
             "statement_basis": "consolidated",
             "unit_scale": "actual",
             "periods": [
@@ -74,7 +74,7 @@ def _seed_bundle(*, revenue: float = 500.0):
                     "fiscal_year": 2024,
                     "period_end": "2024-12-31",
                     "filing_date": "2025-02-01",
-                    "reporting_currency": "USD",
+                    "reporting_currency": "INR",
                     "restated": False,
                     "shares_outstanding": 100.0,
                     "income_statement": {
@@ -101,7 +101,7 @@ def _seed_bundle(*, revenue: float = 500.0):
                     "period_type": "annual",
                     "fiscal_year": 2023,
                     "period_end": "2023-12-31",
-                    "reporting_currency": "USD",
+                    "reporting_currency": "INR",
                     "income_statement": {
                         "revenue": revenue * 0.9,
                         "net_income": 90.0,
@@ -136,7 +136,7 @@ def _seed_quote():
         symbol=TICKER,
         payload={
             "exchange": EXCHANGE,
-            "currency": "USD",
+            "currency": "INR",
             "current_price": 8.0,
             "previous_close": 8.0,
             "market_cap": 800.0,

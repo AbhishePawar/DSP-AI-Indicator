@@ -132,8 +132,11 @@ def unified_data_health() -> dict[str, Any]:
     global _ORCHESTRATOR
     with _LOCK:
         orch = _ORCHESTRATOR or _build_orchestrator(request)
-        if _ORCHESTRATOR is None:
-            _ORCHESTRATOR = orch
+
+        # Health-check callbacks are bound to the synthetic
+        # HEALTH request. Never publish them as a reusable
+        # orchestrator for financial data retrieval.
+
     return orch.health().to_dict()
 
 

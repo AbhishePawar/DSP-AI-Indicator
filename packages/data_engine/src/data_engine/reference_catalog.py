@@ -62,16 +62,44 @@ def listed_category(row: dict) -> str:
 
     isin = normalize(row.get("isin"))
     series = normalize(row.get("instrument_type"))
+    exchange = normalize(row.get("exchange"))
 
+    if len(isin) != 12 or not isin.isalnum():
+        return "listed_unclassified"
+
+    # An INF identifier may represent a listed fund.
+    # Do not infer its exact fund methodology from ISIN alone.
     if isin.startswith("INF"):
         return "listed_fund_candidate"
 
+    # Explicit NSE infrastructure trust series.
+    # This remains a candidate classification.
     if (
-        isin.startswith("INE")
-        and isin[6:8] == "01"
+        exchange == "NSE"
+        and series == "IV"
+        and isin.startswith("INE")
+    ):
+        return "invit_candidate"
+
+    if (
+        exchange == "NSE"
+        and series == "RR"
+        and isin.startswith("INE")
+    ):
+        return "reit_candidate"
+
+    # Correct the offset of the security-type portion of ISIN.
+    # NSE EQ series is supporting classification evidence.
+    if (
+        exchange == "NSE"
+        and series == "EQ"
+        and isin.startswith("INE")
+        and isin[7:9] == "01"
     ):
         return "equity_candidate"
 
+    # BSE groups are not equivalent to asset classifications.
+    # Do not infer equity status from group A/B alone.
     return "listed_unclassified"
 
 

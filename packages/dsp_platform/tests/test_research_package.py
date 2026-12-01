@@ -348,9 +348,9 @@ def _seed_statements(symbol: str = TICKER):
                 "symbol": symbol,
                 "exchange": "NSE",
                 "company_name": "Reliance Industries",
-                "currency": "USD",
+                "currency": "INR",
             },
-            "reporting_currency": "USD",
+            "reporting_currency": "INR",
             "statement_basis": "consolidated",
             "unit_scale": "actual",
             "periods": [
@@ -359,7 +359,7 @@ def _seed_statements(symbol: str = TICKER):
                     "fiscal_year": 2024,
                     "period_end": "2024-12-31",
                     "filing_date": "2025-02-01",
-                    "reporting_currency": "USD",
+                    "reporting_currency": "INR",
                     "restated": False,
                     "shares_outstanding": 100.0,
                     "income_statement": {
@@ -386,7 +386,7 @@ def _seed_statements(symbol: str = TICKER):
                     "period_type": "annual",
                     "fiscal_year": 2023,
                     "period_end": "2023-12-31",
-                    "reporting_currency": "USD",
+                    "reporting_currency": "INR",
                     "income_statement": {
                         "revenue": 450.0,
                         "net_income": 90.0,
@@ -415,7 +415,7 @@ def _seed_quote(symbol: str = TICKER, *, price: float = 8.0, shares: float = 100
         symbol=symbol,
         payload={
             "exchange": "NSE",
-            "currency": "USD",
+            "currency": "INR",
             "current_price": price,
             "previous_close": price,
             "market_cap": price * shares,

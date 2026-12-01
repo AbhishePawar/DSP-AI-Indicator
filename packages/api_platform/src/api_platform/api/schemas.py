@@ -91,6 +91,7 @@ class AnalyzeCompanyRequest(BaseModel):
     symbol: str = Field(min_length=1, max_length=32)
     asset_class: str = "equity"
     currency: str = "USD"
+    exchange: str | None = Field(default=None, max_length=32)
     start: date
     end: date
     as_decision_pack: bool = False

@@ -30,6 +30,11 @@ from api_platform.api.dependencies import (
     get_api_state,
     require_authenticated_actor,
 )
+from api_platform.api.identity_boundary import (
+    canonical_research_only_enabled,
+    restricted_identity_payload,
+)
+from dsp_platform.analysis_identity_policy import canonical_exchange
 from api_platform.api.exceptions import ApiValidationError
 from api_platform.api.research_orchestration_service import (
     execute_research_orchestration,
@@ -68,10 +73,32 @@ def analyze_company(
     if not owner:
         raise ApiValidationError("authentication required")
 
+    requested_class = _asset_class(body.asset_class)
+
+    if canonical_research_only_enabled():
+        payload = restricted_identity_payload(
+            body.symbol,
+            exchange=body.exchange,
+            currency=body.currency,
+            requested_asset_class=requested_class,
+        )
+
+        return ApiResponse(
+            ok=False,
+            capability="analyze_company",
+            payload=payload,
+            limitations=[
+                "Independent security identity verification is required.",
+                "Authoritative investment analysis is unavailable.",
+            ],
+            api_version=state.api_version,
+        )
+
     instrument = Instrument(
         symbol=body.symbol.strip().upper(),
-        asset_class=_asset_class(body.asset_class),
+        asset_class=requested_class,
         currency=body.currency.strip().upper(),
+        exchange=canonical_exchange(body.exchange) or None,
     )
     request = state.platform.make_request(
         instrument,

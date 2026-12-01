@@ -36,6 +36,10 @@ from api_platform.api.research_orchestration_service import (
 from api_platform.api.research_orchestration_service import (
     parse_orchestration_timeout as parse_orchestration_timeout,
 )
+from api_platform.api.identity_boundary import (
+    canonical_research_only_enabled,
+    restricted_identity_payload,
+)
 from api_platform.api.share_count_research import build_share_count_researcher
 from api_platform.api.validation import validate_analyse_request
 from dsp_platform import CompositionInputError, build_composition_request
@@ -80,6 +84,25 @@ def analyse(
             status_code=422,
             validation_errors=errors,
             correlation_id=correlation_id,
+        )
+
+    if canonical_research_only_enabled():
+        payload = restricted_identity_payload(
+            body.ticker,
+            exchange=body.exchange,
+        )
+
+        return AnalyseResponse(
+            ok=False,
+            capability="compose_intelligence",
+            payload=payload,
+            limitations=[
+                "Independent security identity verification is required.",
+                "Authoritative valuation and Buffett scoring are unavailable.",
+            ],
+            api_version=state.api_version,
+            correlation_id=correlation_id,
+            mode=body.mode,
         )
 
     try:

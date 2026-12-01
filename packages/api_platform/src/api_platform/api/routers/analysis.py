@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
@@ -12,6 +14,15 @@ from threading import BoundedSemaphore
 from dsp_platform.public_financial_research import (
     PublicFinancialResearchError,
     PublicFinancialResearchService,
+)
+
+from dsp_platform.xbrl_research_service import (
+    PublicXbrlResearchError,
+    PublicXbrlResearchService,
+)
+
+from production_platform.production.storage import (
+    LocalFilesystemStoragePort,
 )
 
 from api_platform.api.dependencies import (
@@ -218,13 +229,52 @@ def analyze_historical_financials(
 
     try:
 
-        result = PublicFinancialResearchService().analyze(
-            body.ticker.strip().upper(),
-            exchange=body.exchange.strip().upper(),
+        ticker = body.ticker.strip().upper()
+        exchange = body.exchange.strip().upper()
+
+        if body.fiscal_year == 2026:
+
+            if exchange != "NSE" or ticker not in {
+                "INFY", "HDFCBANK"
+            }:
+                raise PublicXbrlResearchError(
+                    "Unsupported historical research request"
+                )
+
+            root = os.environ.get(
+                "DSP_PUBLIC_EVIDENCE_ROOT", ""
+            ).strip()
+
+            if not root or not Path(root).is_dir():
+                raise OSError(
+                    "Public financial evidence unavailable"
+                )
+
+            service = PublicXbrlResearchService(
+                LocalFilesystemStoragePort(root)
+            )
+
+        else:
+
+            service = PublicFinancialResearchService()
+
+        result = service.analyze(
+            ticker,
+            exchange=exchange,
             fiscal_year=body.fiscal_year,
         )
 
-    except PublicFinancialResearchError:
+        if result.get("authorized_for_valuation") is not False:
+            raise ValueError(
+                "Unexpected valuation authorization"
+            )
+
+        if result.get("authenticated_provider") is not False:
+            raise ValueError(
+                "Unexpected provider authorization"
+            )
+
+    except (PublicFinancialResearchError, PublicXbrlResearchError):
 
         raise HTTPException(
             status_code=422,

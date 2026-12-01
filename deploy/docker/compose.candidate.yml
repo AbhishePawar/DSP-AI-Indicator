@@ -56,6 +56,7 @@ services:
       DSP_REGION: ${DSP_REGION:?DSP_REGION required}
       DSP_OBJECT_STORAGE_PROVIDER: local
       DSP_OBJECT_STORAGE_LOCAL_ROOT: /var/lib/dsp/artifacts/object-storage
+      DSP_PUBLIC_EVIDENCE_ROOT: /var/lib/dsp/public-evidence
       DSP_ENABLE_SECURITY: "true"
       DSP_REQUIRE_ADMIN_AUTH: "true"
       DSP_HSTS_ENABLED: "false"
@@ -73,6 +74,12 @@ services:
       - staging_api_tmp:/tmp/dsp
       - staging_backups:/var/backups/dsp
       - staging_artifacts:/var/lib/dsp/artifacts
+      - type: bind
+        source: /srv/dsp/public-evidence-candidate
+        target: /var/lib/dsp/public-evidence
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       postgres:
         condition: service_healthy

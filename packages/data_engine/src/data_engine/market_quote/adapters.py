@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from threading import Lock
 from typing import Any
 from urllib.parse import urlencode
@@ -194,6 +195,108 @@ class ConfiguredHttpQuoteAdapter(MarketQuotePort):
         data = fields if isinstance(fields, dict) else payload
         gateway = payload.get("gateway")
         upstream = payload.get("provenance")
+        # Never manufacture provider identity from the request.
+        returned_symbols = [
+            block["symbol"]
+            for block in (payload, data)
+            if "symbol" in block
+        ]
+
+        if not returned_symbols or any(
+            not isinstance(value, str)
+            or value.strip().upper() != symbol
+            for value in returned_symbols
+        ):
+            raise ProviderRequestError(
+                "market quote provider symbol missing or mismatched"
+            )
+
+        # Validate identity fields against the requested instrument.
+        for field_name in ("exchange", "currency"):
+            expected = getattr(instrument, field_name, None)
+
+            supplied = [
+                block[field_name]
+                for block in (payload, data)
+                if field_name in block
+            ]
+
+            if not supplied or any(
+                not isinstance(value, str)
+                or not value.strip()
+                for value in supplied
+            ):
+                raise ProviderRequestError(
+                    f"market quote provider {field_name} missing"
+                )
+
+            normalized = {
+                value.strip().upper()
+                for value in supplied
+            }
+
+            if len(normalized) != 1:
+                raise ProviderRequestError(
+                    f"market quote provider {field_name} conflicts"
+                )
+
+            actual = next(iter(normalized))
+
+            if expected and actual != str(expected).strip().upper():
+                raise ProviderRequestError(
+                    f"market quote provider {field_name} mismatched"
+                )
+
+            # Preserve validated identity in the field mapping.
+            data = dict(data)
+            data[field_name] = actual
+
+        # Market observation time is distinct from retrieval time.
+        timestamp_values = [
+            block["as_of"]
+            for block in (payload, data, upstream)
+            if isinstance(block, Mapping)
+            and "as_of" in block
+            and block["as_of"] is not None
+        ]
+
+        if not timestamp_values:
+            raise ProviderRequestError(
+                "market quote observation timestamp missing"
+            )
+
+        observed_times = []
+
+        for value in timestamp_values:
+            if not isinstance(value, str):
+                raise ProviderRequestError(
+                    "market quote observation timestamp invalid"
+                )
+
+            try:
+                observed = datetime.fromisoformat(
+                    value.strip().replace("Z", "+00:00")
+                )
+
+                if observed.utcoffset() is None:
+                    raise ValueError("timezone missing")
+
+                observed = observed.astimezone(UTC)
+
+            except (ValueError, OverflowError) as exc:
+                raise ProviderRequestError(
+                    "market quote observation timestamp invalid"
+                ) from exc
+
+            observed_times.append(observed)
+
+        if len(set(observed_times)) != 1:
+            raise ProviderRequestError(
+                "market quote observation timestamps conflict"
+            )
+
+        observed_at = observed_times[0]
+
         provenance_metadata = {"base_url": self.base_url}
         if isinstance(upstream, Mapping):
             for key in ("provider_id", "provider_name", "as_of", "retrieved_at"):
@@ -210,13 +313,20 @@ class ConfiguredHttpQuoteAdapter(MarketQuotePort):
             provider_name=self.provider_name,
             source_type="licensed_vendor",
             retrieved_at=utc_now(),
-            as_of=None,
+            as_of=observed_at,
             auth_mode="api_key",
             metadata=provenance_metadata,
         )
-        return build_quote_from_mapping(
+        quote = build_quote_from_mapping(
             symbol=symbol, payload=data, provenance=provenance
         )
+
+        validate_authenticated_quote(
+            quote,
+            requested_instrument=instrument,
+        )
+
+        return quote
 
     def health(self) -> QuoteProviderHealth:
         ok = bool(self.api_key.strip() and self.base_url.strip())

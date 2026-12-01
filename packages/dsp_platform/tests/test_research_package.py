@@ -425,7 +425,7 @@ def _seed_quote(symbol: str = TICKER, *, price: float = 8.0, shares: float = 100
             provider_id="memory_authenticated_quote",
             provider_name="Memory Quote",
             source_type="licensed_vendor",
-            retrieved_at=FIXED_RETRIEVED,
+            **_fixture_quote_timestamps(),
             auth_mode="api_key",
         ),
     )
@@ -485,3 +485,15 @@ def test_package_is_frozen() -> None:
     _request, _result, _public, package = _compose()
     with pytest.raises(FrozenInstanceError):
         package.source_pipeline = "analyze_decision_pack"  # type: ignore[misc]
+
+
+def _fixture_quote_timestamps():
+    """One consistent timestamp for synthetic market evidence."""
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+
+    return {
+        "retrieved_at": now,
+        "as_of": now,
+    }

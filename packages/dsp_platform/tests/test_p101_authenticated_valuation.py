@@ -179,7 +179,7 @@ def _seed_quote(
             provider_id="memory_authenticated_quote",
             provider_name="Memory Quote",
             source_type="licensed_vendor",
-            retrieved_at=FIXED_RETRIEVED,
+            **_fixture_quote_timestamps(),
             auth_mode="api_key",
         ),
     )
@@ -460,3 +460,16 @@ def test_quote_share_count_is_not_promoted_to_valuation_authority() -> None:
 
     with pytest.raises(AuthenticatedValuationError, match="verified primary-source"):
         _resolve_shares(_seed_quote(), latest, ticker=TICKER)
+
+
+
+def _fixture_quote_timestamps():
+    """One consistent timestamp for synthetic market evidence."""
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+
+    return {
+        "retrieved_at": now,
+        "as_of": now,
+    }

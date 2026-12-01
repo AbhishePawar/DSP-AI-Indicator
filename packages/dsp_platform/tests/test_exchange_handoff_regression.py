@@ -141,7 +141,7 @@ def _seed_quote():
             provider_id="memory_authenticated_quote",
             provider_name="Memory Quote",
             source_type="licensed_vendor",
-            retrieved_at=utc_now(),
+            **_fixture_quote_timestamps(),
             auth_mode="api_key",
         ),
     )
@@ -232,3 +232,15 @@ def test_missing_exchange_reproduces_financial_failure(gated_services):
     assert result.metadata.failed_stage == "financial"
     assert any("Data unavailable" in e for e in result.errors)
     assert result.investment_recommendation is None
+
+
+def _fixture_quote_timestamps():
+    """One consistent timestamp for synthetic market evidence."""
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+
+    return {
+        "retrieved_at": now,
+        "as_of": now,
+    }

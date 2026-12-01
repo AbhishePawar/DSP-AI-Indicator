@@ -26,8 +26,9 @@ def quote(current, previous):
     "invalid",
     [None, 0, -1, float("nan"), float("inf"), float("-inf")],
 )
-def test_invalid_current_price_uses_previous_close(invalid):
-    assert _resolve_price(quote(invalid, 100.0)) == 100.0
+def test_invalid_current_price_rejects_previous_close(invalid):
+    with pytest.raises(AuthenticatedValuationError):
+        _resolve_price(quote(invalid, 100.0))
 
 
 @pytest.mark.parametrize(

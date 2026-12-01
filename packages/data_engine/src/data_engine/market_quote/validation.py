@@ -46,6 +46,7 @@ class QuoteFreshnessPolicy:
     )
     max_future_seconds: float = 300.0  # 5 minutes clock skew tolerance
     require_timestamp: bool = False
+    require_timezone: bool = False
 
 
 def _check_field(name: str, field: QuoteField) -> None:
@@ -64,6 +65,7 @@ def validate_authenticated_quote(
     *,
     requested_instrument: Instrument | None = None,
     freshness_policy: QuoteFreshnessPolicy | None = None,
+    evaluation_time: datetime | None = None,
 ) -> None:
     """Reject structurally invalid quotes. Never invent replacements."""
     if not quote.symbol or not str(quote.symbol).strip():
@@ -222,6 +224,33 @@ def validate_authenticated_quote(
     if retrieved_at is None or not isinstance(retrieved_at, datetime):
         raise InvalidProviderDataError("quote missing valid retrieved_at timestamp")
 
+    if policy.require_timezone and retrieved_at.utcoffset() is None:
+        raise InvalidProviderDataError(
+            "quote retrieved_at timestamp must be timezone-aware"
+        )
+
+    if evaluation_time is not None:
+        if (
+            not isinstance(evaluation_time, datetime)
+            or evaluation_time.utcoffset() is None
+        ):
+            raise InvalidProviderDataError(
+                "quote evaluation_time must be timezone-aware"
+            )
+
+        retrieval = (
+            retrieved_at
+            if retrieved_at.utcoffset() is not None
+            else retrieved_at.replace(tzinfo=UTC)
+        )
+
+        if retrieval > evaluation_time + timedelta(
+            seconds=policy.max_future_seconds
+        ):
+            raise InvalidProviderDataError(
+                "quote retrieved_at timestamp is in the future"
+            )
+
     as_of = quote.provenance.as_of
     if policy.require_timestamp and as_of is None:
         raise InvalidProviderDataError("quote missing required as_of timestamp")
@@ -229,8 +258,36 @@ def validate_authenticated_quote(
     if as_of is not None:
         if not isinstance(as_of, datetime):
             raise InvalidProviderDataError("quote as_of timestamp must be a datetime")
-        r_tz = retrieved_at if retrieved_at.tzinfo else retrieved_at.replace(tzinfo=UTC)
-        a_tz = as_of if as_of.tzinfo else as_of.replace(tzinfo=UTC)
+        if policy.require_timezone and as_of.utcoffset() is None:
+            raise InvalidProviderDataError(
+                "quote as_of timestamp must be timezone-aware"
+            )
+
+        r_tz = (
+            retrieved_at
+            if retrieved_at.utcoffset() is not None
+            else retrieved_at.replace(tzinfo=UTC)
+        )
+        a_tz = (
+            as_of
+            if as_of.utcoffset() is not None
+            else as_of.replace(tzinfo=UTC)
+        )
+
+        evaluated_at = (
+            evaluation_time
+            if evaluation_time is not None
+            else r_tz
+        )
+
+        if evaluation_time is not None and (
+            a_tz > evaluated_at + timedelta(
+                seconds=policy.max_future_seconds
+            )
+        ):
+            raise InvalidProviderDataError(
+                "quote as_of timestamp is after evaluation time"
+            )
 
         # Future timestamp check
         if a_tz > r_tz + timedelta(seconds=policy.max_future_seconds):
@@ -240,7 +297,7 @@ def validate_authenticated_quote(
 
         # Freshness threshold check
         if policy.max_age_seconds is not None:
-            age = (r_tz - a_tz).total_seconds()
+            age = (evaluated_at - a_tz).total_seconds()
             if age > policy.max_age_seconds:
                 if not policy.allow_market_closed:
                     raise InvalidProviderDataError(

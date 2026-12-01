@@ -185,7 +185,7 @@ def _seed_quote(symbol: str = TICKER, *, price: float = 8.0, shares: float = 100
             provider_id="memory_authenticated_quote",
             provider_name="Memory Quote",
             source_type="licensed_vendor",
-            retrieved_at=FIXED_RETRIEVED,
+            **_fixture_quote_timestamps(),
             auth_mode="api_key",
         ),
     )
@@ -326,3 +326,15 @@ def test_fixture_evidence_cannot_clear_g2() -> None:
         assert cls in NEVER_CLEARS_G2
     assert may_clear_g2(G2_CLEARING_CLASS) is True
     assert G2_CLEARING_CLASS == "real_live_authenticated_provider"
+
+
+def _fixture_quote_timestamps():
+    """One consistent timestamp for synthetic market evidence."""
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+
+    return {
+        "retrieved_at": now,
+        "as_of": now,
+    }

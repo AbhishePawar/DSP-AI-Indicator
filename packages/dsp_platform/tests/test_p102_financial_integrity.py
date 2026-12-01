@@ -130,7 +130,7 @@ def _quote(
             provider_id="memory_authenticated_quote",
             provider_name="Memory",
             source_type="licensed_vendor",
-            retrieved_at=FIXED,
+            **_fixture_quote_timestamps(),
             auth_mode="api_key",
         ),
     )
@@ -418,3 +418,15 @@ def test_annual_and_quarterly_not_mixed_silently() -> None:
     bundle = load_authenticated_valuation_bundle(TICKER)
     assert bundle.period_kind == "annual"
     assert bundle.financial_snapshot.latest.revenue == pytest.approx(500.0)
+
+
+def _fixture_quote_timestamps():
+    """One consistent timestamp for synthetic market evidence."""
+    from datetime import UTC, datetime
+
+    now = datetime.now(UTC)
+
+    return {
+        "retrieved_at": now,
+        "as_of": now,
+    }

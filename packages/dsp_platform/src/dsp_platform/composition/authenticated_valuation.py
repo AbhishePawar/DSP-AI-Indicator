@@ -528,10 +528,82 @@ def _resolve_shares(
     )
 
 
+def _validate_valuation_quote_freshness(
+    quote: AuthenticatedMarketQuote,
+) -> None:
+    """Require current, timezone-aware market evidence."""
+    from datetime import UTC, datetime
+
+    from data_engine.exceptions import InvalidProviderDataError
+    from data_engine.market_quote.validation import (
+        QuoteFreshnessPolicy,
+        validate_authenticated_quote,
+    )
+
+    policy = QuoteFreshnessPolicy(
+        max_age_seconds=300,
+        allow_market_closed=False,
+        max_future_seconds=5,
+        require_timestamp=True,
+        require_timezone=True,
+    )
+
+    try:
+        validate_authenticated_quote(
+            quote,
+            freshness_policy=policy,
+            evaluation_time=datetime.now(UTC),
+        )
+    except InvalidProviderDataError as exc:
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} ({exc})"
+        ) from exc
+
+
+def _market_observation_date(
+    quote: AuthenticatedMarketQuote,
+) -> date | None:
+    """Preserve market observation date without inventing timestamps."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    observed = quote.provenance.as_of
+
+    if observed is None:
+        return None
+
+    if (
+        not isinstance(observed, datetime)
+        or observed.utcoffset() is None
+    ):
+        raise AuthenticatedValuationError(
+            f"{DATA_UNAVAILABLE} "
+            "(invalid market observation timestamp)"
+        )
+
+    venue = _canonical_valuation_exchange(quote.exchange)
+
+    timezone = {
+        "NSE": "Asia/Kolkata",
+        "BSE": "Asia/Kolkata",
+        "NYSE": "America/New_York",
+        "NASDAQ": "America/New_York",
+    }.get(venue)
+
+    if timezone is not None:
+        return observed.astimezone(
+            ZoneInfo(timezone)
+        ).date()
+
+    # Without a known exchange timezone, retain the
+    # calendar date in the supplied timestamp.
+    return observed.date()
+
+
 def _resolve_price(quote: AuthenticatedMarketQuote) -> float:
+    # A previous close is not a current market price.
+    # Dated EOD valuation requires a separately governed price basis.
     price = _qf(quote.current_price)
-    if price is None or not math.isfinite(price) or price <= 0:
-        price = _qf(quote.previous_close)
     if price is None or not math.isfinite(price) or price <= 0:
         raise AuthenticatedValuationError(
             f"{DATA_UNAVAILABLE} (authenticated market price unavailable)"
@@ -828,6 +900,7 @@ def load_authenticated_valuation_bundle(
         raise AuthenticatedValuationError(str(exc)) from exc
 
     reporting_currency = _validate_currency_set(selected, quote.currency)
+    _validate_valuation_quote_freshness(quote)
     price = _resolve_price(quote)
 
     quote_shares = _qf(quote.shares_outstanding)
@@ -840,7 +913,10 @@ def load_authenticated_valuation_bundle(
     derived_shares = None
     latest_period = selected[0]
     net_income = _sf(latest_period.net_income)
-    eps = _sf(latest_period.eps_basic) or _sf(latest_period.eps_diluted)
+    eps = _first_available_number(
+        _sf(latest_period.eps_basic),
+        _sf(latest_period.eps_diluted),
+    )
     if net_income is not None and eps is not None and eps != 0:
         derived_shares = float(abs(net_income / eps))
     try:
@@ -921,7 +997,7 @@ def load_authenticated_valuation_bundle(
         financial_snapshot=snapshot,
         market_snapshot=MarketSnapshot(
             market_cap=float(market_cap),
-            as_of=selected[0].period_end,
+            as_of=_market_observation_date(quote),
         ),
         current_market_price=price,
         shares_outstanding=shares,

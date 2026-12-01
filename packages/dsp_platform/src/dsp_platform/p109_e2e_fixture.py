@@ -47,6 +47,9 @@ def p109_fixture_enabled(environ: dict[str, str] | None = None) -> bool:
 
 
 def build_p109_quote(*, symbol: str = P109_FIXTURE_TICKER) -> Any:
+    # Synthetic CI observation only; never live vendor evidence.
+    observed_at = datetime.now(UTC)
+
     return build_quote_from_mapping(
         symbol=symbol,
         payload={
@@ -65,7 +68,8 @@ def build_p109_quote(*, symbol: str = P109_FIXTURE_TICKER) -> Any:
             provider_id="memory_authenticated_quote",
             provider_name="P1-09 CI Fixture Quote",
             source_type="licensed_vendor",
-            retrieved_at=_FIXED_RETRIEVED,
+            retrieved_at=observed_at,
+            as_of=observed_at,
             auth_mode="api_key",
             metadata={"evidence_class": P109_EVIDENCE_CLASS, "p109": "1"},
         ),

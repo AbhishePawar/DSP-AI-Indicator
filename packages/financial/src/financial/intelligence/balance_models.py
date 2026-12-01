@@ -213,11 +213,11 @@ class WorkingCapitalMetrics:
 class BalanceTrendSummary:
     """Per-dimension trend classifications."""
 
-    liquidity: TrendDirection = TrendDirection.STABLE
-    leverage: TrendDirection = TrendDirection.STABLE
-    asset_quality: TrendDirection = TrendDirection.STABLE
-    capital_structure: TrendDirection = TrendDirection.STABLE
-    working_capital: TrendDirection = TrendDirection.STABLE
+    liquidity: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    leverage: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    asset_quality: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    capital_structure: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    working_capital: TrendDirection = TrendDirection.INSUFFICIENT_DATA
 
     def to_dict(self) -> dict[str, Any]:
         return {

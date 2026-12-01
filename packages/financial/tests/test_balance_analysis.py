@@ -541,7 +541,7 @@ class TestHelpers:
         assert _clip01(None) is None
         assert _clip01(1.5) == 1.0
         assert _clip01(-0.2) == 0.0
-        assert _trend_from_delta(None) is TrendDirection.STABLE
+        assert _trend_from_delta(None) is TrendDirection.INSUFFICIENT_DATA
         assert _trend_from_delta(0.01) is TrendDirection.STABLE
         assert (
             _trend_from_delta(0.05, improve_when_up=False) is TrendDirection.WEAKENING

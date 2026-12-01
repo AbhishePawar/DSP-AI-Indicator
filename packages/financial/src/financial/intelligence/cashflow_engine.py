@@ -97,7 +97,7 @@ def _trend_from_delta(
     delta: float | None, *, improve_when_up: bool = True
 ) -> TrendDirection:
     if delta is None:
-        return TrendDirection.STABLE
+        return TrendDirection.INSUFFICIENT_DATA
     if abs(delta) < 0.02:
         return TrendDirection.STABLE
     up = delta > 0
@@ -680,7 +680,7 @@ class CashFlowEngine:
         if len(flows) < 2:
             return CashFlowTrendSummary(
                 operating_cash_flow=operating.cash_generation_trend
-                or TrendDirection.STABLE,
+                or TrendDirection.INSUFFICIENT_DATA,
             )
 
         ocf_trend = operating.cash_generation_trend or _trend_from_delta(

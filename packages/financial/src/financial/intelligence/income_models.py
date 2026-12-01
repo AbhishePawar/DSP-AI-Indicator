@@ -30,6 +30,7 @@ class TrendDirection(str, Enum):
     IMPROVING = "improving"
     STABLE = "stable"
     WEAKENING = "weakening"
+    INSUFFICIENT_DATA = "insufficient_data"
 
 
 class RevenueTrendClass(str, Enum):

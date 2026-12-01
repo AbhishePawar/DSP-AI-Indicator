@@ -116,11 +116,11 @@ class CapitalAllocationMetrics:
 class RatioTrendSummary:
     """Aggregate trend across ratio families."""
 
-    profitability: TrendDirection = TrendDirection.STABLE
-    liquidity: TrendDirection = TrendDirection.STABLE
-    leverage: TrendDirection = TrendDirection.STABLE
-    efficiency: TrendDirection = TrendDirection.STABLE
-    cash_flow: TrendDirection = TrendDirection.STABLE
+    profitability: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    liquidity: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    leverage: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    efficiency: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    cash_flow: TrendDirection = TrendDirection.INSUFFICIENT_DATA
 
     def to_dict(self) -> dict[str, Any]:
         return {

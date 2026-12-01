@@ -181,10 +181,10 @@ class CashQualityMetrics:
 class CashFlowTrendSummary:
     """Per-dimension trend classifications."""
 
-    operating_cash_flow: TrendDirection = TrendDirection.STABLE
-    free_cash_flow: TrendDirection = TrendDirection.STABLE
-    capital_allocation: TrendDirection = TrendDirection.STABLE
-    debt_activity: TrendDirection = TrendDirection.STABLE
+    operating_cash_flow: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    free_cash_flow: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    capital_allocation: TrendDirection = TrendDirection.INSUFFICIENT_DATA
+    debt_activity: TrendDirection = TrendDirection.INSUFFICIENT_DATA
 
     def to_dict(self) -> dict[str, Any]:
         return {

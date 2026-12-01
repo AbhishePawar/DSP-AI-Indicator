@@ -842,6 +842,14 @@ class IncomeStatementEngine:
         margins: MarginMetrics,
         growth: GrowthMetrics,
     ) -> TrendDirection:
+        if (
+            revenue.revenue_growth is None
+            and growth.net_income_growth is None
+            and revenue.trend_class
+            is RevenueTrendClass.INSUFFICIENT_HISTORY
+        ):
+            return TrendDirection.INSUFFICIENT_DATA
+
         score = 0
         if revenue.revenue_growth is not None:
             if revenue.revenue_growth > 0.02:

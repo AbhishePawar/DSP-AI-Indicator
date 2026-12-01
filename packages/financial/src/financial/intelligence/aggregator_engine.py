@@ -120,6 +120,37 @@ class FinancialAggregatorEngine:
             research_disclaimer=AGGREGATOR_RESEARCH_DISCLAIMER,
         )
 
+    @staticmethod
+    def _core_evidence_complete(income, balance, cash):
+        from math import isfinite
+
+        def read(obj, *path):
+            for field in path:
+                obj = getattr(obj, field, None)
+                if obj is None:
+                    return None
+            return obj
+
+        values = (
+            read(income, "revenue", "revenue_growth"),
+            read(balance, "liquidity", "current_ratio"),
+            read(balance, "leverage", "debt_to_equity"),
+            read(
+                balance,
+                "working_capital",
+                "balance_sheet_strength",
+            ),
+            read(cash, "operating", "operating_cash_flow"),
+            read(cash, "free_cash_flow", "free_cash_flow"),
+        )
+
+        return all(
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and isfinite(value)
+            for value in values
+        )
+
     def _aggregate_flags(
         self,
         income,
@@ -206,11 +237,15 @@ class FinancialAggregatorEngine:
         if compounder:
             out.append(AggregatedQualityFlag.CONSISTENT_COMPOUNDER)
 
-        if positive_core and not (
+        core_complete = self._core_evidence_complete(
+            income, balance, cash
+        )
+
+        if core_complete and positive_core and not (
             liquidity_concern or leverage_concern or cash_concern or deterioration
         ):
             out.append(AggregatedQualityFlag.EXCELLENT_FINANCIAL_HEALTH)
-        elif healthy and not deterioration:
+        elif core_complete and healthy and not deterioration:
             out.append(AggregatedQualityFlag.HEALTHY_FINANCIAL_POSITION)
 
         attention = (
@@ -301,12 +336,26 @@ class FinancialAggregatorEngine:
             )
 
         warn_n = len(validation.warnings)
-        if warn_n == 0:
-            completeness = "complete"
-        elif warn_n <= 2:
+
+        core_complete = self._core_evidence_complete(
+            income, balance, cash
+        )
+
+        if not core_complete:
+            completeness = "partial"
+        elif not validation.ok or warn_n > 2:
+            completeness = "partial"
+        elif warn_n:
             completeness = "mostly_complete"
         else:
-            completeness = "partial"
+            completeness = "mostly_complete"
+
+        if not core_complete:
+            observations.append(
+                "Core financial evidence is incomplete; "
+                "overall positive financial health conclusions "
+                "are withheld."
+            )
 
         confidences: list[str] = []
         for block in (
@@ -338,7 +387,15 @@ class FinancialAggregatorEngine:
         else:
             confidence_summary = "medium" if warn_n == 0 else "low"
 
-        if AggregatedQualityFlag.EXCELLENT_FINANCIAL_HEALTH in flag_set:
+        if not core_complete or not validation.ok:
+            confidence_summary = "insufficient"
+
+        if (
+            not core_complete
+            and AggregatedQualityFlag.NEEDS_ATTENTION not in flag_set
+        ):
+            health = "insufficient_data"
+        elif AggregatedQualityFlag.EXCELLENT_FINANCIAL_HEALTH in flag_set:
             health = "excellent_financial_health"
         elif AggregatedQualityFlag.HEALTHY_FINANCIAL_POSITION in flag_set:
             health = "healthy_financial_position"

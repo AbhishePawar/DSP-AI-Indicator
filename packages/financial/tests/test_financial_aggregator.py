@@ -258,7 +258,22 @@ class TestAggregator:
 
 class TestFlagComposition:
     def _ns(self, *flags):
-        return SimpleNamespace(quality_flags=tuple(flags))
+        # Explicit synthetic evidence for flag-composition tests.
+        return SimpleNamespace(
+            quality_flags=tuple(flags),
+            revenue=SimpleNamespace(revenue_growth=0.10),
+            liquidity=SimpleNamespace(current_ratio=2.5),
+            leverage=SimpleNamespace(debt_to_equity=0.2),
+            working_capital=SimpleNamespace(
+                balance_sheet_strength=0.85
+            ),
+            operating=SimpleNamespace(
+                operating_cash_flow=100.0
+            ),
+            free_cash_flow=SimpleNamespace(
+                free_cash_flow=80.0
+            ),
+        )
 
     def test_concern_and_excellent_paths(self) -> None:
         eng = FinancialAggregatorEngine()
@@ -400,11 +415,16 @@ class TestFlagComposition:
         )
         balance = SimpleNamespace(
             trend_summary=base.balance_sheet.trend_summary,
+            liquidity=base.balance_sheet.liquidity,
+            leverage=base.balance_sheet.leverage,
+            working_capital=base.balance_sheet.working_capital,
             quality_flags=(),
             metadata=SimpleNamespace(confidence="high"),
             explainability=(),
         )
         cash = SimpleNamespace(
+            operating=base.cash_flow.operating,
+            free_cash_flow=base.cash_flow.free_cash_flow,
             quality_flags=(),
             metadata=SimpleNamespace(confidence="medium"),
             explainability=(),

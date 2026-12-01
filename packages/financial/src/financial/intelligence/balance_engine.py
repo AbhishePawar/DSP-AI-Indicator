@@ -120,7 +120,7 @@ def _trend_from_delta(
     delta: float | None, *, improve_when_up: bool = True
 ) -> TrendDirection:
     if delta is None:
-        return TrendDirection.STABLE
+        return TrendDirection.INSUFFICIENT_DATA
     thr = 0.02
     if abs(delta) < thr:
         return TrendDirection.STABLE
@@ -731,7 +731,12 @@ class BalanceSheetEngine:
             )
 
         strength_parts = [p for p in (liq_q, cap_q, asset_q, flex) if p is not None]
-        strength = sum(strength_parts) / len(strength_parts) if strength_parts else None
+        strength_components = (liq_q, cap_q, asset_q, flex)
+        strength = (
+            sum(strength_components) / 4
+            if all(v is not None for v in strength_components)
+            else None
+        )
 
         owc = operating_working_capital(
             bs.accounts_receivable, bs.inventory, bs.accounts_payable
@@ -905,8 +910,11 @@ class BalanceSheetEngine:
         healthy = (
             BalanceQualityFlag.STRONG_LIQUIDITY in flags
             and BalanceQualityFlag.STRONG_EQUITY_BASE in flags
-            and BalanceQualityFlag.EXCESSIVE_LEVERAGE not in flags
-            and BalanceQualityFlag.WORKING_CAPITAL_PRESSURE not in flags
+            and leverage.debt_to_equity is not None
+            and working.balance_sheet_strength is not None
+            and not warning
+            and BalanceQualityFlag.HIGH_GOODWILL not in flags
+            and BalanceQualityFlag.HIGH_INTANGIBLE_ASSETS not in flags
         )
         if healthy:
             flags.append(BalanceQualityFlag.HEALTHY_BALANCE_SHEET)
@@ -946,12 +954,16 @@ class BalanceSheetEngine:
         prev_gw = _safe_div(prev.goodwill, prev.total_assets)
         prev_int = _safe_div(prev.intangibles, prev.total_assets)
         prev_soft = None
-        if prev_gw is not None or prev_int is not None:
-            prev_soft = (prev_gw or 0.0) + (prev_int or 0.0)
+        if prev_gw is not None and prev_int is not None:
+            prev_soft = prev_gw + prev_int
         cur_soft = None
-        if assets.goodwill_pct is not None or assets.intangible_asset_pct is not None:
-            cur_soft = (assets.goodwill_pct or 0.0) + (
-                assets.intangible_asset_pct or 0.0
+        if (
+            assets.goodwill_pct is not None
+            and assets.intangible_asset_pct is not None
+        ):
+            cur_soft = (
+                assets.goodwill_pct
+                + assets.intangible_asset_pct
             )
         soft_delta = None
         if cur_soft is not None and prev_soft is not None:
@@ -964,7 +976,7 @@ class BalanceSheetEngine:
             er_delta = leverage.equity_ratio - prev_er
         cap_trend = _trend_from_delta(er_delta, improve_when_up=True)
 
-        wc_trend = liquidity.working_capital_trend or TrendDirection.STABLE
+        wc_trend = liquidity.working_capital_trend or TrendDirection.INSUFFICIENT_DATA
 
         return BalanceTrendSummary(
             liquidity=liq_trend,

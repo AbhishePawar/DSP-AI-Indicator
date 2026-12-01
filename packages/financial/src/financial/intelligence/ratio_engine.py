@@ -1981,7 +1981,7 @@ class FinancialRatioEngine:
             for m in group:
                 if m.trend is not None:
                     return m.trend
-            return TrendDirection.STABLE
+            return TrendDirection.INSUFFICIENT_DATA
 
         return RatioTrendSummary(
             profitability=_first_trend(profitability),

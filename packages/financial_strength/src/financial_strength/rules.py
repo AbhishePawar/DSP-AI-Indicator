@@ -698,22 +698,16 @@ def evaluate_resilience(
             "liquidity_concern": 0.25,
             "leverage_concern": 0.30,
             "cash_flow_concern": 0.30,
+            "financial_deterioration": 0.30,
         }
-        # overall_summary.health_label may be simpler strings
-        health_s = mapping.get(health.lower())
-        if health_s is None:
-            if "healthy" in health.lower() or "excellent" in health.lower():
-                health_s = 0.8
-            elif "attention" in health.lower() or "concern" in health.lower():
-                health_s = 0.35
-            else:
-                health_s = 0.55
+        # Unknown health labels do not constitute financial evidence.
+        health_s = mapping.get(health.strip().lower())
 
     cash_s = _map_ratio(cash_ratio, good=0.4, bad=0.05)
     lev_s = _map_ratio(dte, good=0.4, bad=2.0, invert=True)
     value = mean_present([cash_s, lev_s, resilience, cash_gen, health_s])
     conf = _confidence(
-        [cash_ratio, dte, resilience, cash_gen, health],
+        [cash_ratio, dte, resilience, cash_gen, health_s],
         basis="financial_resilience_proxies",
     )
     # Historical stress indicators limited

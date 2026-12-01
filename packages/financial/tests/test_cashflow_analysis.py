@@ -444,7 +444,7 @@ class TestHelpers:
         assert _stability([0.0, 0.0]) == 1.0
         assert _stability([1.0, -1.0]) == 0.0
         assert _stability([1.0]) is None
-        assert _trend_from_delta(None) is TrendDirection.STABLE
+        assert _trend_from_delta(None) is TrendDirection.INSUFFICIENT_DATA
         assert _trend_from_delta(0.01) is TrendDirection.STABLE
         assert (
             _trend_from_delta(0.05, improve_when_up=False) is TrendDirection.WEAKENING

@@ -278,7 +278,7 @@ class TestAnalysisCore:
         assert result.margins.gross_margin == pytest.approx(0.6)
         assert result.margins.net_margin == pytest.approx(0.308)
         assert result.expenses.cogs_pct == pytest.approx(0.4)
-        assert result.trend_summary is TrendDirection.STABLE
+        assert result.trend_summary is TrendDirection.INSUFFICIENT_DATA
         assert result.revenue.trend_class is RevenueTrendClass.INSUFFICIENT_HISTORY
         assert RESEARCH_DISCLAIMER in result.research_disclaimer
         assert result.metadata.engine_version == INCOME_INTELLIGENCE_VERSION

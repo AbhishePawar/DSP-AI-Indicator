@@ -12,6 +12,9 @@ from fastapi import HTTPException
 
 from contracts.enums import AssetClass
 
+from dsp_platform.asset_resolution import get_asset_resolver
+from dsp_platform.reference_snapshot import ReferenceSnapshotError
+
 from dsp_platform.analysis_identity_policy import (
     assess_analysis_identity,
     canonical_exchange,
@@ -29,6 +32,26 @@ def canonical_research_only_enabled() -> bool:
             status_code=503,
             detail="Invalid canonical identity configuration.",
         )
+
+    snapshot_configured = bool(
+        os.getenv("DSP_REFERENCE_SNAPSHOT_ROOT", "").strip()
+        or os.getenv("DSP_REFERENCE_SNAPSHOT_ID", "").strip()
+    )
+
+    if snapshot_configured and mode != "research_only":
+        raise HTTPException(
+            status_code=503,
+            detail="Reference catalog requires research-only mode.",
+        )
+
+    if snapshot_configured:
+        try:
+            get_asset_resolver()
+        except ReferenceSnapshotError:
+            raise HTTPException(
+                status_code=503,
+                detail="Configured reference catalog unavailable.",
+            ) from None
 
     return mode == "research_only"
 
@@ -79,12 +102,19 @@ def restricted_identity_payload(
         }
         return payload
 
-    decision = assess_analysis_identity(
-        query,
-        exchange=venue,
-        currency=trading_currency,
-        requested_asset_class=requested_asset_class,
-    )
+    try:
+        decision = assess_analysis_identity(
+            query,
+            exchange=venue,
+            currency=trading_currency,
+            requested_asset_class=requested_asset_class,
+            resolver=get_asset_resolver(),
+        )
+    except ReferenceSnapshotError:
+        raise HTTPException(
+            status_code=503,
+            detail="Configured reference catalog unavailable.",
+        ) from None
 
     payload["identity_assessment"] = (
         decision.to_public_dict()

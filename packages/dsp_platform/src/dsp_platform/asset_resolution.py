@@ -963,9 +963,92 @@ class AssetResolutionService:
 
 _GLOBAL_RESOLVER = AssetResolutionService()
 
+_CONFIGURED_RESOLVER_LOCK = threading.Lock()
+_CONFIGURED_RESOLVER = None
+_CONFIGURED_RESOLVER_KEY = None
+
 
 def get_asset_resolver() -> AssetResolutionService:
-    return _GLOBAL_RESOLVER
+    """Resolve using a pinned, offline research catalog when configured.
+
+    Authentication startup remains independent of reference availability.
+    Configured snapshot failures never silently use the legacy resolver.
+    """
+    import os
+    from pathlib import Path
+
+    from dsp_platform.reference_snapshot import (
+        ReferenceSnapshotError,
+        load_verified_reference_snapshot,
+    )
+
+    global _CONFIGURED_RESOLVER
+    global _CONFIGURED_RESOLVER_KEY
+
+    root = os.getenv(
+        "DSP_REFERENCE_SNAPSHOT_ROOT", ""
+    ).strip()
+
+    snapshot_id = os.getenv(
+        "DSP_REFERENCE_SNAPSHOT_ID", ""
+    ).strip()
+
+    if not root and not snapshot_id:
+        return _GLOBAL_RESOLVER
+
+    if not root or not snapshot_id:
+        raise ReferenceSnapshotError(
+            "Incomplete reference snapshot configuration"
+        )
+
+    mode = os.getenv(
+        "DSP_CANONICAL_IDENTITY_MODE", "legacy"
+    ).strip().lower()
+
+    environment = os.getenv(
+        "DSP_ENVIRONMENT", ""
+    ).strip().lower()
+
+    if mode != "research_only":
+        raise ReferenceSnapshotError(
+            "Reference snapshot requires research-only mode"
+        )
+
+    if environment not in {
+        "test", "development", "staging"
+    }:
+        raise ReferenceSnapshotError(
+            "Reference snapshot pilot environment prohibited"
+        )
+
+    if not re.fullmatch(r"[a-f0-9]{64}", snapshot_id):
+        raise ReferenceSnapshotError(
+            "Invalid expected snapshot ID"
+        )
+
+    key = (root, snapshot_id)
+
+    with _CONFIGURED_RESOLVER_LOCK:
+
+        if (
+            _CONFIGURED_RESOLVER is not None
+            and _CONFIGURED_RESOLVER_KEY == key
+        ):
+            return _CONFIGURED_RESOLVER
+
+        catalog = load_verified_reference_snapshot(
+            Path(root) / snapshot_id,
+            expected_snapshot_id=snapshot_id,
+        )
+
+        resolver = AssetResolutionService(
+            reference_catalog=catalog,
+        )
+
+        _CONFIGURED_RESOLVER = resolver
+        _CONFIGURED_RESOLVER_KEY = key
+
+        return resolver
 
 
 def resolve_asset(
@@ -974,7 +1057,7 @@ def resolve_asset(
     preferred_exchange: str | None = None,
     currency: str = "INR",
 ) -> AssetIdentity | None:
-    return _GLOBAL_RESOLVER.resolve(
+    return get_asset_resolver().resolve(
         query,
         preferred_exchange=preferred_exchange,
         currency=currency,

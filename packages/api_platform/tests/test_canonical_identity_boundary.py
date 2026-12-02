@@ -261,3 +261,58 @@ def test_invalid_server_mode_fails_closed(
     )
 
     assert response.status_code == 503
+
+
+@pytest.mark.parametrize(
+    "endpoint,body",
+    [
+        (
+            "/api/v1/analyse",
+            {
+                "ticker": "INFY",
+                "exchange": "NSE",
+            },
+        ),
+        (
+            "/api/v1/analyze/company",
+            {
+                "symbol": "INFY",
+                "exchange": "NSE",
+                "currency": "INR",
+                "start": "2025-01-01",
+                "end": "2026-01-01",
+            },
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    "mode",
+    ["research_only", "legacy"],
+)
+def test_configured_catalog_failure_blocks_analysis(
+    boundary, monkeypatch, tmp_path,
+    endpoint, body, mode,
+):
+
+    client, _ = boundary
+
+    monkeypatch.setenv("DSP_ENVIRONMENT", "test")
+
+    monkeypatch.setenv(
+        "DSP_CANONICAL_IDENTITY_MODE",
+        mode,
+    )
+
+    monkeypatch.setenv(
+        "DSP_REFERENCE_SNAPSHOT_ROOT",
+        str(tmp_path),
+    )
+
+    monkeypatch.setenv(
+        "DSP_REFERENCE_SNAPSHOT_ID",
+        "0" * 64,
+    )
+
+    response = client.post(endpoint, json=body)
+
+    assert response.status_code == 503

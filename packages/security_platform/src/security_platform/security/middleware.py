@@ -200,7 +200,11 @@ def _authenticate_enterprise_bearer(authorization: str | None) -> UserPrincipal 
             role = Role.ADMIN
         elif roles.intersection({"advisor", "analyst"}):
             role = Role.ADVISOR
-        elif "researcher" in roles:
+        elif roles.intersection({
+            "researcher",
+            "research_analyst",
+            "senior_analyst",
+        }):
             role = Role.RESEARCHER
         elif "api" in roles:
             role = Role.API

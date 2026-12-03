@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from contracts.enums import AssetClass
 
 from api_platform.api.automatic_source_discovery import maybe_discover_sources
+from api_platform.api.automatic_document_retrieval import maybe_retrieve_documents
 from dsp_platform.asset_resolution import get_asset_resolver
 from dsp_platform.reference_snapshot import ReferenceSnapshotError
 
@@ -129,6 +130,11 @@ def restricted_identity_payload(
             "unavailable": "source_discovery_unavailable",
             "deferred": "source_discovery_deferred",
         }[discovery["status"]]
+
+    retrieval = maybe_retrieve_documents(payload["identity_assessment"], discovery)
+    if retrieval is not None:
+        payload["document_retrieval"] = retrieval
+        payload["research_execution"] = "document_retrieval_" + retrieval["status"]
 
     # Existing historical research pilot has explicit coverage
     # for these two NSE issuers. It remains non-authoritative.

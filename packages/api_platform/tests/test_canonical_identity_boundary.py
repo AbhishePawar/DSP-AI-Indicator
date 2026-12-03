@@ -349,3 +349,50 @@ def test_opt_in_source_discovery_preserves_authority_boundary(boundary, monkeypa
     provider.assert_called_once()
     assert client.post(endpoint, json=body).status_code == 200
     provider.assert_called_once()
+
+
+@pytest.mark.parametrize("endpoint,body", [
+    ("/api/v1/analyse", {"ticker": "INFY", "exchange": "NSE"}),
+    ("/api/v1/analyze/company", {"symbol": "INFY", "exchange": "NSE", "currency": "INR", "asset_class": "equity", "start": "2025-01-01", "end": "2026-01-01"}),
+])
+def test_opt_in_document_retrieval_preserves_authority(boundary, monkeypatch, tmp_path, endpoint, body):
+    import hashlib
+    import json
+    from collections import deque
+    from threading import Lock
+    from api_platform.api import automatic_document_retrieval as auto
+    root = tmp_path / "automatic-research"
+    root.mkdir(mode=0o700)
+    monkeypatch.setenv("DSP_AUTO_DOCUMENT_RETRIEVAL", "true")
+    monkeypatch.setenv("DSP_ENVIRONMENT", "test")
+    monkeypatch.setenv("DSP_AUTO_EVIDENCE_ROOT", str(root))
+    monkeypatch.delenv("DSP_AUTO_SOURCE_DISCOVERY", raising=False)
+    monkeypatch.setattr(auto,"_LOCK",Lock())
+    monkeypatch.setattr(auto,"_ATTEMPTS",deque())
+    monkeypatch.setattr(auto,"_CACHE",{})
+    def response(url):
+        if "/submissions/" in url:
+            raise TimeoutError("simulated read timeout")
+        raw = json.dumps({"cik":1067491,"facts":{"fixture":1}}).encode()
+        return SimpleNamespace(status_code=200,url=url,final_url=url,redirect_chain=(),
+            content_type="application/json",content_hash=hashlib.sha256(raw).hexdigest(),
+            fetched_at="2026-12-03T10:00:00+00:00"),raw
+    fetch = Mock(side_effect=response)
+    monkeypatch.setattr(auto,"_fetch",fetch)
+    client,_ = boundary
+    response = client.post(endpoint,json=body)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["ok"] is False
+    payload = result["payload"]
+    assert payload["research_execution"] == "document_retrieval_partial"
+    assert payload["document_retrieval"]["status"] == "partial"
+    assert payload["document_retrieval"]["attempts"][0]["reason"] == "source_timeout"
+    assert payload["document_retrieval"]["attempts"][1]["status"] == "retrieved_for_review"
+    assert fetch.call_count == 2
+    for flag in ("authorized_for_valuation", "authorized_for_buffett", "financial_evidence_verified", "independently_verified"):
+        assert payload[flag] is False
+    assert payload["valuation"] is None
+    assert payload["buffett_score"] is None
+    assert payload["investment_recommendation"] is None
+    assert payload["historical_research_available"] is True

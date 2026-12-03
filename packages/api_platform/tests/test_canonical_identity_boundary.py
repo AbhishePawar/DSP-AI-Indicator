@@ -316,3 +316,36 @@ def test_configured_catalog_failure_blocks_analysis(
     response = client.post(endpoint, json=body)
 
     assert response.status_code == 503
+
+
+@pytest.mark.parametrize("endpoint,body", [
+    ("/api/v1/analyse", {"ticker": "INFY", "exchange": "NSE"}),
+    ("/api/v1/analyze/company", {"symbol": "INFY", "exchange": "NSE", "currency": "INR", "asset_class": "equity", "start": "2025-01-01", "end": "2026-01-01"}),
+])
+def test_opt_in_source_discovery_preserves_authority_boundary(boundary, monkeypatch, endpoint, body):
+    from api_platform.api import automatic_source_discovery as auto
+    monkeypatch.setenv("DSP_AUTO_SOURCE_DISCOVERY", "true")
+    monkeypatch.setenv("DSP_ENVIRONMENT", "test")
+    monkeypatch.setattr(auto, "_STATE", auto._DiscoveryState())
+    provider = Mock(return_value=SimpleNamespace(status="discovered", sources=[
+        SimpleNamespace(url="https://www.infosys.com/report.pdf?utm_source=openai#page=4"),
+        SimpleNamespace(url="https://www.infosys.com/report.pdf?utm_source=openai#page=14"),
+    ]))
+    monkeypatch.setattr(auto, "_discover", provider)
+    client, _ = boundary
+    response = client.post(endpoint, json=body)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["ok"] is False
+    payload = result["payload"]
+    assert payload["research_execution"] == "source_discovery_completed"
+    assert payload["source_discovery"]["documents"] == [{"url": "https://www.infosys.com/report.pdf", "citation_pages": [4,14]}]
+    for flag in ("authorized_for_valuation", "authorized_for_buffett", "financial_evidence_verified", "independently_verified"):
+        assert payload[flag] is False
+    assert payload["valuation"] is None
+    assert payload["buffett_score"] is None
+    assert payload["investment_recommendation"] is None
+    assert payload["historical_research_available"] is True
+    provider.assert_called_once()
+    assert client.post(endpoint, json=body).status_code == 200
+    provider.assert_called_once()

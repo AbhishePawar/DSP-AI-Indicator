@@ -12,6 +12,7 @@ from fastapi import HTTPException
 
 from contracts.enums import AssetClass
 
+from api_platform.api.automatic_source_discovery import maybe_discover_sources
 from dsp_platform.asset_resolution import get_asset_resolver
 from dsp_platform.reference_snapshot import ReferenceSnapshotError
 
@@ -119,6 +120,15 @@ def restricted_identity_payload(
     payload["identity_assessment"] = (
         decision.to_public_dict()
     )
+
+    discovery = maybe_discover_sources(payload["identity_assessment"])
+    if discovery is not None:
+        payload["source_discovery"] = discovery
+        payload["research_execution"] = {
+            "discovered": "source_discovery_completed",
+            "unavailable": "source_discovery_unavailable",
+            "deferred": "source_discovery_deferred",
+        }[discovery["status"]]
 
     # Existing historical research pilot has explicit coverage
     # for these two NSE issuers. It remains non-authoritative.

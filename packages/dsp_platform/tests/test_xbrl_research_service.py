@@ -12,8 +12,10 @@ class NoStorage:
 
 
 @pytest.fixture
-def service():
+def service(monkeypatch):
 
+    # These tests isolate routing; supplemental extraction has its own tests.
+    monkeypatch.setattr(module, "_supplemental_history", lambda *a, **k: {"test": "evidence"})
     return module.PublicXbrlResearchService(
         NoStorage()
     )
@@ -104,6 +106,7 @@ def test_nonfinancial_routing(service, monkeypatch):
         fiscal_year=2026,
     )
 
+    assert result["supplemental_evidence"] == {"test": "evidence"}
     assert calls == [2025, 2026]
     assert result["ticker"] == "INFY"
     assert result["currency"] == "USD"
@@ -148,6 +151,7 @@ def test_banking_routing(service, monkeypatch):
         fiscal_year=2026,
     )
 
+    assert result["supplemental_evidence"] == {"test": "evidence"}
     assert result["currency"] == "INR"
     assert result["accounting_basis"] == "US_GAAP"
 

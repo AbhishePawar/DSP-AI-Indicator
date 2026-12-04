@@ -162,6 +162,159 @@ ISSUERS = {
 }
 
 
+
+# Additional issuer-specific research candidates.
+# Existing core metric contracts remain unchanged.
+
+SUPPLEMENTAL_METRICS = {
+    "INFY": {
+        "capital_expenditure": (
+            "PurchaseOfPropertyPlantAndEquipmentAndIntangiblesClassifiedAsInvestingActivities",
+            "duration", "money",
+        ),
+        "lease_liabilities": (
+            "LeaseLiabilities",
+            "instant", "money",
+        ),
+        "current_lease_liabilities": (
+            "CurrentLeaseLiabilities",
+            "instant", "money",
+        ),
+        "noncurrent_lease_liabilities": (
+            "NoncurrentLeaseLiabilities",
+            "instant", "money",
+        ),
+        "lease_principal_payments": (
+            "PaymentsOfLeaseLiabilitiesClassifiedAsFinancingActivities",
+            "duration", "money",
+        ),
+        "restricted_cash": (
+            "RestrictedCashAndCashEquivalents",
+            "instant", "money",
+        ),
+        "current_investments": (
+            "CurrentInvestments",
+            "instant", "money",
+        ),
+        "dividends_paid": (
+            "DividendsPaidClassifiedAsFinancingActivities",
+            "duration", "money",
+        ),
+        "share_buyback_payments": (
+            "PaymentsToAcquireOrRedeemEntitysShares",
+            "duration", "money",
+        ),
+    },
+    "HDFCBANK": {
+        "cash_including_restricted_cash": (
+            "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+            "instant", "money",
+        ),
+        "financing_receivables_before_allowances": (
+            "FinancingReceivableBeforeAllowanceForCreditLossAndFee",
+            "instant", "money",
+        ),
+        "financing_receivable_credit_loss_allowance": (
+            "FinancingReceivableAllowanceForCreditLosses",
+            "instant", "money",
+        ),
+        "loan_loss_provision_expense": (
+            "ProvisionForLoanLossesExpensed",
+            "duration", "money",
+        ),
+    },
+}
+
+
+# Exact issuer-specific namespace from pinned FY2026 filing evidence.
+SUPPLEMENTAL_NAMESPACES = {
+    ("INFY", "capital_expenditure"): 'http://www.infosys.com/20260331',
+}
+
+
+def _derive_reported_free_cash_flow(operating, capex):
+
+    result = {
+        "status": "missing",
+        "value": None,
+        "currency": None,
+        "unit_kind": "money",
+        "methodology": "reported_operating_cash_flow_less_capex",
+        "financial_evidence_verified": False,
+        "authorized_for_valuation": False,
+    }
+
+    inputs = (operating, capex)
+
+    if any(
+        item.get("status") in {"conflict", "review_required"}
+        for item in inputs
+    ):
+        return dict(result, status="review_required")
+
+    if not all(
+        item.get("status") == "candidate"
+        for item in inputs
+    ):
+        return result
+
+    if any(
+        item.get("authorized_for_valuation") is not False
+        for item in inputs
+    ):
+        return dict(result, status="review_required")
+
+    if (
+        not operating.get("currency")
+        or operating.get("currency") != capex.get("currency")
+        or operating.get("period_end") != capex.get("period_end")
+        or operating.get("issuer_cik") != capex.get("issuer_cik")
+        or any(
+            item.get("unit_kind") != "money"
+            for item in inputs
+        )
+    ):
+        return dict(result, status="review_required")
+
+    try:
+        from decimal import localcontext
+
+        with localcontext() as ctx:
+            ctx.prec = 160
+
+            ocf = Decimal(operating["value"])
+            expenditure = Decimal(capex["value"])
+
+            if (
+                not ocf.is_finite()
+                or not expenditure.is_finite()
+                or expenditure < 0
+            ):
+                return dict(result, status="review_required")
+
+            value = ocf - expenditure
+
+    except (KeyError, ValueError, TypeError, ArithmeticError):
+        return dict(result, status="review_required")
+
+    return dict(
+        result,
+        status="candidate",
+        value=str(value),
+        currency=operating["currency"],
+        period_end=operating["period_end"],
+        issuer_cik=operating["issuer_cik"],
+        source_metrics=[
+            "operating_cash_flow",
+            "capital_expenditure",
+        ],
+        input_evidence={
+            "operating_cash_flow": operating,
+            "capital_expenditure": capex,
+        },
+    )
+
+
 def extract_annual_statements(source, *, ticker, fiscal_year):
 
     ticker = str(ticker).strip().upper()
@@ -214,6 +367,37 @@ def extract_annual_statements(source, *, ticker, fiscal_year):
             unit_kind=unit_kind,
         )
 
+
+    supplemental = {}
+
+    for name, spec in SUPPLEMENTAL_METRICS.get(
+        ticker, {}
+    ).items():
+
+        concept, period_type, unit_kind = spec
+
+        supplemental[name] = select_annual_fact(
+            records,
+            namespace=SUPPLEMENTAL_NAMESPACES.get(
+                (ticker, name), config["namespace"]
+            ),
+            concept=concept,
+            issuer_cik=config["cik"],
+            fiscal_year=fiscal_year,
+            currency=config["currency"],
+            period_type=period_type,
+            unit_kind=unit_kind,
+        )
+
+    if config["business_type"] == "non_financial":
+
+        supplemental["reported_free_cash_flow"] = (
+            _derive_reported_free_cash_flow(
+                metrics.get("operating_cash_flow", {}),
+                supplemental.get("capital_expenditure", {}),
+            )
+        )
+
     counts = dict(Counter(
         metric["status"] for metric in metrics.values()
     ))
@@ -231,6 +415,11 @@ def extract_annual_statements(source, *, ticker, fiscal_year):
         "source_url": config["source_url"],
         "source_hash": config["source_hash"],
         "metrics": metrics,
+        "supplemental_metrics": supplemental,
+        "supplemental_metric_status_counts": dict(Counter(
+            metric["status"]
+            for metric in supplemental.values()
+        )),
         "metric_status_counts": counts,
         "evidence_class": "public_xbrl_statement_candidates",
         "authenticated_provider": False,

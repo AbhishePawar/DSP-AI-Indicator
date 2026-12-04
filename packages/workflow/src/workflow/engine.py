@@ -567,7 +567,8 @@ class WorkflowEngine:
             assert_legal_step_transition(
                 WorkflowStepState.RUNNING, WorkflowStepState.FAILED
             )
-            assert facade_result.failure_class is not None
+            if not (facade_result.failure_class is not None):
+                raise WorkflowError('Failed workflow result lacks failure classification')
             failure = FailureDescriptor(
                 failure_class=facade_result.failure_class,
                 message=(facade_result.failure_message or "upstream façade failure"),

@@ -321,3 +321,9 @@ def test_factory_historical_selection_with_upstox_token(
     assert isinstance(adapter, UpstoxHistoricalAdapter)
     assert adapter.is_configured()
     assert adapter.provider_id == "upstox"
+
+
+@pytest.fixture(autouse=True)
+def _explicit_mocked_upstox_enabled(monkeypatch):
+    """Test enabled adapter behavior independently of deployment flags."""
+    monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")

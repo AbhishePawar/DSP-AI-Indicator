@@ -7,7 +7,7 @@ from dsp_platform.world_bank_adapter import (
     WorldBankEconomicAdapter,
 )
 
-from snapshot_bridge.economic import (
+from snapshot_bridge import (
     EconomicSnapshotBuilder,
 )
 

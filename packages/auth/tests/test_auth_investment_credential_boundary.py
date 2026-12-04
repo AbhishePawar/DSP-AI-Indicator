@@ -198,6 +198,7 @@ def test_b_password_otp_email_auth_init_without_upstox(
 def test_c_missing_upstox_still_fail_closed_for_investment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")
     _auth_boot_env(monkeypatch)
     monkeypatch.setenv("DSP_INVESTMENT_DATA_PROVIDER", "upstox")
     with pytest.raises(
@@ -319,6 +320,7 @@ def test_f_upstox_still_selected_when_token_present(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """G-adjacent: Upstox is selected with proper credentials in development and production."""
+    monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")
     monkeypatch.setenv("DSP_ENVIRONMENT", "development")
     monkeypatch.setenv("DSP_INVESTMENT_DATA_PROVIDER", "upstox")
     monkeypatch.setenv("DSP_UPSTOX_ANALYTICS_TOKEN", _UPSTOX_TOKEN)

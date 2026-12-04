@@ -24,17 +24,17 @@ _CACHE = {}
 
 
 def _issuer(exchange, symbol):
-    from dsp_platform.research_retrieval.sec_company_facts import ISSUERS
+    from dsp_platform import SEC_REVIEWED_ISSUERS as ISSUERS
     return ISSUERS.get((exchange, symbol))
 
 
 def _permitted(source_id, capability, url):
-    from data_engine.source_access_policy import evaluate_source_access
+    from dsp_platform import evaluate_public_source_access as evaluate_source_access
     return evaluate_source_access(source_id, capability, url).permitted is True
 
 
 def _fetch(url):
-    from dsp_platform.research_retrieval.url_safety import (
+    from dsp_platform import (
         DefaultSafeHttpFetcher, UrlSafetyPolicy,
     )
     return DefaultSafeHttpFetcher(policy=UrlSafetyPolicy(

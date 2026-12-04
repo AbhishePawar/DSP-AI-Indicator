@@ -80,7 +80,8 @@ def compute_terminal_value(
         )
 
     if assumptions.method == "gordon":
-        assert gordon is not None and gordon.value is not None
+        if not (gordon is not None and gordon.value is not None):
+            raise ValuationError('Required terminal valuation component unavailable')
         blended = ExplainedValue(
             name="terminal_value",
             value=gordon.value,
@@ -90,7 +91,8 @@ def compute_terminal_value(
             confidence="high",
         )
     elif assumptions.method == "exit_multiple":
-        assert exit_v is not None and exit_v.value is not None
+        if not (exit_v is not None and exit_v.value is not None):
+            raise ValuationError('Required terminal valuation component unavailable')
         blended = ExplainedValue(
             name="terminal_value",
             value=exit_v.value,
@@ -100,8 +102,10 @@ def compute_terminal_value(
             confidence="medium",
         )
     else:
-        assert gordon is not None and exit_v is not None
-        assert gordon.value is not None and exit_v.value is not None
+        if not (gordon is not None and exit_v is not None):
+            raise ValuationError('Required terminal valuation component unavailable')
+        if not (gordon.value is not None and exit_v.value is not None):
+            raise ValuationError('Required terminal valuation component unavailable')
         w_g = assumptions.exit_weight_gordon
         blended_val = w_g * gordon.value + (1.0 - w_g) * exit_v.value
         blended = ExplainedValue(

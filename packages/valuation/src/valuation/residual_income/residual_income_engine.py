@@ -144,7 +144,8 @@ def _roe_path(
         return tuple(path)
 
     # MANUAL
-    assert inputs.roe_manual_series is not None
+    if not (inputs.roe_manual_series is not None):
+        raise ValuationError('Manual ROE forecast series unavailable')
     return tuple(v + roe_shift for v in inputs.roe_manual_series)
 
 

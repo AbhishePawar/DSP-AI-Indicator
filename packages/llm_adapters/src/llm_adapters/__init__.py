@@ -202,3 +202,9 @@ __all__ = [
     "run_with_escalation",
     "score_evaluations",
 ]
+
+
+# Public web research interface.
+from llm_adapters.web_research import OpenAIWebResearch
+
+__all__ += ["OpenAIWebResearch"]

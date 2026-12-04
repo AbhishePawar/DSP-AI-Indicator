@@ -195,6 +195,7 @@ class TestHealthService:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Upstox is a supported quote provider but requires a server-side token."""
+        monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")
         monkeypatch.setenv("DSP_ENVIRONMENT", "production")
         monkeypatch.setenv("DSP_INVESTMENT_DATA_PROVIDER", "upstox")
         monkeypatch.delenv("DSP_UPSTOX_ANALYTICS_TOKEN", raising=False)
@@ -213,6 +214,7 @@ class TestHealthService:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A token alone must not hide missing independent statement-provider configuration."""
+        monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")
         monkeypatch.setenv("DSP_ENVIRONMENT", "production")
         monkeypatch.setenv("DSP_INVESTMENT_DATA_PROVIDER", "upstox")
         monkeypatch.setenv("DSP_UPSTOX_ANALYTICS_TOKEN", "super-secret-token")

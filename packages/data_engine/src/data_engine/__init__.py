@@ -626,3 +626,23 @@ __all__ = [
 ]
 
 __version__ = "0.7.0"
+
+
+# Public source and reference-data interfaces.
+from data_engine.reference_catalog import (
+    ReferenceCatalog,
+    normalize as normalize_reference_symbol,
+)
+from data_engine.source_access_policy import (
+    evaluate_source_access,
+)
+from data_engine.market_quote.validation import (
+    QuoteFreshnessPolicy,
+)
+
+__all__ += [
+    "ReferenceCatalog",
+    "normalize_reference_symbol",
+    "evaluate_source_access",
+    "QuoteFreshnessPolicy",
+]

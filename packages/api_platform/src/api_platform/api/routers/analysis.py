@@ -11,18 +11,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from threading import BoundedSemaphore
 
-from dsp_platform.public_financial_research import (
+from dsp_platform import (
     PublicFinancialResearchError,
     PublicFinancialResearchService,
 )
 
-from dsp_platform.xbrl_research_service import (
+from dsp_platform import (
     PublicXbrlResearchError,
     PublicXbrlResearchService,
 )
 
-from production_platform.production.storage import (
-    LocalFilesystemStoragePort,
+from api_platform.api.infra_bootstrap import (
+    open_local_public_evidence_storage,
 )
 
 from api_platform.api.dependencies import (
@@ -34,7 +34,7 @@ from api_platform.api.identity_boundary import (
     canonical_research_only_enabled,
     restricted_identity_payload,
 )
-from dsp_platform.analysis_identity_policy import canonical_exchange
+from dsp_platform import canonical_exchange
 from api_platform.api.exceptions import ApiValidationError
 from api_platform.api.research_orchestration_service import (
     execute_research_orchestration,
@@ -278,7 +278,7 @@ def analyze_historical_financials(
                 )
 
             service = PublicXbrlResearchService(
-                LocalFilesystemStoragePort(root)
+                open_local_public_evidence_storage(root)
             )
 
         else:

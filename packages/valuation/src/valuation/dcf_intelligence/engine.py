@@ -114,7 +114,8 @@ class DiscountedCashFlowEngine:
             structure=inputs.capital_structure,
             tax_rate=inputs.forecast.tax_rate,
         )
-        assert wacc.wacc.value is not None
+        if not (wacc.wacc.value is not None):
+            raise ValuationError('Required intermediate DCF value unavailable')
         wacc_value = float(wacc.wacc.value)
 
         if (
@@ -136,7 +137,8 @@ class DiscountedCashFlowEngine:
             wacc=wacc_value,
             assumptions=inputs.terminal,
         )
-        assert terminal.blended_value.value is not None
+        if not (terminal.blended_value.value is not None):
+            raise ValuationError('Required intermediate DCF value unavailable')
         tv = float(terminal.blended_value.value)
 
         present = compute_present_values(
@@ -144,11 +146,13 @@ class DiscountedCashFlowEngine:
             terminal_value=tv,
             wacc=wacc_value,
         )
-        assert present.enterprise_value.value is not None
+        if not (present.enterprise_value.value is not None):
+            raise ValuationError('Required intermediate DCF value unavailable')
         ev = float(present.enterprise_value.value)
 
         equity = compute_equity_bridge(enterprise_value=ev, bridge=inputs.bridge)
-        assert equity.equity_value.value is not None
+        if not (equity.equity_value.value is not None):
+            raise ValuationError('Required intermediate DCF value unavailable')
         equity_value = float(equity.equity_value.value)
 
         mos = compute_margin_of_safety(
@@ -169,16 +173,19 @@ class DiscountedCashFlowEngine:
                 wacc=w,
                 assumptions=terminal_a,
             )
-            assert t.blended_value.value is not None
+            if not (t.blended_value.value is not None):
+                raise ValuationError('Required intermediate DCF value unavailable')
             pv = compute_present_values(
                 lines=f.lines,
                 terminal_value=float(t.blended_value.value),
                 wacc=w,
             )
-            assert pv.enterprise_value.value is not None
+            if not (pv.enterprise_value.value is not None):
+                raise ValuationError('Required intermediate DCF value unavailable')
             ev_i = float(pv.enterprise_value.value)
             eq = compute_equity_bridge(enterprise_value=ev_i, bridge=inputs.bridge)
-            assert eq.equity_value.value is not None
+            if not (eq.equity_value.value is not None):
+                raise ValuationError('Required intermediate DCF value unavailable')
             return (
                 ev_i,
                 float(eq.equity_value.value),

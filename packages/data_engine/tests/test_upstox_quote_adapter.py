@@ -597,3 +597,9 @@ def test_v3_quote_token_mismatch_raises_error(
         with pytest.raises(InvalidProviderDataError) as exc:
             adapter.get_quote(inst)
         assert "instrument token mismatch" in str(exc.value)
+
+
+@pytest.fixture(autouse=True)
+def _explicit_mocked_upstox_enabled(monkeypatch):
+    """Test enabled adapter behavior independently of deployment flags."""
+    monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")

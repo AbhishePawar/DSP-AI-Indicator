@@ -195,7 +195,8 @@ class WorkflowReporter:
         summary = source.summary
         workflow_metadata = source.metadata
         audit = source.audit
-        assert audit is not None
+        if not (audit is not None):
+            raise WorkflowError('Workflow execution audit unavailable')
 
         step_results: tuple[StepExecutionResult, ...] = ()
         if ctx.engine_result is not None:

@@ -9,12 +9,12 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from financial.balance_sheet import BalanceSheet
-from financial.cash_flow import CashFlowStatement
-from financial.currency import CurrencyRef
-from financial.income_statement import IncomeStatement
-from financial.models import FinancialStatements
-from financial.period import FinancialPeriod, PeriodType
+from financial import BalanceSheet
+from financial import CashFlowStatement
+from financial import CurrencyRef
+from financial import IncomeStatement
+from financial import FinancialStatements
+from financial import FinancialPeriod, PeriodType
 from financial.metadata import (
     StatementMetadata,
     UnitScale,

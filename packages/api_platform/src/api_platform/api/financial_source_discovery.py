@@ -6,18 +6,18 @@ import re
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from llm_adapters.web_research import OpenAIWebResearch
+from llm_adapters import OpenAIWebResearch
 
-from dsp_platform.research_retrieval.models import (
+from dsp_platform import (
     DiscoveredSource,
     SourceTier,
 )
 
-from dsp_platform.research_retrieval.governance import (
+from dsp_platform import (
     RetrievalGovernance,
 )
 
-from dsp_platform.research_retrieval.url_safety import (
+from dsp_platform import (
     validate_url_safety,
     UrlSafetyError,
 )

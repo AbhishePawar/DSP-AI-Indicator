@@ -144,7 +144,8 @@ class EnterprisePlatform:
             ),
         )
         obs = production.observability
-        assert obs is not None
+        if not (obs is not None):
+            raise RuntimeError('Required observability component unavailable')
         return cls(
             infrastructure=infra,
             observability=obs,

@@ -61,7 +61,7 @@ def _group_sources(sources):
 
 
 def _discover(query):
-    from llm_adapters.web_research import OpenAIWebResearch
+    from llm_adapters import OpenAIWebResearch
     return OpenAIWebResearch().discover(query)
 
 

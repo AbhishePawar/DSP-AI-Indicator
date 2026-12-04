@@ -76,7 +76,8 @@ class PlaceholderEvidenceInterpreter:
             msg = f"interpreter {self._meta.id!r} does not support evidence {eid!r}"
             raise IndustryError(msg)
         rule = _rule_for(self._meta, eid)
-        assert rule is not None
+        if not (rule is not None):
+            raise IndustryError('Evidence interpretation rule unavailable')
         result = context.provider_result
         name = (
             context.evidence_definition.name

@@ -14,10 +14,10 @@ from contracts.enums import AssetClass
 
 from api_platform.api.automatic_source_discovery import maybe_discover_sources
 from api_platform.api.automatic_document_retrieval import maybe_retrieve_documents
-from dsp_platform.asset_resolution import get_asset_resolver
-from dsp_platform.reference_snapshot import ReferenceSnapshotError
+from dsp_platform import get_asset_resolver
+from dsp_platform import ReferenceSnapshotError
 
-from dsp_platform.analysis_identity_policy import (
+from dsp_platform import (
     assess_analysis_identity,
     canonical_exchange,
 )

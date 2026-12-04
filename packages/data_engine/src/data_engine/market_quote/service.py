@@ -164,7 +164,8 @@ class RetryPolicy:
                 if attempt >= self.max_attempts:
                     break
                 time.sleep(self.backoff_seconds * attempt)
-        assert last is not None
+        if not (last is not None):
+            raise RuntimeError('Retry policy completed without an attempt')
         raise last
 
 

@@ -1271,3 +1271,60 @@ __all__ = [
 ]
 
 __version__ = "2.0.0"
+
+
+# Public historical financial research interfaces.
+from dsp_platform.analysis_identity_policy import (
+    assess_analysis_identity,
+    canonical_exchange,
+)
+from dsp_platform.reference_snapshot import (
+    ReferenceSnapshotError,
+)
+from dsp_platform.public_financial_research import (
+    PublicFinancialResearchError,
+    PublicFinancialResearchService,
+)
+from dsp_platform.xbrl_research_service import (
+    PublicXbrlResearchError,
+    PublicXbrlResearchService,
+)
+from dsp_platform.research_retrieval import (
+    DiscoveredSource,
+    SourceTier,
+    RetrievalGovernance,
+    UrlSafetyError,
+    UrlSafetyPolicy,
+    DefaultSafeHttpFetcher,
+    validate_url_safety,
+)
+from dsp_platform.research_retrieval.sec_company_facts import (
+    ISSUERS as SEC_REVIEWED_ISSUERS,
+)
+
+
+def evaluate_public_source_access(source_id, capability, url):
+    """Delegate to the existing reviewed source-access policy."""
+    from data_engine import evaluate_source_access
+
+    return evaluate_source_access(source_id, capability, url)
+
+
+__all__ += [
+    "assess_analysis_identity",
+    "canonical_exchange",
+    "ReferenceSnapshotError",
+    "PublicFinancialResearchError",
+    "PublicFinancialResearchService",
+    "PublicXbrlResearchError",
+    "PublicXbrlResearchService",
+    "DiscoveredSource",
+    "SourceTier",
+    "RetrievalGovernance",
+    "UrlSafetyError",
+    "UrlSafetyPolicy",
+    "DefaultSafeHttpFetcher",
+    "validate_url_safety",
+    "SEC_REVIEWED_ISSUERS",
+    "evaluate_public_source_access",
+]

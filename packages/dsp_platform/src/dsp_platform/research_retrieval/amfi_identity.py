@@ -4,7 +4,7 @@ import re
 
 from collections import Counter
 
-from data_engine.reference_catalog import normalize
+from data_engine import normalize_reference_symbol as normalize
 
 
 def valid_isin(value):

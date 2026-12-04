@@ -67,7 +67,8 @@ class ResidualIncomeMethod(ValuationMethodRunner):
                 inputs_used=inputs,
             )
         roe = safe_divide(float(net_income), float(equity))
-        assert roe is not None
+        if not (roe is not None):
+            raise AssertionError('Residual income ROE calculation unavailable')
         residual_income = (roe - float(r)) * float(equity)
         value = float(equity) + residual_income / float(r)
         return IntrinsicValueEstimate(

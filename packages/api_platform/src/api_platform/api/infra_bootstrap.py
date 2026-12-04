@@ -114,3 +114,16 @@ def bootstrap_production_infrastructure(
             except Exception:  # noqa: BLE001
                 pass
         raise
+
+
+def open_local_public_evidence_storage(root: str):
+    """Open the existing storage adapter for retained public evidence."""
+    from pathlib import Path
+
+    if not root or not Path(root).is_dir():
+        raise OSError("Public financial evidence unavailable")
+
+    # Use the established optional infrastructure composition boundary.
+    production_platform = importlib.import_module("production_platform")
+
+    return production_platform.LocalFilesystemStoragePort(root)

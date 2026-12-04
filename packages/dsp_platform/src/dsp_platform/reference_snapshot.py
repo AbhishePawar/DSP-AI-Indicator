@@ -16,7 +16,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-from data_engine.reference_catalog import ReferenceCatalog
+from data_engine import ReferenceCatalog
 
 
 class ReferenceSnapshotError(ValueError):

@@ -130,11 +130,13 @@ def run_research_workspace(
         actor = _actor(body)
 
     def _owned_notes() -> list[dict[str, Any]]:
-        assert actor is not None
+        if not (actor is not None):
+            raise WorkspaceForbiddenError('Authenticated workspace actor required')
         return [n for n in store.list_notes() if _owned_by(n, actor)]
 
     def _owned_folders() -> list[dict[str, Any]]:
-        assert actor is not None
+        if not (actor is not None):
+            raise WorkspaceForbiddenError('Authenticated workspace actor required')
         return [
             f
             for f in store.list_folders()
@@ -142,7 +144,8 @@ def run_research_workspace(
         ]
 
     def _owned_bookmarks() -> list[dict[str, Any]]:
-        assert actor is not None
+        if not (actor is not None):
+            raise WorkspaceForbiddenError('Authenticated workspace actor required')
         return [b for b in store.list_bookmarks() if _owned_by(b, actor)]
 
     handlers = {

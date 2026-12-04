@@ -220,7 +220,8 @@ class OAuthChallengeStore:
         )
         if consumed is None:
             self._reject_unconsumed(entity_id, now)
-        assert consumed is not None
+        if not (consumed is not None):
+            raise OAuthChallengeError('unknown')
         payload = dict(consumed.get("payload") or {})
         verifier = _decrypt_verifier(str(payload.get("verifier_ciphertext") or ""))
         return OAuthChallenge(

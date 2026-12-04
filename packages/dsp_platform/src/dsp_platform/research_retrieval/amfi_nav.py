@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from zoneinfo import ZoneInfo
 
-from data_engine.source_access_policy import (
+from data_engine import (
     evaluate_source_access,
 )
 

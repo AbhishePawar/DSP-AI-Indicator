@@ -203,12 +203,14 @@ class QuantitativeRiskEngine:
             as_of=context.as_of,
             snapshot_id=context.portfolio_ref.snapshot_id,
         )
-        assert weights is not None  # validated
+        if not (weights is not None):
+            raise QuantitativeRiskError('Required market data became unavailable')
         returns = context.historical_returns.get_returns(
             context.returns_series_id,  # type: ignore[arg-type]
             window_id=context.window_id,
         )
-        assert returns is not None  # validated
+        if not (returns is not None):
+            raise QuantitativeRiskError('Required market data became unavailable')
 
         timestamp = context.calculation_timestamp  # type: ignore[assignment]
         provenance = self._provenance(context)

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from contracts.enums import AssetClass
-from data_engine.reference_catalog import ReferenceCatalog
+from data_engine import ReferenceCatalog
 
 _BSE_CODE_RE = re.compile(r"^\d{5,6}$")
 _TICKER_RE = re.compile(r"^[A-Za-z0-9.\-]{1,32}$")

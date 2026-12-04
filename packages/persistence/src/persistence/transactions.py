@@ -40,7 +40,8 @@ class TransactionManager:
     def rollback(self) -> None:
         if not self._active:
             raise TransactionError("no active transaction")
-        assert self._checkpoint is not None
+        if not (self._checkpoint is not None):
+            raise TransactionError('Transaction rollback checkpoint unavailable')
         self._storage.restore_state(self._checkpoint)
         self._checkpoint = None
         self._active = False

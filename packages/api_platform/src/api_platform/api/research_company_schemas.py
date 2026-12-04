@@ -102,9 +102,11 @@ class PublicResearchReportHttp(BaseModel):
 
 
 # Keep the HTTP twin aligned with the canonical public report keys.
-assert frozenset(PublicResearchReportHttp.model_fields) == PUBLIC_TOP_LEVEL_KEYS
+if not (frozenset(PublicResearchReportHttp.model_fields) == PUBLIC_TOP_LEVEL_KEYS):
+    raise RuntimeError('Public research schema contract mismatch')
 # Semantic anchor — the HTTP report field is the public projection of this type.
-assert PublicResearchReport.__name__ == "PublicResearchReport"
+if not (PublicResearchReport.__name__ == 'PublicResearchReport'):
+    raise RuntimeError('Public research schema contract mismatch')
 
 
 class ResearchCompanyResponse(BaseModel):

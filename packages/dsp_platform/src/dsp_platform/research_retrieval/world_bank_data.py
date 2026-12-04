@@ -7,7 +7,7 @@ from decimal import Decimal
 from types import MappingProxyType
 from urllib.parse import urlencode
 
-from data_engine.source_access_policy import (
+from data_engine import (
     evaluate_source_access,
 )
 

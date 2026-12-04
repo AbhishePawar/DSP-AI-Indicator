@@ -17,7 +17,7 @@ from data_engine import (
     ProviderRegistry,
     register_fred,
 )
-from data_engine.providers import (
+from data_engine import (
     AuthenticationType,
     ProviderCapabilities,
     ProviderMetadata,

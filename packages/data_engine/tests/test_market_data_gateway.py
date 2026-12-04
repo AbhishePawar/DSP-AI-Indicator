@@ -165,3 +165,9 @@ def test_upstox_is_approved_for_market_data_only():
         DataProvenance(
             source="UPSTOX", source_type="primary", purpose="financial_statements"
         )
+
+
+@pytest.fixture(autouse=True)
+def _explicit_mocked_upstox_enabled(monkeypatch):
+    """Test enabled adapter behavior independently of deployment flags."""
+    monkeypatch.setenv("DSP_UPSTOX_ENABLED", "true")

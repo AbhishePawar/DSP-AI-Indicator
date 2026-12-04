@@ -534,8 +534,8 @@ def _validate_valuation_quote_freshness(
     """Require current, timezone-aware market evidence."""
     from datetime import UTC, datetime
 
-    from data_engine.exceptions import InvalidProviderDataError
-    from data_engine.market_quote.validation import (
+    from data_engine import InvalidProviderDataError
+    from data_engine import (
         QuoteFreshnessPolicy,
         validate_authenticated_quote,
     )

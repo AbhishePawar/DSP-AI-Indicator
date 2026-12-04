@@ -1,5 +1,6 @@
 """Research-only adapter for non-financial public XBRL statements."""
 
+import math
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -53,6 +54,31 @@ def build_xbrl_financial_statements(
 
     metrics = statement["metrics"]
     currency = statement["currency"]
+    supplemental = statement.get("supplemental_metrics", {})
+
+    def supplemental_outflow(name):
+        item = supplemental.get(name, {})
+        if item.get("status") != "candidate":
+            return None
+        if (
+            item.get("currency") != currency
+            or item.get("unit_kind") != "money"
+            or item.get("period_end") != statement["period_end"]
+            or item.get("issuer_cik") != statement["issuer_cik"]
+            or item.get("authorized_for_valuation") is not False
+            or item.get("financial_evidence_verified") is not False
+        ):
+            raise XbrlStatementError(f"Invalid supplemental evidence: {name}")
+        try:
+            value = Decimal(item["value"])
+        except (KeyError, TypeError, InvalidOperation):
+            raise XbrlStatementError(f"Invalid supplemental amount: {name}") from None
+        if not value.is_finite() or value < 0:
+            raise XbrlStatementError(f"Invalid supplemental outflow: {name}")
+        result = float(value)
+        if not math.isfinite(result):
+            raise XbrlStatementError(f"Non-finite supplemental amount: {name}")
+        return result
 
     def number(name, *, kind="money"):
 
@@ -139,6 +165,9 @@ def build_xbrl_financial_statements(
             financing_cash_flow=number(
                 "financing_cash_flow"
             ),
+            capex=supplemental_outflow("capital_expenditure"),
+            dividends_paid=supplemental_outflow("dividends_paid"),
+            # Let the existing engine derive FCF; never label it reported.
             free_cash_flow=None,
         ),
         statement_metadata=StatementMetadata(
@@ -149,6 +178,8 @@ def build_xbrl_financial_statements(
                 "Historical public XBRL research candidates. "
                 "Original reporting currency preserved. "
                 "Accounting equations reconciled. "
+                "CapEx includes PPE and intangible purchases. "
+                "Calculated FCF is OCF less absolute CapEx, not valuation-ready FCFF. "
                 "Full taxonomy and consolidation verification pending. "
                 "Not authorized for production valuation."
             ),

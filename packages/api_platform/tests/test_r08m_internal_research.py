@@ -19,7 +19,7 @@ BODY = {"symbol": "TCS", "exchange": "NSE", "isin": "INE467B01029",
 @pytest.fixture
 def api(monkeypatch):
     for name in ("DSP_INTERNAL_RESEARCH_NETWORK_ENABLED", "DSP_INTERNAL_RESEARCH_SEC_ENABLED",
-                 "DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED", "DSP_INDIANAPI_ENABLED",
+                 "DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED", "DSP_INTERNAL_RESEARCH_AMFI_ENABLED", "DSP_INDIANAPI_ENABLED",
                  "DSP_INDIANAPI_ACCESS_AUTHORIZED"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DSP_ENVIRONMENT", "test")
@@ -93,6 +93,7 @@ def test_server_gates_live_workflow_and_redacts_results(api, monkeypatch):
         observed.update(kwargs)
         return SimpleNamespace(
             vendor_status="annual_candidates", vendor_numeric_candidates=3,
+            amfi_status="not_required", amfi_candidate=None,
             vendor_comparison={"secret": "do-not-serialize"},
             recovery=SimpleNamespace(
                 research=SimpleNamespace(
@@ -133,3 +134,21 @@ def test_fund_context_routes_without_corporate_valuation(api):
     assert response.status_code == 200, response.text
     assert "nav" in response.json()["missing_or_conflicting_metrics"]
     assert not response.json()["authorized_for_valuation"]
+
+
+def test_amfi_network_opt_in(api, monkeypatch):
+    app, client = api
+    admin(app)
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_NETWORK_ENABLED", "true")
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_AMFI_ENABLED", "true")
+    provider = Mock()
+    provider.collect.return_value = None
+    monkeypatch.setattr(internal, "AmfiCaseProvider", lambda: provider)
+    body = {"symbol": "122639", "exchange": "AMFI", "isin": "INF879O01027",
+            "currency": "INR", "asset_class": "fund", "period_end": "2025-12-01",
+            "accounting_basis": "instrument"}
+    response = client.post(PATH, json=body)
+    assert response.status_code == 200, response.text
+    assert response.json()["amfi_status"] == "no_exact_nav_candidate"
+    assert response.json()["amfi_candidate_count"] == 0
+    provider.collect.assert_called_once()

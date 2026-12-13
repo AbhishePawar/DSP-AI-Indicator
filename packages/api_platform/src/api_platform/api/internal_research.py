@@ -1,7 +1,8 @@
 """Administrator-only entry point for bounded candidate research.
 
 The request is an operator-supplied research context, not independently
-verified identity. No raw vendor or document values are returned or retained.
+verified identity. No raw vendor or document values are returned. Reviewed public document
+candidates may be loaded from an explicitly approved private cache.
 All network capabilities are separately enabled by server configuration.
 """
 from collections import deque
@@ -11,7 +12,7 @@ from time import monotonic
 from typing import Literal
 import os
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from api_platform.api.dependencies import require_admin_access
@@ -22,6 +23,7 @@ from dsp_platform.research_retrieval.multi_document_research import (
     ResearchIdentity, validate_identity,
 )
 from dsp_platform.research_retrieval.research_case import run_research_case
+from dsp_platform.research_retrieval.reviewed_document_cache import ReviewedDocumentCache, POLICY_VERSION
 from dsp_platform.research_retrieval.sec_company_facts import ISSUERS
 from dsp_platform.research_retrieval.unified_research_recovery import sec_recovery_provider
 
@@ -91,7 +93,7 @@ def _release_capacity():
 
 
 @router.post("/admin/research/case")
-def internal_research_case(body: InternalResearchRequest, response: Response):
+def internal_research_case(body: InternalResearchRequest, response: Response, request: Request):
     response.headers["Cache-Control"] = "no-store"
     if not _flag("DSP_INTERNAL_RESEARCH_ENABLED"):
         raise HTTPException(503, "Internal research disabled")
@@ -123,8 +125,24 @@ def internal_research_case(body: InternalResearchRequest, response: Response):
             except Exception:
                 # A misconfigured provider must not block complementary research.
                 pass
+        retained = ()
+        cache_status = "disabled"
+        if _flag("DSP_INTERNAL_RESEARCH_CACHE_ENABLED") and _flag("DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED"):
+            cache_status = "unavailable_or_miss"
+            try:
+                state = getattr(request.app.state, "api", None)
+                database = getattr(getattr(state, "infrastructure", None), "database", None)
+                if database is not None:
+                    retained = ReviewedDocumentCache(
+                        database, policy_version=os.getenv("DSP_PUBLIC_EVIDENCE_POLICY_VERSION", POLICY_VERSION),
+                    ).load(identity, body.period_start, retention_authorized=True)
+                    if retained:
+                        cache_status = "hit"
+            except Exception:
+                # Cache failure is isolated from the research providers.
+                retained = ()
         result = run_research_case(
-            identity, period_start=body.period_start,
+            identity, period_start=body.period_start, initial_documents=retained,
             providers=_providers(identity) if allow_network else (),
             indianapi_client=client, allow_recovery=allow_network,
             amfi_provider=AmfiCaseProvider() if allow_network and _flag("DSP_INTERNAL_RESEARCH_AMFI_ENABLED") else None,
@@ -143,6 +161,8 @@ def internal_research_case(body: InternalResearchRequest, response: Response):
             "amfi_status": result.amfi_status,
             "amfi_candidate_count": int(result.amfi_candidate is not None),
             "document_candidate_count": len(research.document_research.observations),
+            "reviewed_document_cache_status": cache_status,
+            "retained_document_count": len(retained),
             "structured_candidate_count": len(result.recovery.structured_candidates),
             "missing_or_conflicting_metrics": [r.metric for r in research.recovery_requirements],
             "provider_attempts": [{"provider": a.provider_id, "status": a.status}

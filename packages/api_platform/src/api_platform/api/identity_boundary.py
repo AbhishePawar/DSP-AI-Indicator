@@ -13,6 +13,7 @@ from fastapi import HTTPException
 from contracts.enums import AssetClass
 
 from api_platform.api.automatic_source_discovery import maybe_discover_sources
+from api_platform.api.indianapi_candidate_research import maybe_indianapi_candidates
 from api_platform.api.automatic_document_retrieval import maybe_retrieve_documents
 from dsp_platform import get_asset_resolver
 from dsp_platform import ReferenceSnapshotError
@@ -121,6 +122,11 @@ def restricted_identity_payload(
     payload["identity_assessment"] = (
         decision.to_public_dict()
     )
+
+    candidate = maybe_indianapi_candidates(payload["identity_assessment"])
+    if candidate is not None:
+        payload["indianapi_research"] = candidate
+        payload["research_execution"] = "indianapi_" + candidate["status"]
 
     discovery = maybe_discover_sources(payload["identity_assessment"])
     if discovery is not None:

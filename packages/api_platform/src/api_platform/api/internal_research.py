@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from api_platform.api.dependencies import require_admin_access
 from dsp_platform.research_retrieval.amfi_identity import valid_isin
+from dsp_platform.research_retrieval.amfi_case_provider import AmfiCaseProvider
 from dsp_platform.research_retrieval.indianapi_primary import IndianApiPrimary
 from dsp_platform.research_retrieval.multi_document_research import (
     ResearchIdentity, validate_identity,
@@ -126,6 +127,7 @@ def internal_research_case(body: InternalResearchRequest, response: Response):
             identity, period_start=body.period_start,
             providers=_providers(identity) if allow_network else (),
             indianapi_client=client, allow_recovery=allow_network,
+            amfi_provider=AmfiCaseProvider() if allow_network and _flag("DSP_INTERNAL_RESEARCH_AMFI_ENABLED") else None,
             vendor_access_authorized=client is not None,
             allow_discovery=allow_network and _flag("DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED"),
             discovery_mode="openai", max_provider_calls=2, max_discovery_queries=1,
@@ -138,6 +140,8 @@ def internal_research_case(body: InternalResearchRequest, response: Response):
             "identity_context": "operator_supplied_unverified",
             "provider_status": result.vendor_status,
             "vendor_numeric_candidates": result.vendor_numeric_candidates,
+            "amfi_status": result.amfi_status,
+            "amfi_candidate_count": int(result.amfi_candidate is not None),
             "document_candidate_count": len(research.document_research.observations),
             "structured_candidate_count": len(result.recovery.structured_candidates),
             "missing_or_conflicting_metrics": [r.metric for r in research.recovery_requirements],

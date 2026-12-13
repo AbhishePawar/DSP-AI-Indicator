@@ -20,6 +20,7 @@ BODY = {"symbol": "TCS", "exchange": "NSE", "isin": "INE467B01029",
 def api(monkeypatch):
     for name in ("DSP_INTERNAL_RESEARCH_NETWORK_ENABLED", "DSP_INTERNAL_RESEARCH_SEC_ENABLED",
                  "DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED", "DSP_INTERNAL_RESEARCH_AMFI_ENABLED", "DSP_INDIANAPI_ENABLED",
+                 "DSP_INTERNAL_RESEARCH_CACHE_ENABLED", "DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED",
                  "DSP_INDIANAPI_ACCESS_AUTHORIZED"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DSP_ENVIRONMENT", "test")
@@ -152,3 +153,49 @@ def test_amfi_network_opt_in(api, monkeypatch):
     assert response.json()["amfi_status"] == "no_exact_nav_candidate"
     assert response.json()["amfi_candidate_count"] == 0
     provider.collect.assert_called_once()
+
+
+def test_retained_documents_loaded_before_recovery(api, monkeypatch):
+    app, client = api
+    admin(app)
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_CACHE_ENABLED", "true")
+    monkeypatch.setenv("DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED", "true")
+    from datetime import date
+    from decimal import Decimal
+    from dsp_platform.research_retrieval.financial_document_pipeline import DocumentPipelineResult
+    from dsp_platform.research_retrieval.financial_metric_extraction import MetricObservation
+    observation = MetricObservation(
+        BODY["symbol"], BODY["exchange"], BODY["isin"], "total_assets",
+        date.fromisoformat(BODY["period_end"]), "consolidated",
+        Decimal("100"), Decimal("100"), "INR", "INR",
+        "https://example.org/report.pdf", 1, "a"*64, "b"*64, "Total assets 100", 0,
+    )
+    document = DocumentPipelineResult("a"*64, (observation,), (), (), (), (), (1,))
+    database = object()
+    app.state.api = SimpleNamespace(infrastructure=SimpleNamespace(database=database))
+    store = Mock()
+    store.load.return_value = (document,)
+    monkeypatch.setattr(internal, "ReviewedDocumentCache", lambda db, **kwargs: store)
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["reviewed_document_cache_status"] == "hit"
+    assert data["retained_document_count"] == 1
+    assert data["document_candidate_count"] == 1
+    assert "total_assets" not in data["missing_or_conflicting_metrics"]
+    assert not data["financial_metrics_verified"]
+    assert not data["authorized_for_valuation"]
+    assert "Total assets 100" not in response.text
+
+
+def test_cache_failure_does_not_block_research(api, monkeypatch):
+    app, client = api
+    admin(app)
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_CACHE_ENABLED", "true")
+    monkeypatch.setenv("DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED", "true")
+    app.state.api = SimpleNamespace(infrastructure=SimpleNamespace(database=object()))
+    monkeypatch.setattr(internal, "ReviewedDocumentCache", Mock(side_effect=RuntimeError("private failure")))
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 200
+    assert response.json()["reviewed_document_cache_status"] == "unavailable_or_miss"
+    assert "private failure" not in response.text

@@ -22,7 +22,10 @@ from api_platform.api.research_company_schemas import (
     ResearchCompanyResponse,
 )
 
+from api_platform.api.internal_research import router as internal_research_router
+
 router = APIRouter(tags=["research"])
+router.include_router(internal_research_router)
 
 _ResearchActor = dict[str, Any]
 

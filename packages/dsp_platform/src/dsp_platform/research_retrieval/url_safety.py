@@ -278,7 +278,16 @@ class DefaultSafeHttpFetcher:
     def _fetch_document(
         self, url: str
     ) -> tuple[FetchedDocument, bytes]:
-        """Fetch document with existing destination and response safeguards."""
+        """Legacy fetch interface: acquire then parse."""
+        document, body_bytes = self.fetch_raw(url)
+        return self.parse_raw(document, body_bytes), body_bytes
+
+    def fetch_raw(self, url: str) -> tuple[FetchedDocument, bytes]:
+        """Acquire bounded original bytes without invoking any document parser.
+
+        The caller must enforce source access/retention policy before calling.
+        Returned metadata contains empty text and is not financial evidence.
+        """
         current_url = url
         redirect_chain: list[str] = []
         hops = 0
@@ -358,44 +367,6 @@ class DefaultSafeHttpFetcher:
                     f"Prohibited content-type '{content_type}'; allowed: {sorted(self.policy.allowed_content_types)}"
                 )
 
-            if content_type == "application/pdf":
-                from dsp_platform.research_retrieval.pdf_extraction import (
-                    PdfExtractionError,
-                    extract_pdf_text,
-                )
-
-                try:
-                    text_content = extract_pdf_text(body_bytes)
-                except PdfExtractionError as exc:
-                    raise UrlSafetyError(
-                        "Unable to extract financial PDF evidence"
-                    ) from exc
-            elif content_type in {
-                "text/html", "application/xhtml+xml"
-            }:
-                from dsp_platform.research_retrieval.html_extraction import (
-                    HtmlExtractionError,
-                    extract_html_text,
-                )
-
-                try:
-                    text_content = extract_html_text(
-                        body_bytes,
-                        max_input_bytes=(
-                            self.policy.max_html_input_bytes
-                        ),
-                        max_text_chars=(
-                            self.policy.max_html_text_chars
-                        ),
-                    )
-                except HtmlExtractionError as exc:
-                    raise UrlSafetyError(
-                        "Unable to extract HTML financial evidence"
-                    ) from exc
-            else:
-                text_content = body_bytes.decode(
-                    "utf-8", errors="replace"
-                )
             content_hash = hashlib.sha256(body_bytes).hexdigest()
 
             document = FetchedDocument(
@@ -403,13 +374,67 @@ class DefaultSafeHttpFetcher:
                 final_url=current_url,
                 status_code=status_code,
                 content_type=content_type,
-                text_content=text_content,
+                text_content="",
                 content_hash=content_hash,
                 fetched_at=utc_now_iso(),
                 redirect_chain=tuple(redirect_chain),
                 headers=headers,
             )
             return document, body_bytes
+
+    def parse_raw(self, document: FetchedDocument, body_bytes: bytes) -> FetchedDocument:
+        """Parse retained bytes, checking their integrity before extraction."""
+        from dataclasses import replace
+
+        if (
+            not isinstance(body_bytes, bytes)
+            or len(body_bytes) > self.policy.max_body_bytes
+            or document.status_code != 200
+            or hashlib.sha256(body_bytes).hexdigest() != document.content_hash
+            or (self.policy.allowed_content_types
+                and document.content_type not in self.policy.allowed_content_types)
+        ):
+            raise UrlSafetyError("Invalid retained document")
+        content_type = document.content_type
+        if content_type == "application/pdf":
+            from dsp_platform.research_retrieval.pdf_extraction import (
+                PdfExtractionError,
+                extract_pdf_text,
+            )
+
+            try:
+                text_content = extract_pdf_text(body_bytes)
+            except PdfExtractionError as exc:
+                raise UrlSafetyError(
+                    "Unable to extract financial PDF evidence"
+                ) from exc
+        elif content_type in {
+            "text/html", "application/xhtml+xml"
+        }:
+            from dsp_platform.research_retrieval.html_extraction import (
+                HtmlExtractionError,
+                extract_html_text,
+            )
+
+            try:
+                text_content = extract_html_text(
+                    body_bytes,
+                    max_input_bytes=(
+                        self.policy.max_html_input_bytes
+                    ),
+                    max_text_chars=(
+                        self.policy.max_html_text_chars
+                    ),
+                )
+            except HtmlExtractionError as exc:
+                raise UrlSafetyError(
+                    "Unable to extract HTML financial evidence"
+                ) from exc
+        else:
+            text_content = body_bytes.decode(
+                "utf-8", errors="replace"
+            )
+        return replace(document, text_content=text_content)
 
     def _execute_request(
         self,

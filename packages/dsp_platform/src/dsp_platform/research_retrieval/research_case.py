@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 
 from .amfi_identity import valid_isin
+from .amfi_case_provider import AmfiNavCandidate, eligible_amfi_context
 from .multi_document_research import validate_identity
 from .indianapi_snapshot_normalization import normalize_stock_snapshot
 from .indianapi_document_comparison import compare_annual_snapshot
@@ -24,6 +25,8 @@ class ResearchCaseResult:
     vendor_numeric_candidates: int
     vendor_comparison: dict | None
     discovery: object | None
+    amfi_status: str = "disabled"
+    amfi_candidate: AmfiNavCandidate | None = None
     financial_metrics_verified: bool = False
     authorized_for_valuation: bool = False
     authorized_for_customer_display: bool = False
@@ -32,7 +35,7 @@ class ResearchCaseResult:
 def run_research_case(identity, *, initial_documents=(), initial_structured=(),
                       period_start=None, providers=(), indianapi_client=None,
                       allow_recovery=False, vendor_access_authorized=False,
-                      allow_discovery=False, discovery_mode="openai",
+                      amfi_provider=None, allow_discovery=False, discovery_mode="openai",
                       max_provider_calls=4, max_discovery_queries=1):
     """Server-owned callers supply reviewed identities and eligible providers.
 
@@ -115,6 +118,30 @@ def run_research_case(identity, *, initial_documents=(), initial_structured=(),
                           "financial_metrics_verified": False,
                           "authorized_for_valuation": False,
                           "authorized_for_customer_display": False}
+    amfi_status = "disabled"
+    amfi_candidate = None
+    nav_missing = any(r.metric == "nav" for r in recovery.research.recovery_requirements)
+    if not nav_missing:
+        amfi_status = "not_required"
+    elif allow_recovery is True and amfi_provider is not None:
+        amfi_status = "unsupported_context"
+        if eligible_amfi_context(identity):
+            amfi_status = "unavailable"
+            try:
+                candidate = amfi_provider.collect(identity)
+                if candidate is None:
+                    amfi_status = "no_exact_nav_candidate"
+                elif (isinstance(candidate, AmfiNavCandidate)
+                      and candidate.identity == identity
+                      and candidate.nav_date == identity.period_end
+                      and not candidate.identity_independently_verified
+                      and not candidate.financial_metrics_verified
+                      and not candidate.authorized_for_valuation
+                      and not candidate.authorized_for_customer_display):
+                    amfi_candidate = candidate
+                    amfi_status = "nav_candidate"
+            except Exception:
+                pass
     discovery = None
     if (allow_recovery is True and allow_discovery is True
             and recovery.research.recovery_requirements):
@@ -122,4 +149,5 @@ def run_research_case(identity, *, initial_documents=(), initial_structured=(),
             recovery.research, mode=discovery_mode, allow_discovery=True,
             max_queries=max_discovery_queries,
         )
-    return ResearchCaseResult(recovery, status, count, comparison, discovery)
+    return ResearchCaseResult(recovery, status, count, comparison, discovery,
+                              amfi_status=amfi_status, amfi_candidate=amfi_candidate)

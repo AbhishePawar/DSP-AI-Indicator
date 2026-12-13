@@ -105,6 +105,26 @@ def analyse(
             mode=body.mode,
         )
 
+    if body.mode == "simple":
+        from api_platform.api.simple_financial_research import (
+            build_simple_research_response,
+            independent_simple_research_enabled,
+        )
+
+        if independent_simple_research_enabled():
+            from api_platform.api.dependencies import (
+                require_authenticated_actor,
+            )
+
+            actor = require_authenticated_actor(request)
+
+            return build_simple_research_response(
+                body,
+                actor=actor,
+                api_version=state.api_version,
+                correlation_id=correlation_id,
+            )
+
     try:
         composition_request = build_composition_request(
             ticker=body.ticker,
@@ -152,6 +172,36 @@ def analyse(
         )
 
     public_payload = map_pipeline_payload(pipeline)
+    from api_platform.api.simple_financial_research import (
+        independent_simple_research_enabled,
+    )
+    from api_platform.api.buffett_integrity import eligible_buffett_payload
+
+    if (body.mode == "buffett" and independent_simple_research_enabled()
+            and (not platform_result.ok
+                 or not eligible_buffett_payload(public_payload))):
+        limitations = [
+            "Buffett analysis requires eligible financial and market evidence.",
+            "Independent Simple Research may remain available.",
+        ]
+        return AnalyseResponse(
+            ok=False,
+            capability="buffett_research_unavailable",
+            mode="buffett",
+            api_version=state.api_version,
+            correlation_id=correlation_id,
+            errors=["BUFFETT_EVIDENCE_UNAVAILABLE"],
+            limitations=limitations,
+            payload={
+                "ok": False, "ticker": body.ticker,
+                "exchange": body.exchange,
+                "has_valuation": False,
+                "has_investment_recommendation": False,
+                "authorized_for_valuation": False,
+                "authorized_for_recommendation": False,
+                "limitations": limitations,
+            },
+        )
     if isinstance(public_payload, dict):
         public_payload["research_team"] = build_research_team_metadata(
             ticker=body.ticker,

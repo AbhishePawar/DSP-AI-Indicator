@@ -15,7 +15,11 @@ from typing import Any
 
 from contracts.domain.instrument import Instrument
 from data_engine.cache import CachePort, InMemoryCache
-from data_engine.exceptions import ProviderRequestError
+from data_engine.exceptions import (
+    InvalidProviderDataError,
+    ProviderRequestError,
+)
+from data_engine.instrument_cache_identity import instrument_cache_key
 from data_engine.financial_statement.models import (
     AuthenticatedFinancialStatements,
     CompanyIdentity,
@@ -115,6 +119,54 @@ class FinancialStatementServiceMetrics:
         }
 
 
+def _validate_statement_identity(
+    bundle: AuthenticatedFinancialStatements,
+    instrument: Instrument,
+) -> None:
+    """Reject cross-security data; preserve reporting currency."""
+
+    validate_authenticated_statements(bundle)
+
+    def normalize(value: object) -> str:
+        return str(value or "").strip().upper()
+
+    def venue(value: object) -> str:
+        raw = normalize(value)
+        return {
+            "NSE_EQ": "NSE",
+            "BSE_EQ": "BSE",
+        }.get(raw, raw)
+
+    if normalize(bundle.identity.symbol) != normalize(
+        instrument.symbol
+    ):
+        raise InvalidProviderDataError(
+            "Financial statement symbol mismatch"
+        )
+
+    if (
+        instrument.exchange
+        and venue(bundle.identity.exchange)
+        != venue(instrument.exchange)
+    ):
+        raise InvalidProviderDataError(
+            "Financial statement exchange mismatch"
+        )
+
+    if (
+        instrument.isin
+        and normalize(bundle.identity.isin)
+        != normalize(instrument.isin)
+    ):
+        raise InvalidProviderDataError(
+            "Financial statement ISIN mismatch"
+        )
+
+    # Instrument currency is trading currency.
+    # Statement currency is financial reporting currency.
+    # Never convert or equate the two implicitly.
+
+
 class FinancialStatementService:
     """Cache + rate-limit + retry + circuit-breaker around FinancialStatementPort."""
 
@@ -151,22 +203,51 @@ class FinancialStatementService:
         self.metrics.requests += 1
         symbol = query.instrument.symbol.strip().upper()
         period = (query.period_type or "all").strip().lower()
-        cache_key = (
-            f"financial_statement:{self.provider_id}:{symbol}:{period}:"
-            f"{query.limit}:{int(query.include_restated)}"
+        cache_key = instrument_cache_key(
+            "financial_statement",
+            self.provider_id,
+            query.instrument,
+            period,
+            query.limit,
+            bool(query.include_restated),
         )
         cached = self._cache.get(cache_key)
         if isinstance(cached, AuthenticatedFinancialStatements):
-            self.metrics.cache_hits += 1
-            self.metrics.successes += 1
-            _LOG.info(
-                "financial_statement_cache_hit",
-                extra={"symbol": symbol, "provider": self.provider_id},
-            )
-            return replace(
-                cached,
-                provenance=replace(cached.provenance, cache_hit=True),
-            )
+            try:
+                _validate_statement_identity(
+                    cached,
+                    query.instrument,
+                )
+            except InvalidProviderDataError:
+                self.metrics.rejected_invalid += 1
+
+                if hasattr(self._cache, "delete"):
+                    self._cache.delete(cache_key)
+
+                _LOG.warning(
+                    "financial_statement_cached_identity_rejected",
+                    extra={
+                        "symbol": symbol,
+                        "provider": self.provider_id,
+                    },
+                )
+            else:
+                self.metrics.cache_hits += 1
+                self.metrics.successes += 1
+                _LOG.info(
+                    "financial_statement_cache_hit",
+                    extra={
+                        "symbol": symbol,
+                        "provider": self.provider_id,
+                    },
+                )
+                return replace(
+                    cached,
+                    provenance=replace(
+                        cached.provenance,
+                        cache_hit=True,
+                    ),
+                )
 
         def _call() -> AuthenticatedFinancialStatements | None:
             self._breaker.before_call()
@@ -186,7 +267,10 @@ class FinancialStatementService:
                 self._breaker.record_success()
                 return None
             try:
-                validate_authenticated_statements(bundle)
+                _validate_statement_identity(
+                    bundle,
+                    query.instrument,
+                )
             except Exception:
                 self.metrics.rejected_invalid += 1
                 self._breaker.record_failure()

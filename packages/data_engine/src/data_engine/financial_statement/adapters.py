@@ -362,11 +362,82 @@ class InMemoryAuthenticatedStatementAdapter(FinancialStatementPort):
         )
 
 
+def _http_statement_identity(
+    payload: Mapping[str, Any], instrument: Instrument,
+) -> dict[str, Any]:
+    """Accept only explicit provider identity, never request-derived evidence."""
+    nested = payload.get("identity")
+    if nested is not None and not isinstance(nested, Mapping):
+        raise InvalidProviderDataError("Invalid provider identity object")
+    identity = dict(nested or {})
+
+    def observed(name: str, *, required: bool) -> str | None:
+        values = [block[name] for block in (payload, identity) if name in block]
+        if not values:
+            if required:
+                raise InvalidProviderDataError(f"Provider {name} missing")
+            return None
+        if any(not isinstance(v, str) or not v.strip() for v in values):
+            raise InvalidProviderDataError(f"Provider {name} invalid")
+        normalized = {v.strip().upper() for v in values}
+        if name == "exchange":
+            normalized = { {"NSE_EQ": "NSE", "BSE_EQ": "BSE"}.get(v, v)
+                           for v in normalized }
+        if len(normalized) != 1:
+            raise InvalidProviderDataError(f"Provider {name} conflicts")
+        return next(iter(normalized))
+
+    for name in ("symbol", "exchange", "isin"):
+        expected = getattr(instrument, name)
+        actual = observed(name, required=name in {"symbol", "exchange"} or bool(expected))
+        if expected:
+            expected = str(expected).strip().upper()
+            if name == "exchange":
+                expected = {"NSE_EQ": "NSE", "BSE_EQ": "BSE"}.get(expected, expected)
+            if actual != expected:
+                raise InvalidProviderDataError(f"Provider {name} mismatch")
+        if actual is not None:
+            identity[name] = actual
+    return identity
+
+
+def _http_statement_payload(
+    payload: Mapping[str, Any], instrument: Instrument,
+) -> dict[str, Any]:
+    """Require actual reporting currency and a valid provider security identity."""
+    identity = _http_statement_identity(payload, instrument)
+    periods = payload.get("periods")
+    if not isinstance(periods, list) or not periods:
+        raise InvalidProviderDataError("Provider periods unavailable")
+
+    def currency(raw: Any) -> str:
+        if not isinstance(raw, str):
+            raise InvalidProviderDataError("Provider reporting currency missing")
+        code = raw.strip().upper()
+        if len(code) != 3 or not code.isascii() or not code.isalpha():
+            raise InvalidProviderDataError("Provider reporting currency invalid")
+        return code
+
+    explicit = set()
+    for period in periods:
+        if not isinstance(period, Mapping):
+            raise InvalidProviderDataError("Provider period invalid")
+        codes = {currency(period[k]) for k in ("reporting_currency", "currency") if k in period}
+        if len(codes) != 1:
+            raise InvalidProviderDataError("Provider period reporting currency missing or conflicting")
+        explicit.update(codes)
+    if "reporting_currency" in payload:
+        explicit.add(currency(payload["reporting_currency"]))
+    if len(explicit) != 1:
+        raise InvalidProviderDataError("Provider reporting currencies conflict")
+    return {**payload, "identity": identity, "reporting_currency": next(iter(explicit))}
+
+
 @dataclass
 class ConfiguredHttpStatementAdapter(FinancialStatementPort):
     """Authenticated HTTP JSON statements adapter.
 
-    Expects vendor-neutral JSON with ``periods`` (+ optional ``identity``).
+    Expects vendor-neutral JSON with explicit symbol, exchange and period currencies.
     Requires ``api_key``. Rejects invalid payloads. No calculations.
     """
 
@@ -433,35 +504,16 @@ class ConfiguredHttpStatementAdapter(FinancialStatementPort):
         payload = self._request(f"/resolve?{params}")
         if payload is None:
             return None
-        identity_raw = payload.get("identity") if isinstance(payload, dict) else None
-        if isinstance(identity_raw, Mapping):
-            return CompanyIdentity(
-                symbol=str(identity_raw.get("symbol") or symbol).strip().upper(),
-                exchange=(
-                    str(identity_raw["exchange"])
-                    if identity_raw.get("exchange")
-                    else instrument.exchange
-                ),
-                company_name=(
-                    str(identity_raw["company_name"])
-                    if identity_raw.get("company_name")
-                    else None
-                ),
-                isin=str(identity_raw["isin"]) if identity_raw.get("isin") else None,
-                cik=str(identity_raw["cik"]) if identity_raw.get("cik") else None,
-                provider_company_id=(
-                    str(identity_raw["provider_company_id"])
-                    if identity_raw.get("provider_company_id")
-                    else None
-                ),
-                currency=normalize_reporting_currency(
-                    identity_raw.get("currency"), default=instrument.currency or "USD"
-                ),
-            )
+        identity = _http_statement_identity(payload, instrument)
+        raw_currency = identity.get("currency")
         return CompanyIdentity(
-            symbol=symbol,
-            exchange=instrument.exchange,
-            currency=normalize_reporting_currency(instrument.currency),
+            symbol=identity["symbol"],
+            exchange=identity["exchange"],
+            company_name=identity.get("company_name"),
+            isin=identity.get("isin"),
+            cik=identity.get("cik"),
+            provider_company_id=identity.get("provider_company_id"),
+            currency=(normalize_reporting_currency(raw_currency) if raw_currency else None),
         )
 
     def get_statements(
@@ -477,6 +529,7 @@ class ConfiguredHttpStatementAdapter(FinancialStatementPort):
         payload = self._request(f"?{urlencode(params)}")
         if payload is None:
             return None
+        payload = _http_statement_payload(payload, query.instrument)
         provenance = FinancialStatementProvenance(
             provider_id=self.provider_id,
             provider_name=self.provider_name,

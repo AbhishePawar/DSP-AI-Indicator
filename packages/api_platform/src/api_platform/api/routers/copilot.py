@@ -6,7 +6,7 @@ import json
 from collections.abc import Iterator
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from api_platform.api.copilot_schemas import (
@@ -23,7 +23,43 @@ from api_platform.api.dependencies import (
 from api_platform.api.exceptions import ApiValidationError
 from api_platform.api.schemas import ApiResponse, CopilotChatRequest
 
+from api_platform.api.analysis_chat import (
+    AnalysisChatRequest, load_owned_analysis,
+)
+
 router = APIRouter(tags=["copilot"])
+
+
+@router.post("/copilot/analysis-complete", response_model=CopilotCompleteResponse)
+def analysis_complete(
+    body: AnalysisChatRequest,
+    state: ApiState = Depends(get_api_state),
+    actor: dict[str, Any] = Depends(require_authenticated_actor),
+) -> CopilotCompleteResponse:
+    """Explain the authenticated owner's persisted analysis only."""
+    request, response = load_owned_analysis(body, actor)
+    if state.copilot_service is None:
+        raise HTTPException(status_code=503, detail="AI explanation unavailable")
+    try:
+        result = state.copilot_service.complete(
+            question_id="freeform",
+            freeform=("Explain only the supplied persisted evidence. "
+                      "Do not invent metrics or investment conclusions. "
+                      f"Section: {body.section_context}. Question: {body.question}"),
+            request=request,
+            response=response,
+        )
+        return CopilotCompleteResponse(
+            content=result.content,
+            citations=result.citations,
+            intent=result.intent,
+            unavailable=result.unavailable,
+            provider_id=result.provider_id,
+            limitations=list(result.limitations),
+        )
+    except Exception:
+        raise HTTPException(status_code=503, detail="AI explanation unavailable") from None
+
 
 
 def _run_v2(

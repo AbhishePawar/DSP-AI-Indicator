@@ -61,8 +61,26 @@ def _group_sources(sources):
 
 
 def _discover(query):
-    from llm_adapters import OpenAIWebResearch
-    return OpenAIWebResearch().discover(query)
+    mode = os.getenv(
+        "DSP_RESEARCH_DISCOVERY_MODE", "openai"
+    ).strip().lower()
+
+    if mode == "openai":
+        from llm_adapters import OpenAIWebResearch
+        return OpenAIWebResearch().discover(query)
+
+    from llm_adapters.research_discovery_router import (
+        route_discovery,
+    )
+
+    return route_discovery(
+        query,
+        mode,
+        eligible=lambda source:
+            _candidate_url(
+                getattr(source, "url", None)
+            ) is not None,
+    )
 
 
 class _DiscoveryState:
@@ -88,6 +106,102 @@ def _response(status, reason, documents=()):
     }
 
 
+
+def _universal_discovery_identity(identity):
+    """Validate candidate identity; never certify it."""
+    if not isinstance(identity, dict):
+        return None
+
+    if identity.get("ambiguous") is not False:
+        return None
+
+    fields = (
+        identity.get("symbol"),
+        identity.get("exchange"),
+        identity.get("isin"),
+        identity.get("currency"),
+        identity.get("asset_class"),
+    )
+
+    if not all(isinstance(v, str) for v in fields):
+        return None
+
+    symbol, venue, isin, currency, asset = fields
+
+    if not re.fullmatch(r"[A-Z0-9.&_-]{1,40}", symbol):
+        return None
+
+    if not re.fullmatch(r"[A-Z0-9_-]{1,20}", venue):
+        return None
+
+    if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin):
+        return None
+
+    if not re.fullmatch(r"[A-Z]{3}", currency):
+        return None
+
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", asset):
+        return None
+
+    return venue, symbol, isin, currency, asset
+
+
+def _universal_discovery_query(key):
+    venue, symbol, isin, currency, asset = key
+
+    topics = {
+        "equity": (
+            "annual and interim financial statements, "
+            "cash flows, share capital, corporate actions"
+        ),
+        "mutual_fund": (
+            "scheme identity, NAV, portfolio disclosures, "
+            "expense ratio and scheme documents"
+        ),
+        "etf": (
+            "NAV, benchmark, tracking error, "
+            "holdings and expense ratio"
+        ),
+        "reit": (
+            "NAV, occupancy, distribution per unit, "
+            "net operating income and leverage"
+        ),
+        "invit": (
+            "distribution per unit, asset disclosures, "
+            "debt, cash flows and coverage ratios"
+        ),
+        "bond": (
+            "coupon, maturity, credit rating, "
+            "issue terms and redemption disclosures"
+        ),
+        "fixed_income": (
+            "coupon, maturity, issue terms, "
+            "credit rating and cash flow schedule"
+        ),
+    }
+
+    requirements = topics.get(
+        asset,
+        "official instrument disclosures, applicable "
+        "financial statements, instrument terms and risk disclosures"
+    )
+
+    return (
+        f"Find official disclosure documents for {venue} "
+        f"{symbol}, candidate ISIN {isin}, "
+        f"trading currency {currency}, asset class {asset}. "
+        f"Locate {requirements}. "
+        "Search multiple independent eligible sources, "
+        "including applicable exchanges, issuers, regulators, "
+        "fund houses and official repositories. "
+        "Different required documents may come from "
+        "different sources. "
+        "Independently confirm instrument identity. "
+        "Return document citations only, not guessed "
+        "financial values or investment recommendations."
+    )
+
+
 def maybe_discover_sources(assessment):
     """Return None when disabled/ineligible, otherwise unverified candidates.
 
@@ -102,21 +216,41 @@ def maybe_discover_sources(assessment):
         return None
     identity = assessment.get("identity") or {}
     symbol, venue, isin = (identity.get(k) for k in ("symbol", "exchange", "isin"))
-    if (venue not in {"NSE", "BSE"} or identity.get("currency") != "INR"
-            or identity.get("asset_class") != "equity"
-            or identity.get("ambiguous") is not False
-            or not isinstance(symbol, str) or not re.fullmatch(r"[A-Z0-9.&-]{1,32}", symbol)
-            or not isinstance(isin, str) or not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin)):
-        return None
-    key = (venue, symbol, isin)
+    universal = (
+        os.getenv("DSP_UNIVERSAL_SOURCE_DISCOVERY", "false")
+        .strip().lower() == "true"
+    )
+
+    if universal:
+        key = _universal_discovery_identity(identity)
+        if key is None:
+            return None
+    else:
+        if (venue not in {"NSE", "BSE"}
+                or identity.get("currency") != "INR"
+                or identity.get("asset_class") != "equity"
+                or identity.get("ambiguous") is not False
+                or not isinstance(symbol, str)
+                or not re.fullmatch(r"[A-Z0-9.&-]{1,32}", symbol)
+                or not isinstance(isin, str)
+                or not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]", isin)):
+            return None
+
+        key = (venue, symbol, isin)
+    cache_key = (
+        key,
+        os.getenv(
+            "DSP_RESEARCH_DISCOVERY_MODE", "openai"
+        ).strip().lower(),
+    )
     state = _STATE
     now = monotonic()
     with state.lock:
-        cached = state.cache.get(key)
+        cached = state.cache.get(cache_key)
         if cached is not None and cached[0] > now:
             return _response(*cached[1])
         if cached is not None:
-            del state.cache[key]
+            del state.cache[cache_key]
         while state.attempts and now - state.attempts[0] >= 3600:
             state.attempts.popleft()
         if state.busy:
@@ -135,6 +269,9 @@ def maybe_discover_sources(assessment):
             "Prefer issuer and regulatory filings; return citations, not guessed values "
             "or investment recommendations."
         )
+        if universal:
+            query = _universal_discovery_query(key)
+
         response = _discover(query)
         if response.status == "discovered":
             docs = _group_sources(response.sources)
@@ -147,8 +284,8 @@ def maybe_discover_sources(assessment):
     finally:
         with state.lock:
             ttl = 900 if result[0] == "discovered" else 60
-            state.cache[key] = (monotonic() + ttl, result)
-            state.cache.move_to_end(key)
+            state.cache[cache_key] = (monotonic() + ttl, result)
+            state.cache.move_to_end(cache_key)
             while len(state.cache) > 128:
                 state.cache.popitem(last=False)
             state.busy = False

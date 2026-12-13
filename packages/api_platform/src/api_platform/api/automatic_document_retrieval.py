@@ -149,6 +149,364 @@ def _acquire(root, target, cik, identity):
         return dict(entry, reason="source_or_storage_unavailable")
 
 
+
+
+def _canonical_registry_targets(discovery):
+    """Derive candidate routes from the existing source registry.
+
+    Registry membership is not authorization. Every candidate
+    must pass the central endpoint access policy.
+    """
+    from data_engine.universal_source_registry import (
+        SOURCE_REGISTRY,
+        source_matches_url,
+    )
+    from dsp_platform.research_retrieval.universal_acquisition import (
+        AcquisitionTarget,
+    )
+    from dsp_platform.research_retrieval.url_safety import (
+        validate_url_safety,
+    )
+    from urllib.parse import urlsplit
+
+    allowed_capabilities = frozenset({
+        "filings",
+        "fundamentals",
+        "structured_fundamentals",
+        "company_identity",
+        "filing_discovery",
+        "fund_nav",
+        "fund_identity",
+        "fund_portfolio",
+        "fund_expenses",
+        "corporate_actions",
+        "shares",
+        "credit_ratings",
+    })
+
+    if not isinstance(discovery, dict):
+        return ()
+
+    documents = discovery.get("documents", [])
+
+    if not isinstance(documents, list):
+        return ()
+
+    targets = []
+    seen = set()
+
+    for item in documents[:8]:
+
+        if not isinstance(item, dict):
+            continue
+
+        url = item.get("url")
+
+        if (
+            not isinstance(url, str)
+            or len(url) > 4096
+            or url in seen
+            or any(
+                ord(c) <= 32
+                or ord(c) == 127
+                or c == chr(92)
+                for c in url
+            )
+        ):
+            continue
+
+        try:
+            validate_url_safety(url)
+
+            parsed = urlsplit(url)
+
+            if (
+                parsed.query
+                or parsed.fragment
+                or parsed.username is not None
+                or parsed.password is not None
+            ):
+                continue
+
+            # Preserve issuer-specific SEC CIK validation.
+            if parsed.hostname == "data.sec.gov":
+                continue
+
+        except (ValueError, TypeError):
+            continue
+
+        for source in SOURCE_REGISTRY.values():
+
+            if source.authority not in {
+                "primary",
+                "secondary",
+                "issuer_specific",
+            }:
+                continue
+
+            if not source_matches_url(
+                source.source_id, url
+            ):
+                continue
+
+            capabilities = sorted(
+                source.capabilities
+                & allowed_capabilities
+            )
+
+            selected = None
+
+            for capability in capabilities:
+
+                if _permitted(
+                    source.source_id,
+                    capability,
+                    url,
+                ) is True:
+
+                    selected = AcquisitionTarget(
+                        source_id=source.source_id,
+                        capability=capability,
+                        url=url,
+                    )
+
+                    break
+
+            if selected is not None:
+                targets.append(selected)
+                seen.add(url)
+                break
+
+    return tuple(targets)
+
+
+def _universal_targets(discovery):
+    """Resolve discovered URLs through server-configured routes.
+
+    Route configuration does not itself grant access.
+    The existing central access policy must also permit every request.
+    """
+    from urllib.parse import urlsplit
+    from dsp_platform.research_retrieval.universal_acquisition import (
+        AcquisitionTarget,
+    )
+
+    configured = os.getenv("DSP_UNIVERSAL_SOURCE_ROUTES", "")
+
+    if not configured:
+        return _canonical_registry_targets(discovery)
+
+    if len(configured) > 32768:
+        return ()
+
+    try:
+        routes = json.loads(
+            configured,
+            object_pairs_hook=_reject_duplicates,
+            parse_constant=_reject_constant,
+        )
+    except (ValueError, TypeError):
+        return ()
+
+    if not isinstance(routes, list) or len(routes) > 32:
+        return ()
+
+    documents = (discovery or {}).get("documents", [])
+
+    if not isinstance(documents, list):
+        return ()
+
+    targets = []
+    seen = set()
+
+    for item in documents[:8]:
+
+        if not isinstance(item, dict):
+            continue
+
+        url = item.get("url")
+
+        if not isinstance(url, str) or len(url) > 4096:
+            continue
+
+        if url in seen:
+            continue
+
+        try:
+            parsed = urlsplit(url)
+            if (
+                parsed.scheme != "https"
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.port not in (None, 443)
+                or parsed.query
+                or parsed.fragment
+            ):
+                continue
+        except ValueError:
+            continue
+
+        for route in routes:
+
+            if not isinstance(route, dict):
+                continue
+
+            host = route.get("host")
+            prefix = route.get("path_prefix")
+            source_id = route.get("source_id")
+            capability = route.get("capability")
+
+            if not all(
+                isinstance(v, str) and v
+                for v in (
+                    host, prefix, source_id, capability
+                )
+            ):
+                continue
+
+            # Preserve the existing SEC schema-specific pathway.
+            if parsed.hostname == "data.sec.gov":
+                continue
+
+            if (
+                parsed.hostname == host
+                and prefix.startswith("/")
+                and parsed.path.startswith(prefix)
+            ):
+                targets.append(
+                    AcquisitionTarget(
+                        source_id=source_id,
+                        capability=capability,
+                        url=url,
+                    )
+                )
+
+                seen.add(url)
+                break
+
+    return tuple(targets)
+
+
+def _retain_universal_candidate(root, raw, manifest):
+
+    digest = hashlib.sha256(raw).hexdigest()
+
+    if digest != manifest.get("content_hash"):
+        raise ValueError("candidate_hash_mismatch")
+
+    retained = _retain(root, ".candidate", raw)
+
+    if retained != digest:
+        raise ValueError("retained_hash_mismatch")
+
+    _retain(
+        root,
+        ".manifest.json",
+        json.dumps(
+            manifest,
+            sort_keys=True,
+            allow_nan=False,
+        ).encode(),
+    )
+
+
+def _maybe_retrieve_universal(assessment, discovery):
+    """Private, bounded acquisition without financial authorization."""
+
+    from dsp_platform.research_retrieval.universal_acquisition import (
+        AcquisitionIdentity,
+        UniversalDocumentAcquirer,
+    )
+
+    identity = assessment.get("identity") or {}
+
+    if not isinstance(identity, dict):
+        return _result("blocked", "invalid_candidate_identity")
+
+    if identity.get("ambiguous") is not False:
+        return _result("blocked", "ambiguous_identity")
+
+    try:
+        subject = AcquisitionIdentity(
+            symbol=identity.get("symbol"),
+            exchange=identity.get("exchange"),
+            isin=identity.get("isin"),
+            currency=identity.get("currency"),
+            asset_class=identity.get("asset_class"),
+        )
+    except ValueError:
+        return _result("blocked", "invalid_candidate_identity")
+
+    targets = _universal_targets(discovery)
+
+    if not targets:
+        return None
+
+    try:
+        root = _root()
+    except (OSError, ValueError):
+        return _result(
+            "deferred",
+            "private_evidence_storage_unavailable",
+        )
+
+    if not _LOCK.acquire(blocking=False):
+        return _result(
+            "deferred",
+            "retrieval_capacity_busy",
+        )
+
+    try:
+        now = monotonic()
+
+        while _ATTEMPTS and now - _ATTEMPTS[0] >= 3600:
+            _ATTEMPTS.popleft()
+
+        if (
+            len(_ATTEMPTS) >= 3
+            or (
+                _ATTEMPTS
+                and now - _ATTEMPTS[-1] < 60
+            )
+        ):
+            return _result(
+                "deferred",
+                "retrieval_request_budget",
+            )
+
+        _ATTEMPTS.append(now)
+
+        engine = UniversalDocumentAcquirer(
+            access_policy=_permitted,
+            retain=lambda raw, manifest:
+                _retain_universal_candidate(
+                    root, raw, manifest
+                ),
+        )
+
+        result = engine.collect(subject, targets)
+
+        result.update({
+            "cache_hit": False,
+            "authorized_for_buffett": False,
+            "authorized_for_valuation": False,
+            "financial_metrics_verified": False,
+            "independently_verified": False,
+        })
+
+        if result["status"] != "retrieved_for_review":
+            result["limitation"] = (
+                "some_or_all_documents_unavailable"
+            )
+        else:
+            result["limitation"] = None
+
+        return result
+
+    finally:
+        _LOCK.release()
+
+
 def maybe_retrieve_documents(assessment, discovery=None):
     """Return metadata only. Both reviewed endpoints are tried once per batch.
 
@@ -161,6 +519,18 @@ def maybe_retrieve_documents(assessment, discovery=None):
         return None
     if assessment.get("status") not in {"reference_candidate", "legacy_identity"}:
         return None
+    if (
+        os.getenv(
+            "DSP_UNIVERSAL_DOCUMENT_RETRIEVAL",
+            "false",
+        ).strip().lower() == "true"
+    ):
+        universal = _maybe_retrieve_universal(
+            assessment, discovery
+        )
+        if universal is not None:
+            return universal
+
     identity = assessment.get("identity") or {}
     if (identity.get("ambiguous") is not False or identity.get("asset_class") != "equity"
             or identity.get("currency") != "INR" or identity.get("exchange") not in {"NSE", "BSE"}):

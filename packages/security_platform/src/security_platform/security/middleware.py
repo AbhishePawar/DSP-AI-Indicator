@@ -40,6 +40,8 @@ PATH_PERMISSIONS: dict[str, Permission] = {
     "/api/v1/copilot/chat": Permission.ASK_COPILOT,
     "/copilot/complete": Permission.ASK_COPILOT,
     "/api/v1/copilot/complete": Permission.ASK_COPILOT,
+    "/copilot/analysis-complete": Permission.ASK_COPILOT,
+    "/api/v1/copilot/analysis-complete": Permission.ASK_COPILOT,
     "/copilot/stream": Permission.ASK_COPILOT,
     "/api/v1/copilot/stream": Permission.ASK_COPILOT,
     "/research/export": Permission.VIEW_REPORTS,

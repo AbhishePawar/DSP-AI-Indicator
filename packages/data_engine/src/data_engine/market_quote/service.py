@@ -8,12 +8,13 @@ import time
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any, TypeVar
 
 from contracts.domain.instrument import Instrument
 from data_engine.cache import CachePort, InMemoryCache
+from data_engine.instrument_cache_identity import instrument_cache_key
 from data_engine.exceptions import DataEngineError, ProviderRequestError
 from data_engine.market_quote.models import AuthenticatedMarketQuote
 from data_engine.market_quote.validation import validate_authenticated_quote
@@ -222,8 +223,11 @@ class MarketQuoteService:
         self.metrics.requests += 1
         symbol = instrument.symbol.strip().upper()
         exchange = (instrument.exchange or "").strip().upper()
-        currency = (instrument.currency or "").strip().upper()
-        cache_key = f"market_quote:{self.provider_id}:{exchange}:{symbol}:{currency}"
+        cache_key = instrument_cache_key(
+            "market_quote",
+            self.provider_id,
+            instrument,
+        )
         cached = self._cache.get(cache_key)
         if isinstance(cached, AuthenticatedMarketQuote):
             try:
@@ -242,7 +246,13 @@ class MarketQuoteService:
                         "provider": self.provider_id,
                     },
                 )
-                return cached
+                return replace(
+                    cached,
+                    provenance=replace(
+                        cached.provenance,
+                        cache_hit=True,
+                    ),
+                )
             except Exception as exc:
                 _LOG.info(
                     "market_quote_cached_invalid_or_stale",

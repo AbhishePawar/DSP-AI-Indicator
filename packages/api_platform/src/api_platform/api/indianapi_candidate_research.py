@@ -12,6 +12,7 @@ import re
 
 from dsp_platform.research_retrieval.indianapi_primary import IndianApiPrimary
 from dsp_platform.research_retrieval.amfi_identity import valid_isin
+from dsp_platform.research_retrieval.indianapi_snapshot_normalization import normalize_stock_snapshot
 
 _lock = Lock()
 _attempts = deque()
@@ -78,6 +79,27 @@ def maybe_indianapi_candidates(assessment):
             result = {**_unavailable(None), "status": "candidate_retrieved_for_review",
                       "provider_identity_matched": True,
                       "identity_independently_verified": False}
+            # Financial coverage is calculated in memory; vendor values are
+            # neither exposed nor persisted by this bridge.
+            result.update(normalization_status="unavailable",
+                          normalized_period_count=0, numeric_candidate_count=0)
+            try:
+                normalized = normalize_stock_snapshot(candidate)
+                periods = normalized["periods"]
+                count = sum(
+                    item.get("decimal") is not None
+                    for period in periods
+                    for item in period.get("mapped_candidates", {}).values()
+                    if isinstance(item, dict)
+                )
+                result.update(
+                    normalization_status="partial_candidates" if count else "no_numeric_candidates",
+                    normalized_period_count=len(periods),
+                    numeric_candidate_count=count,
+                )
+            except Exception:
+                # Identity-only retrieval still succeeds; other sources remain eligible.
+                pass
     except Exception:
         # Do not leak provider exceptions or credentials; discovery can continue.
         pass

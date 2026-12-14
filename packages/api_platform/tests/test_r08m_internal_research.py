@@ -21,6 +21,7 @@ def api(monkeypatch):
     for name in ("DSP_INTERNAL_RESEARCH_NETWORK_ENABLED", "DSP_INTERNAL_RESEARCH_SEC_ENABLED",
                  "DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED", "DSP_INTERNAL_RESEARCH_AMFI_ENABLED", "DSP_INDIANAPI_ENABLED",
                  "DSP_INTERNAL_RESEARCH_CACHE_ENABLED", "DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED",
+                 "DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED", "DSP_INTERNAL_REVIEWED_PDF_ROUTES",
                  "DSP_INDIANAPI_ACCESS_AUTHORIZED"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DSP_ENVIRONMENT", "test")
@@ -199,3 +200,67 @@ def test_cache_failure_does_not_block_research(api, monkeypatch):
     assert response.status_code == 200
     assert response.json()["reviewed_document_cache_status"] == "unavailable_or_miss"
     assert "private failure" not in response.text
+
+
+def test_reviewed_pdf_provider_requires_both_server_gates(api, monkeypatch):
+    app, client = api
+    admin(app)
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED", "true")
+    load = Mock(side_effect=AssertionError("no network gate"))
+    monkeypatch.setattr(internal, "load_approved_routes", load)
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 200
+    assert response.json()["reviewed_pdf_route_status"] == "disabled"
+    load.assert_not_called()
+
+
+def test_invalid_reviewed_pdf_configuration_keeps_other_research(api, monkeypatch):
+    app, client = api
+    admin(app)
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_NETWORK_ENABLED", "true")
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED", "true")
+    monkeypatch.setenv("DSP_INTERNAL_REVIEWED_PDF_ROUTES", "invalid JSON")
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 200
+    assert response.json()["reviewed_pdf_route_status"] == "configuration_unavailable"
+    assert "total_assets" in response.json()["missing_or_conflicting_metrics"]
+
+
+def test_reviewed_pdf_recovery_runs_inside_existing_workflow(api, monkeypatch):
+    from datetime import date
+    from decimal import Decimal
+    from dsp_platform.research_retrieval.unified_research_recovery import RecoveryProvider, ProviderOutput
+    from dsp_platform.research_retrieval.financial_document_pipeline import DocumentPipelineResult
+    from dsp_platform.research_retrieval.financial_metric_extraction import MetricObservation
+    app, client = api
+    admin(app)
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_NETWORK_ENABLED", "true")
+    monkeypatch.setenv("DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED", "true")
+    obs = MetricObservation(
+        BODY["symbol"], BODY["exchange"], BODY["isin"], "total_assets",
+        date.fromisoformat(BODY["period_end"]), "consolidated",
+        Decimal("100"), Decimal("100"), "INR", "INR",
+        "https://example.org/report.pdf", 1, "a"*64, "b"*64, "Total assets 100", 0,
+    )
+    document = DocumentPipelineResult("a"*64, (obs,), (), (), (), (), (1,))
+    collect = Mock(return_value=ProviderOutput(documents=(document,)))
+    provider = RecoveryProvider("approved_public_pdf", ("issuer_annual_report",), collect)
+    factory = Mock(return_value=provider)
+    monkeypatch.setattr(internal, "approved_pdf_provider", factory)
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["reviewed_pdf_route_status"] == "approved_route_available"
+    assert data["document_candidate_count"] == 1
+    assert "total_assets" not in data["missing_or_conflicting_metrics"]
+    assert data["provider_attempts"] == [{"provider": "approved_public_pdf", "status": "coverage_improved"}]
+    assert not data["authorized_for_valuation"]
+    assert "Total assets 100" not in response.text
+    collect.assert_called_once()
+
+
+def test_request_cannot_approve_document_url(api):
+    app, client = api
+    admin(app)
+    response = client.post(PATH, json=dict(BODY, approved_pdf_url="https://example.org/report.pdf"))
+    assert response.status_code == 422

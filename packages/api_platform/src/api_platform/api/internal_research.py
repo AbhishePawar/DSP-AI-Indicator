@@ -23,6 +23,9 @@ from dsp_platform.research_retrieval.multi_document_research import (
     ResearchIdentity, validate_identity,
 )
 from dsp_platform.research_retrieval.research_case import run_research_case
+from dsp_platform.research_retrieval.approved_pdf_provider import (
+    approved_pdf_provider, load_approved_routes,
+)
 from dsp_platform.research_retrieval.reviewed_document_cache import ReviewedDocumentCache, POLICY_VERSION
 from dsp_platform.research_retrieval.sec_company_facts import ISSUERS
 from dsp_platform.research_retrieval.unified_research_recovery import sec_recovery_provider
@@ -141,9 +144,24 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
             except Exception:
                 # Cache failure is isolated from the research providers.
                 retained = ()
+        providers = _providers(identity) if allow_network else ()
+        document_route_status = "disabled"
+        if allow_network and _flag("DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED"):
+            document_route_status = "no_approved_route"
+            try:
+                routes = load_approved_routes(os.getenv("DSP_INTERNAL_REVIEWED_PDF_ROUTES", "[]"))
+                pdf_provider = approved_pdf_provider(
+                    identity, body.period_start, routes,
+                    known_hashes=tuple(doc.document_sha256 for doc in retained),
+                )
+                if pdf_provider is not None:
+                    providers += (pdf_provider,)
+                    document_route_status = "approved_route_available"
+            except Exception:
+                document_route_status = "configuration_unavailable"
         result = run_research_case(
             identity, period_start=body.period_start, initial_documents=retained,
-            providers=_providers(identity) if allow_network else (),
+            providers=providers,
             indianapi_client=client, allow_recovery=allow_network,
             amfi_provider=AmfiCaseProvider() if allow_network and _flag("DSP_INTERNAL_RESEARCH_AMFI_ENABLED") else None,
             vendor_access_authorized=client is not None,
@@ -163,6 +181,7 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
             "document_candidate_count": len(research.document_research.observations),
             "reviewed_document_cache_status": cache_status,
             "retained_document_count": len(retained),
+            "reviewed_pdf_route_status": document_route_status,
             "structured_candidate_count": len(result.recovery.structured_candidates),
             "missing_or_conflicting_metrics": [r.metric for r in research.recovery_requirements],
             "provider_attempts": [{"provider": a.provider_id, "status": a.status}

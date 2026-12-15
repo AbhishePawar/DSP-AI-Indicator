@@ -67,7 +67,8 @@ export function CopilotLayout() {
     createConversation("Research Copilot"),
   ]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [serverConversationId, setServerConversationId] = useState<string | null>(null);
+  const [serverIds, setServerIds] = useState<Record<string, string>>({});
+  const [deleting, setDeleting] = useState(false);
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [streamingHint, setStreamingHint] = useState<string | null>(null);
@@ -154,6 +155,9 @@ export function CopilotLayout() {
     [conversations, activeId],
   );
 
+  const serverConversationId = active ? serverIds[active.id] ?? null : null;
+  const busy = typing || deleting;
+
   const primaryContext = useMemo(
     () => buildCopilotContext(request, response),
     [request, response],
@@ -176,7 +180,7 @@ export function CopilotLayout() {
 
   const respond = useCallback(
     (userText: string, questionId: SuggestedQuestion["id"] | "freeform") => {
-      if (!active || typing) return;
+      if (!active || busy || !userText.trim()) return;
       setTyping(true);
       setDraft("");
       setStreamingHint("Orchestrating engines…");
@@ -222,7 +226,8 @@ export function CopilotLayout() {
           setStreamingHint(null);
           setLatestCitations(undefined);
           if (result?.conversation_id) {
-            setServerConversationId(result.conversation_id);
+            const serverId = result.conversation_id;
+            setServerIds((current) => ({ ...current, [serverId]: serverId }));
           }
           setConversations((current) =>
             current.map((conversation) =>
@@ -267,7 +272,7 @@ export function CopilotLayout() {
       secondaryResponse,
       serverConversationId,
       session?.accessToken,
-      typing,
+      busy,
     ],
   );
 
@@ -284,16 +289,17 @@ export function CopilotLayout() {
   }
 
   function handleNew() {
+    if (busy) return;
     const next = createConversation();
     setConversations((current) => [next, ...current]);
     setActiveId(next.id);
-    setServerConversationId(null);
     setDraft("");
     setLatestCitations(undefined);
   }
 
   async function handleDeleteActive() {
-    if (!active) return;
+    if (!active || busy) return;
+    setDeleting(true);
     if (serverConversationId) {
       try {
         await api.copilotHistoryDelete(serverConversationId, {
@@ -308,7 +314,20 @@ export function CopilotLayout() {
       return next.length ? next : [createConversation()];
     });
     setActiveId(null);
-    setServerConversationId(null);
+    setDraft("");
+    setLatestCitations(undefined);
+    setDeleting(false);
+  }
+
+  function clearResearchContext() {
+    if (busy) return;
+    setContext({ ticker: null, company: null, exchange: null, hasSession: false, comparableTickers: [], canCompare: false });
+    setRequest(null);
+    setResponse(null);
+    setAnalysisId(null);
+    setSecondaryRequest(null);
+    setSecondaryResponse(null);
+    setLatestCitations(undefined);
   }
 
   function handleExport() {
@@ -329,83 +348,82 @@ export function CopilotLayout() {
   }, [conversations, authStatus, persistCopilotConversations]);
 
   return (
-    <div className="space-y-6" data-testid="copilot-v2-layout">
+    <div className="mx-auto max-w-[96rem] space-y-5" data-testid="copilot-v2-layout">
       <PageHeader
-        title="AI Research Copilot 2.0"
-        description="Conversational orchestration over existing engines. No duplicated calculations. Missing data stays Data unavailable."
+        title="DSP Research"
+        description="Research companies, compare securities and explore financial evidence in one conversation."
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={handleExport}>
-              Export
+            <Button size="sm" variant="secondary" onClick={handleNew} disabled={busy}>
+              New research
             </Button>
-            <Button size="sm" variant="secondary" onClick={handleDeleteActive}>
+            <Button size="sm" variant="secondary" onClick={handleExport} disabled={busy || !active}>
+              Export conversation
+            </Button>
+            <Button size="sm" variant="secondary" onClick={handleDeleteActive} disabled={busy || !active}>
               Delete
             </Button>
           </div>
         }
       />
-
-      {!context.hasSession ? (
-        <Alert tone="info" title="No research session">
-          Run an analysis first for valuation/committee explanations. Portfolio,
-          document, and freeform company questions can still use Copilot 2.0
-          orchestration.
-        </Alert>
-      ) : (
-        <Alert tone="info" title="Research context loaded">
-          Explaining {context.company ?? context.ticker} ({context.ticker})
-          {context.canCompare
-            ? ` · Compare ready with ${context.comparableTickers
-                .filter((t) => t.toUpperCase() !== context.ticker?.toUpperCase())
-                .join(", ")}`
-            : ""}
-          .
-        </Alert>
-      )}
-
-      {memoryNote ? (
-        <p className="text-xs text-[var(--muted)]" data-testid="copilot-memory-note">
-          {memoryNote}
-          {streamingHint ? ` · ${streamingHint}` : ""}
-        </p>
-      ) : null}
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-3">
           <ConversationHistory
             conversations={conversations}
             activeId={active?.id ?? null}
-            onSelect={setActiveId}
+            onSelect={(id) => {
+              if (busy) return;
+              setActiveId(id);
+              setDraft("");
+              setLatestCitations(undefined);
+            }}
             onNew={handleNew}
           />
-          <SuggestedQuestions
-            questions={visibleQuestions}
-            onSelect={handleSuggested}
-            disabled={typing}
-          />
+          <details className="rounded-xl border border-[var(--border)] p-3">
+            <summary className="cursor-pointer text-sm font-medium">Research follow-up ideas</summary>
+            <div className="mt-3">
+              <SuggestedQuestions questions={visibleQuestions} onSelect={handleSuggested} disabled={busy} />
+            </div>
+          </details>
+          {memoryNote ? (
+            <p className="px-1 text-xs text-[var(--muted)]" data-testid="copilot-memory-note">{memoryNote}</p>
+          ) : null}
         </aside>
-
         <div className="min-w-0 space-y-4">
+          {context.hasSession ? (
+            <Alert tone="info" title="Loaded research context">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>{context.company ?? context.ticker} ({context.ticker}) — use only for questions about this research session.</span>
+                <Button size="sm" variant="secondary" disabled={busy} onClick={clearResearchContext}>Clear context</Button>
+              </div>
+            </Alert>
+          ) : null}
+          {streamingHint ? <p role="status" className="text-xs text-[var(--muted)]">{streamingHint}</p> : null}
           <ChatWindow
             messages={active?.messages ?? []}
             typing={typing}
             draft={draft}
             onDraftChange={setDraft}
             onSend={handleSend}
-            disabled={typing}
+            disabled={busy}
             ticker={context.ticker}
           />
-          <ResearchContextPanel
-            context={context}
-            latestAnswer={latestAssistant?.content ?? null}
-            latestCitations={latestAssistant?.citations ?? latestCitations}
-            onCompare={handleCompare}
-          />
-          <ComparisonPanel
-            primary={primaryContext}
-            secondary={secondaryContext}
-            available={context.canCompare}
-          />
+          <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <summary className="cursor-pointer text-sm font-medium">Research evidence and comparison context</summary>
+            <div className="mt-4 space-y-4">
+              {!context.hasSession ? (
+                <p className="text-sm text-[var(--muted)]">No saved analysis loaded. Freeform research can use the available backend tools; detailed financial results depend on evidence and engine availability.</p>
+              ) : null}
+              <ResearchContextPanel
+                context={context}
+                latestAnswer={latestAssistant?.content ?? null}
+                latestCitations={latestAssistant?.citations ?? latestCitations}
+                onCompare={handleCompare}
+              />
+              <ComparisonPanel primary={primaryContext} secondary={secondaryContext} available={context.canCompare} />
+            </div>
+          </details>
+          <p className="text-xs leading-relaxed text-[var(--muted)]">Research and educational information only. Verify source dates, financial inputs and limitations. Missing evidence must not be interpreted as zero or as a recommendation.</p>
         </div>
       </div>
     </div>

@@ -1,56 +1,62 @@
 #!/usr/bin/env bash
-# EPIC-P7.0 — Production database backup (wraps ops/backup_postgres.sh).
-set -euo pipefail
+# Production backup: use the verified local PostgreSQL 18 instance.
+set -Eeuo pipefail
+umask 077
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENV_FILE="${ROOT}/.env.production"
-COMPOSE_FILE="${ROOT}/docker/docker-compose.production.yml"
+API=dsp-production-api-1
+DB=dsp-production-postgres18-local
+BACKUP_DIR="${DSP_BACKUP_DIR:-$ROOT/backups}"
+mkdir -p "$BACKUP_DIR"
 
-cd "${ROOT}"
+# Never infer the production target from a historical dotenv file.
+# Resolve the configured API target, require the exact local container IP,
+# and verify the connected server version before taking a backup.
+EXPECTED="$(docker inspect "$DB" --format '{{json .NetworkSettings.Networks}}')"
+DBNAME="$(docker exec -i -e "DSP_BACKUP_EXPECTED=$EXPECTED" "$API" python - <<'PY'
+import json
+import os
+import re
+import socket
+import psycopg
+from psycopg.conninfo import conninfo_to_dict
 
-if [[ -f "${ENV_FILE}" ]]; then
-  set -a
-  # shellcheck source=/dev/null
-  source "${ENV_FILE}"
-  set +a
-fi
-
-BACKUP_DIR="${DSP_BACKUP_DIR:-${ROOT}/backups}"
-mkdir -p "${BACKUP_DIR}"
-export DSP_BACKUP_DIR="${BACKUP_DIR}"
-
-# Choose the database explicitly. DSP_BACKUP_TARGET=local uses the bundled
-# postgres container; anything else (default when DSP_DATABASE_URL is set,
-# e.g. Neon) dumps the database the API actually uses.
-TARGET="${DSP_BACKUP_TARGET:-}"
-if [[ -z "${TARGET}" ]]; then
-  if [[ -n "${DSP_DATABASE_URL:-}" ]]; then TARGET="external"; else TARGET="local"; fi
-fi
-echo "[backup] target=${TARGET}"
-
-if [[ "${TARGET}" == "local" ]] && docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps postgres 2>/dev/null | grep -q "running\|Up"; then
-  STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-  OUT="${BACKUP_DIR}/dsp_pg_${STAMP}.sql.gz"
-  echo "[backup] dumping via postgres container → ${OUT}"
-  docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T postgres \
-    sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip -c > "${OUT}"
-  BYTES="$(wc -c < "${OUT}" | tr -d ' ')"
-  if [[ "${BYTES}" -lt 64 ]]; then
-    echo "[backup] FAILED: archive too small (${BYTES} bytes)" >&2
-    exit 1
-  fi
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "${OUT}" | tee "${OUT}.sha256"
-  elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "${OUT}" | tee "${OUT}.sha256"
-  fi
-  echo "[backup] OK ${OUT} (${BYTES} bytes)"
-  echo "${OUT}"
-  exit 0
-fi
-
-if [[ "${TARGET}" == "local" ]]; then
-  echo "[backup] FAILED: DSP_BACKUP_TARGET=local but the postgres container is not running" >&2
-  exit 1
-fi
-exec bash "${ROOT}/scripts/ops/backup_postgres.sh"
+dsn = os.getenv("DSP_DATABASE_URL") or os.getenv("DATABASE_URL")
+assert dsn, "Database connection unavailable"
+params = conninfo_to_dict(dsn)
+host = params.get("host", "")
+assert host and "," not in host and not params.get("service")
+expected = {v["IPAddress"] for v in json.loads(os.environ["DSP_BACKUP_EXPECTED"]).values()
+            if v.get("IPAddress")}
+addresses = {v[4][0] for v in socket.getaddrinfo(host, params.get("port", 5432))}
+assert addresses and addresses.issubset(expected)
+with psycopg.connect(dsn, hostaddr=sorted(addresses)[0], connect_timeout=5,
+                     options="-c default_transaction_read_only=on -c statement_timeout=5000") as conn:
+    with conn.cursor() as cur:
+        cur.execute("SELECT current_database(), inet_server_addr()::text, "
+                    "current_setting('server_version_num'), current_setting('transaction_read_only')")
+        database, address, version, readonly = cur.fetchone()
+        assert address.split("/")[0] in expected
+        assert 180000 <= int(version) < 190000 and readonly == "on"
+        assert re.fullmatch(r"[A-Za-z0-9_.-]{1,63}", database)
+        print(database)
+PY
+)"
+[[ "$DBNAME" =~ ^[A-Za-z0-9_.-]{1,63}$ ]]
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUT="$BACKUP_DIR/dsp_pg_$STAMP.sql.gz"
+TMP="$(mktemp "$BACKUP_DIR/.dsp-backup.XXXXXXXX")"
+trap 'rm -f "$TMP"' EXIT
+echo "[backup] verified local PostgreSQL 18 target"
+docker exec "$DB" sh -ec '
+    export PGPASSWORD="${POSTGRES_PASSWORD:-}"
+    exec pg_dump -U "$POSTGRES_USER" -d "$1" --no-owner --format=plain
+' sh "$DBNAME" | gzip -c > "$TMP"
+test "$(wc -c < "$TMP")" -gt 64
+gzip -t "$TMP"
+# Avoid overwriting an existing backup, even for simultaneous invocations.
+ln "$TMP" "$OUT"
+rm -f "$TMP"
+sha256sum "$OUT" > "$OUT.sha256"
+echo "[backup] OK: $OUT"
+echo "$OUT"

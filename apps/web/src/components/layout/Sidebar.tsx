@@ -8,30 +8,27 @@ import {
   ChevronDown,
   ChevronRight,
   Shield,
+  ShieldCheck,
   FileText,
   Settings,
   User,
   Plus,
-  ArrowRight,
   LogOut,
   GitCompareArrows,
   Sparkles,
-  Ticket,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
-import {
-  Sidebar as DsSidebar,
-  SidebarGroup,
-} from "@/components/ds";
+import { Sidebar as DsSidebar, SidebarGroup } from "@/components/ds";
+import { buildAnalysisUrl } from "@/lib/analysis/intents";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useDashboardPrefsStore } from "@/lib/dashboard";
 import {
-  filterShellNav,
-  groupShellNav,
+  getAdminNavigation,
+  getInvestorNavigation,
   isActivePath,
   type ShellNavIconId,
   type ShellNavItem,
@@ -77,12 +74,13 @@ function NavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] motion-reduce:transition-none",
+        "flex w-full items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] motion-reduce:transition-none",
+        mobile ? "min-h-11" : "min-h-9",
         hideLabel ? "justify-center" : "justify-start",
         nested && !hideLabel ? "pl-8" : null,
         active
-          ? "bg-[var(--surface-2)] text-[var(--fg)]"
-          : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+          ? "bg-[var(--surface-2,#181e2e)] text-[var(--foreground)] border-l-2 border-[var(--accent)] font-medium"
+          : "text-[var(--muted-foreground,#6b7a99)] hover:bg-[var(--surface-2,#181e2e)] hover:text-[var(--foreground)]",
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
@@ -110,9 +108,7 @@ function NavTree({
     <>
       {items.map((item) => {
         const hasChildren = Boolean(item.children?.length);
-        const childActive = item.children?.some((c) =>
-          isActivePath(pathname, c.href),
-        );
+        const childActive = item.children?.some((c) => isActivePath(pathname, c.href));
         const open =
           expanded[item.id] ?? (childActive || isActivePath(pathname, item.href));
 
@@ -138,9 +134,7 @@ function NavTree({
                       ? `Collapse ${item.label} submenu`
                       : `Expand ${item.label} submenu`
                   }
-                  onClick={() =>
-                    setExpanded((s) => ({ ...s, [item.id]: !open }))
-                  }
+                  onClick={() => setExpanded((s) => ({ ...s, [item.id]: !open }))}
                 >
                   {open ? (
                     <ChevronDown className="size-4" aria-hidden />
@@ -179,43 +173,31 @@ export function Sidebar({
   mobile?: boolean;
 }) {
   const { session, user } = useAuth();
-  const permissions = session?.permissions ?? user?.permissions ?? [];
-  const roles = session?.roles ?? user?.roles ?? [];
+  const permissions = useMemo(
+    () => session?.permissions ?? user?.permissions ?? [],
+    [session?.permissions, user?.permissions],
+  );
+  const roles = useMemo(
+    () => session?.roles ?? user?.roles ?? [],
+    [session?.roles, user?.roles],
+  );
 
-  const groups = useMemo(() => {
-    const filtered = filterShellNav(permissions, roles);
-    return groupShellNav(filtered);
-  }, [permissions, roles]);
+  const investorSections = useMemo(
+    () => getInvestorNavigation(permissions, roles),
+    [permissions, roles],
+  );
+  const adminItems = useMemo(
+    () => getAdminNavigation(permissions, roles),
+    [permissions, roles],
+  );
 
   const recentSearches = useDashboardPrefsStore((s) => s.recentSearches);
-  const primaryItems: ShellNavItem[] = [
-    { id: "dashboard", href: "/dashboard", label: "Dashboard", icon: "dashboard", section: "overview", description: "Your research overview" },
-    { id: "companies", href: "/companies", label: "Companies", icon: "analysis", section: "research", description: "Company directory" },
-    { id: "compare", href: "/compare", label: "Compare", icon: "compare", section: "research", description: "Compare companies" },
-    { id: "portfolio", href: "/portfolio", label: "Portfolio", icon: "portfolio", section: "research", description: "Your portfolio" },
-    { id: "copilot", href: "/copilot", label: "AI Copilot", icon: "copilot", section: "research", description: "Evidence-backed explanations" },
-    { id: "advisor", href: "/advisor", label: "Advisor", icon: "profile", section: "research", description: "Advisor workspace" },
-  ];
-  const researchItems: ShellNavItem[] = [
-    { id: "research-hub", href: "/research", label: "Research Hub", icon: "research", section: "research", description: "Saved research" },
-    { id: "institutional", href: "/research/institutional", label: "Institutional", icon: "reports", section: "research", description: "Institutional reports" },
-    { id: "canvas", href: "/research/canvas", label: "Canvas", icon: "research", section: "research", description: "Research notebook" },
-    { id: "intelligence", href: "/research/intelligence", label: "Intelligence", icon: "research", section: "research", description: "Research insights" },
-  ];
-  // Keep permission-filtered legacy tools discoverable without duplicating the main links.
-  const mainPaths = new Set([...primaryItems, ...researchItems].map((item) => item.href));
-  const moreItems = groups.flatMap((group) => group.items).flatMap((item) => {
-    const children = item.children?.filter((child) => !mainPaths.has(child.href));
-    if (mainPaths.has(item.href)) return children ? [...children] : [];
-    if (["/analysis", "/profile", "/settings"].includes(item.href)) return children ? [...children] : [];
-    return [{ ...item, children }];
-  });
+  const hideLabels = collapsed && !mobile;
+  const completeDspHref = buildAnalysisUrl({ mode: "full" });
 
   function onNavKeyDown(event: KeyboardEvent<HTMLElement>) {
     const root = event.currentTarget;
-    const links = Array.from(
-      root.querySelectorAll<HTMLAnchorElement>("a[href]"),
-    );
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>("a[href]"));
     if (!links.length) return;
     const index = links.indexOf(document.activeElement as HTMLAnchorElement);
     if (event.key === "ArrowDown") {
@@ -241,80 +223,166 @@ export function Sidebar({
       className={cn(
         "shrink-0 transition-[width] duration-200 motion-reduce:transition-none",
         mobile
-          ? "flex h-full w-[220px] flex-col"
+          ? "flex h-full w-[240px] flex-col"
           : cn(
               "sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] md:flex",
-              collapsed ? "w-[4.5rem]" : "w-[220px]",
+              collapsed ? "w-[4.5rem]" : "w-[240px]",
             ),
       )}
       aria-label="Primary"
-      data-collapsed={collapsed && !mobile ? "true" : undefined}
+      data-collapsed={hideLabels ? "true" : undefined}
     >
-      <Link href="/" onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-home`} className="border-b border-[var(--border)] px-[18px] pb-4 pt-5">
-        <span className="flex items-center gap-2.5"><span className="size-[26px] shrink-0 rounded-full bg-[linear-gradient(135deg,#7c6af7,#2dd4bf)]" /><span className="font-[family-name:var(--font-display)] text-lg">{!(collapsed && !mobile) && "DSP"}</span></span>
-        {!(collapsed && !mobile) && <span className="mt-1 block font-mono text-[10px] tracking-wider text-[var(--muted)]">AI RESEARCH</span>}
+      {/* Brand header — restrained DSP navy/gold mark */}
+      <Link
+        href="/"
+        onClick={onNavigate}
+        data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-home`}
+        className="border-b border-[var(--border)] px-[18px] pb-4 pt-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      >
+        <span className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="grid size-[28px] shrink-0 place-items-center rounded-md border border-[#c8a24a]/60 bg-[#0f172a] font-mono text-[11px] font-semibold text-[#c8a24a]"
+          >
+            DSP
+          </span>
+          {!hideLabels && (
+            <span className="font-[family-name:var(--font-display)] text-base font-semibold tracking-tight text-[var(--fg)]">
+              DSP Indicator
+            </span>
+          )}
+        </span>
+        {!hideLabels && (
+          <span className="mt-1 block font-mono text-[10px] tracking-wider text-[var(--muted)]">
+            INSTITUTIONAL RESEARCH
+          </span>
+        )}
       </Link>
-      <div className="border-b border-[var(--border)] p-3">
-        <Link href="/analysis" onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-new-research`} title="Start New Research" className="flex min-h-10 items-center justify-center gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-2 text-[13px] transition-colors hover:border-[var(--accent)]">
-          <Plus className="size-4 shrink-0" />{!(collapsed && !mobile) && "Start New Research"}
+
+      {/* Primary Research CTAs */}
+      <div className="space-y-2 border-b border-[var(--border)] p-3">
+        <Link
+          href="/copilot"
+          onClick={onNavigate}
+          data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-new-research`}
+          title="New Research"
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-2.5 text-[13px] font-medium text-[var(--fg)] transition-colors hover:border-[#c8a24a]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+            mobile ? "min-h-11" : "min-h-10",
+          )}
+        >
+          <Plus className="size-4 shrink-0 text-[#c8a24a]" aria-hidden />
+          {!hideLabels && <span>New Research</span>}
+        </Link>
+
+        <Link
+          href={completeDspHref}
+          onClick={onNavigate}
+          data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-complete-dsp-cta`}
+          title="Complete DSP Analysis"
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-lg border border-[#c8a24a]/50 bg-[#0f172a] px-2.5 text-xs font-semibold text-[#f8fafc] transition-colors hover:border-[#c8a24a] hover:bg-[#1e293b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+            mobile ? "min-h-11" : "min-h-9",
+          )}
+        >
+          <ShieldCheck className="size-3.5 shrink-0 text-[#c8a24a]" aria-hidden />
+          {!hideLabels && <span className="truncate">Complete DSP Analysis</span>}
         </Link>
       </div>
-      {!(collapsed && !mobile) && <div className="space-y-3 px-3.5 pb-2 pt-3">
-        <div>
-          <p className="mb-1 font-mono text-[10px] tracking-wider text-[var(--muted)]">RECENT SEARCHES</p>
-          {recentSearches.length ? recentSearches.slice(0, 3).map(({ query }) => <Link key={query} href={`/analysis?symbol=${encodeURIComponent(query)}`} onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-recent-${query}`} className="block truncate rounded-lg px-2 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]">{query}</Link>) : <p data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-empty-history`} className="py-2 text-xs text-[var(--muted)]">Your searches will appear here</p>}
-        </div>
-        <Link href="/analysis?intent=dsp_indicator" onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-buffett`} className="flex items-center gap-2 rounded-xl border border-[var(--c-cashflow)]/30 bg-[var(--c-cashflow)]/10 p-3">
-          <span><span className="block text-xs font-semibold">DSP Buffett Indicator Analysis</span><span className="mt-1 block text-[10px] leading-relaxed text-[var(--muted)]">Evaluate a company using DSP&apos;s Buffett-style investment analysis framework.</span></span><ArrowRight className="size-4 shrink-0 text-[var(--c-cashflow)]" />
-        </Link>
-      </div>}
 
+      {/* Recent company shortcuts (shown progressively only when populated) */}
+      {!hideLabels && recentSearches.length > 0 && (
+        <div className="border-b border-[var(--border)] px-3.5 py-2.5">
+          <p className="mb-1 font-mono text-[10px] tracking-wider text-[var(--muted)]">
+            RECENT
+          </p>
+          <div className="space-y-0.5">
+            {recentSearches.slice(0, 3).map(({ query }) => (
+              <Link
+                key={query}
+                href={buildAnalysisUrl({ symbol: query, mode: "full" })}
+                onClick={onNavigate}
+                data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-recent-${query}`}
+                className="block truncate rounded-md px-2 py-1 text-xs text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              >
+                {query}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Simplified 5-section investor navigation + separate RBAC admin section */}
       <DsSidebar
-        collapsed={collapsed && !mobile}
+        collapsed={hideLabels}
         className="!w-full flex-1 border-0 bg-transparent"
         onKeyDown={onNavKeyDown}
       >
-        <SidebarGroup
-          label="Primary"
-          collapsed={collapsed && !mobile}
-        >
-          <NavTree
-            items={primaryItems}
-            collapsed={collapsed}
-            mobile={mobile}
-            onNavigate={onNavigate}
-          />
-        </SidebarGroup>
-
-        <SidebarGroup label="Research" collapsed={collapsed && !mobile}>
-          <NavTree items={researchItems} collapsed={collapsed} mobile={mobile} onNavigate={onNavigate} />
-        </SidebarGroup>
-        {moreItems.length > 0 && (
+        {investorSections.map((section) => (
           <SidebarGroup
-            label="More"
-            collapsed={collapsed && !mobile}
+            key={section.id}
+            label={section.label}
+            collapsed={hideLabels}
           >
             <NavTree
-              items={moreItems}
+              items={section.items}
               collapsed={collapsed}
               mobile={mobile}
               onNavigate={onNavigate}
             />
           </SidebarGroup>
+        ))}
+
+        {adminItems.length > 0 && (
+          <div
+            data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-admin-section`}
+            className="mt-2 border-t border-[var(--border)] pt-2"
+          >
+            <SidebarGroup label="Administration" collapsed={hideLabels}>
+              <NavTree
+                items={adminItems}
+                collapsed={collapsed}
+                mobile={mobile}
+                onNavigate={onNavigate}
+              />
+            </SidebarGroup>
+          </div>
         )}
       </DsSidebar>
-      <div className="mt-auto space-y-1 border-t border-[var(--border)] p-2.5">
-        {[
-          { href: "/profile", label: "Financial Profile", icon: User },
-          { href: "/pricing", label: "Pricing", icon: Ticket },
-          { href: "/settings", label: "Settings", icon: Settings },
-        ].map(({ href, label, icon: Icon }) => <Link key={href} href={href} title={label} onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-account-${label.toLowerCase().replaceAll(" ", "-")}`} className="flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-xs text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"><Icon className="size-4 shrink-0" />{!(collapsed && !mobile) && label}</Link>)}
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-2 pt-3">
-          <Link href={session ? "/profile" : "/login"} onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-account`} className="flex min-h-9 min-w-0 items-center gap-2 text-xs">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[var(--border)] bg-[var(--accent-soft)] text-[var(--accent)]">{user ? user.displayName.slice(0, 2).toUpperCase() : <User className="size-4" />}</span>
-            {!(collapsed && !mobile) && <span className="truncate">{user?.displayName || "Log in"}</span>}
+
+      {/* Compact account session footer */}
+      <div className="mt-auto border-t border-[var(--border)] p-2.5">
+        <div className="flex items-center justify-between gap-2 px-1.5 py-1">
+          <Link
+            href={session ? "/profile" : "/login"}
+            onClick={onNavigate}
+            data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-account`}
+            className="flex min-h-9 min-w-0 items-center gap-2 rounded-lg px-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          >
+            <span className="grid size-7 shrink-0 place-items-center rounded-full border border-[#c8a24a]/40 bg-[#0f172a] text-[11px] font-medium text-[#c8a24a]">
+              {user ? (
+                user.displayName.slice(0, 2).toUpperCase()
+              ) : (
+                <User className="size-3.5" aria-hidden />
+              )}
+            </span>
+            {!hideLabels && (
+              <span className="truncate font-medium text-[var(--fg)]">
+                {user?.displayName || "Sign in"}
+              </span>
+            )}
           </Link>
-          {session && !(collapsed && !mobile) && <Link href="/logout" onClick={onNavigate} data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-logout`} aria-label="Log out" className="p-2 text-[var(--muted)] hover:text-[var(--fg)]"><LogOut className="size-4" /></Link>}
+          {session && !hideLabels && (
+            <Link
+              href="/logout"
+              onClick={onNavigate}
+              data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-logout`}
+              aria-label="Log out"
+              className="inline-flex size-9 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              <LogOut className="size-4" aria-hidden />
+            </Link>
+          )}
         </div>
       </div>
     </aside>

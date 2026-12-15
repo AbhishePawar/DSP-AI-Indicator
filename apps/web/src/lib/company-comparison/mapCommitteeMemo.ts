@@ -3,6 +3,12 @@
  * Platform NEVER produces the investment decision.
  */
 
+import {
+  EXPORT_HTML_CSP_META,
+  PreviewFixtureExportError,
+  escapeHtml,
+  hasSyntheticPreviewMarkers,
+} from "@/lib/launch/safeText";
 import type { ResearchView } from "@/lib/research/mapResearchView";
 import {
   BUFFETT_DISCLAIMER,
@@ -16,6 +22,19 @@ import type {
   TradeOffItem,
   WinnerMatrixRow,
 } from "./types";
+
+export function isPreviewFixtureMemo(memo: CommitteeMemo): boolean {
+  return hasSyntheticPreviewMarkers({
+    texts: [
+      memo.title,
+      memo.disclaimer,
+      memo.executiveSummary,
+      memo.exportNote,
+      ...memo.supportingEvidence,
+      ...memo.contradictoryEvidence,
+    ],
+  });
+}
 
 export function mapCommitteeMemo(
   views: ResearchView[],
@@ -114,6 +133,9 @@ export function mapCommitteeMemo(
 }
 
 export function committeeMemoToHtml(memo: CommitteeMemo): string {
+  if (isPreviewFixtureMemo(memo)) {
+    throw new PreviewFixtureExportError();
+  }
   const list = (items: string[]) =>
     items.map((i) => `<li>${escapeHtml(i)}</li>`).join("");
 
@@ -121,6 +143,7 @@ export function committeeMemoToHtml(memo: CommitteeMemo): string {
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+${EXPORT_HTML_CSP_META}
 <title>${escapeHtml(memo.title)}</title>
 <style>
   body { font-family: Georgia, "Times New Roman", serif; margin: 2rem; color: #111; line-height: 1.45; }
@@ -155,12 +178,4 @@ export function committeeMemoToHtml(memo: CommitteeMemo): string {
 <p><em>Generated ${escapeHtml(memo.generatedAt)}. Print this page for PDF. The platform never produces the investment decision.</em></p>
 </body>
 </html>`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }

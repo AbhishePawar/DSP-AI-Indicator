@@ -1,87 +1,84 @@
+/**
+ * EPIC-F003 — Layout preferences & navigation history (Zustand).
+ * UI state only — no financial data.
+ */
+
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
-export type ShellPageEntry = {
+const MAX_RECENT = 8;
+const MAX_FAVOURITES = 12;
+
+export type NavHistoryEntry = {
   path: string;
   title: string;
-  visitedAt?: string;
+  visitedAt: string;
 };
 
 type UiStoreState = {
   sidebarCollapsed: boolean;
   mobileDrawerOpen: boolean;
   commandPaletteOpen: boolean;
-  recentPages: ShellPageEntry[];
-  favouritePages: ShellPageEntry[];
+  recentPages: NavHistoryEntry[];
+  favouritePages: NavHistoryEntry[];
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebarCollapsed: () => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setCommandPaletteOpen: (open: boolean) => void;
   recordRecentPage: (path: string, title: string) => void;
   toggleFavourite: (path: string, title: string) => void;
-};
-
-const noopStorage: Storage = {
-  length: 0,
-  clear: () => {},
-  getItem: () => null,
-  key: () => null,
-  removeItem: () => {},
-  setItem: () => {},
+  isFavourite: (path: string) => boolean;
 };
 
 export const useUiStore = create<UiStoreState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       sidebarCollapsed: false,
       mobileDrawerOpen: false,
       commandPaletteOpen: false,
       recentPages: [],
       favouritePages: [],
-      setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+      setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
       toggleSidebarCollapsed: () =>
-        set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-      setMobileDrawerOpen: (mobileDrawerOpen) => set({ mobileDrawerOpen }),
-      setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
+        set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
+      setMobileDrawerOpen: (open) => set({ mobileDrawerOpen: open }),
+      setCommandPaletteOpen: (open) => set({ commandPaletteOpen: open }),
       recordRecentPage: (path, title) =>
-        set((state) => {
-          const cleanPath = path.trim();
-          if (!cleanPath) return state;
-          const nextEntry: ShellPageEntry = {
-            path: cleanPath,
-            title: title.trim() || cleanPath,
+        set((s) => {
+          if (!path || path.startsWith("/login")) return s;
+          const entry: NavHistoryEntry = {
+            path,
+            title,
             visitedAt: new Date().toISOString(),
           };
-          const filtered = state.recentPages.filter((p) => p.path !== cleanPath);
-          return { recentPages: [nextEntry, ...filtered].slice(0, 10) };
-        }),
-      toggleFavourite: (path, title) =>
-        set((state) => {
-          const cleanPath = path.trim();
-          if (!cleanPath) return state;
-          const exists = state.favouritePages.some((p) => p.path === cleanPath);
-          if (exists) {
-            return {
-              favouritePages: state.favouritePages.filter(
-                (p) => p.path !== cleanPath,
-              ),
-            };
-          }
+          const filtered = s.recentPages.filter((p) => p.path !== path);
           return {
-            favouritePages: [
-              { path: cleanPath, title: title.trim() || cleanPath },
-              ...state.favouritePages,
-            ].slice(0, 12),
+            recentPages: [entry, ...filtered].slice(0, MAX_RECENT),
           };
         }),
+      toggleFavourite: (path, title) =>
+        set((s) => {
+          const exists = s.favouritePages.some((p) => p.path === path);
+          if (exists) {
+            return {
+              favouritePages: s.favouritePages.filter((p) => p.path !== path),
+            };
+          }
+          const entry: NavHistoryEntry = {
+            path,
+            title,
+            visitedAt: new Date().toISOString(),
+          };
+          return {
+            favouritePages: [entry, ...s.favouritePages].slice(0, MAX_FAVOURITES),
+          };
+        }),
+      isFavourite: (path) => get().favouritePages.some((p) => p.path === path),
     }),
     {
       name: "dsp.shell.ui.v1",
-      storage: createJSONStorage(() =>
-        typeof window !== "undefined" ? window.localStorage : noopStorage,
-      ),
       partialize: (state) => ({
         sidebarCollapsed: state.sidebarCollapsed,
         recentPages: state.recentPages,

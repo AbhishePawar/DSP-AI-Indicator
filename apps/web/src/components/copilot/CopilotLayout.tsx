@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Alert } from "@/components/ui/Alert";
@@ -10,7 +12,11 @@ import { ComparisonPanel } from "@/components/copilot/ComparisonPanel";
 import { ConversationHistory } from "@/components/copilot/ConversationHistory";
 import { ResearchContextPanel } from "@/components/copilot/ResearchContextPanel";
 import { SuggestedQuestions } from "@/components/copilot/SuggestedQuestions";
-import type { AnalyseRequest, AnalyseResponse } from "@/lib/api/compositionTypes";
+import type {
+  AnalyseRequest,
+  AnalyseResponse,
+  CapabilitiesResponse,
+} from "@/lib/api/compositionTypes";
 import { api } from "@/lib/api/client";
 import {
   appendExchange,
@@ -20,7 +26,17 @@ import {
 import { buildCopilotContext } from "@/lib/copilot/contextBuilder";
 import { modeForQuestion } from "@/lib/copilot/modeMap";
 import { SUGGESTED_QUESTIONS } from "@/lib/copilot/questions";
-import { archiveResearchSession, listArchivedSessions } from "@/lib/copilot/sessionArchive";
+import {
+  getResearchMode,
+  resolveCompleteDspUrl,
+  resolveResearchModes,
+  type ResearchModeId,
+} from "@/lib/copilot/researchModes";
+import { appendEvidenceGuardrails } from "@/lib/copilot/researchRecipes";
+import {
+  archiveResearchSession,
+  listArchivedSessions,
+} from "@/lib/copilot/sessionArchive";
 import type {
   CopilotConversation,
   CopilotIntent,
@@ -54,24 +70,38 @@ function asIntent(value: string | undefined): CopilotIntent {
     "buffett",
     "unknown",
   ];
-  return known.includes(value as CopilotIntent)
-    ? (value as CopilotIntent)
-    : "unknown";
+  return known.includes(value as CopilotIntent) ? (value as CopilotIntent) : "unknown";
+}
+
+function sanitizeConversationFilename(title: string): string {
+  const cleaned = title
+    .replace(/[\u0000-\u001F\u007F\\/:*?"<>|]+/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return `${cleaned || "dsp-research-conversation"}.md`;
 }
 
 export function CopilotLayout() {
   const { status: authStatus, session } = useAuth();
   const { persistCopilotConversations } = usePersistence();
-  const [conversations, setConversations] = useState<CopilotConversation[]>(
-    () => [createConversation("Research Copilot")],
-  );
+  const [conversations, setConversations] = useState<CopilotConversation[]>(() => [
+    createConversation("Research Copilot"),
+  ]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [serverConversationId, setServerConversationId] = useState<string | null>(
-    null,
-  );
+  const [serverIds, setServerIds] = useState<Record<string, string>>({});
+  const [deleting, setDeleting] = useState(false);
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [streamingHint, setStreamingHint] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [lastFailedAttempt, setLastFailedAttempt] = useState<{
+    text: string;
+    questionId: SuggestedQuestion["id"] | "freeform";
+  } | null>(null);
+  const [selectedMode, setSelectedMode] = useState<ResearchModeId>("custom");
+  const [capabilities, setCapabilities] = useState<CapabilitiesResponse | null>(null);
   const [context, setContext] = useState<CopilotResearchContext>({
     ticker: null,
     company: null,
@@ -82,10 +112,11 @@ export function CopilotLayout() {
   });
   const [request, setRequest] = useState<AnalyseRequest | null>(null);
   const [response, setResponse] = useState<AnalyseResponse | null>(null);
-  const [secondaryRequest, setSecondaryRequest] =
-    useState<AnalyseRequest | null>(null);
-  const [secondaryResponse, setSecondaryResponse] =
-    useState<AnalyseResponse | null>(null);
+  const [analysisId, setAnalysisId] = useState<string | null>(null);
+  const [secondaryRequest, setSecondaryRequest] = useState<AnalyseRequest | null>(null);
+  const [secondaryResponse, setSecondaryResponse] = useState<AnalyseResponse | null>(
+    null,
+  );
   const [latestCitations, setLatestCitations] = useState<
     ResearchCitationId[] | undefined
   >(undefined);
@@ -100,8 +131,7 @@ export function CopilotLayout() {
     const secondary =
       archive.find(
         (item) =>
-          sessionRow &&
-          item.ticker.toUpperCase() !== sessionRow.ticker.toUpperCase(),
+          sessionRow && item.ticker.toUpperCase() !== sessionRow.ticker.toUpperCase(),
       ) ?? null;
 
     if (sessionRow) {
@@ -109,8 +139,7 @@ export function CopilotLayout() {
         .map((item) => item.ticker)
         .filter(
           (ticker, index, all) =>
-            all.findIndex((t) => t.toUpperCase() === ticker.toUpperCase()) ===
-            index,
+            all.findIndex((t) => t.toUpperCase() === ticker.toUpperCase()) === index,
         );
       setContext({
         ticker: sessionRow.ticker,
@@ -122,6 +151,7 @@ export function CopilotLayout() {
       });
       setRequest(sessionRow.request);
       setResponse(sessionRow.response);
+      setAnalysisId(sessionRow.response?.analysis_id ?? null);
     }
 
     if (secondary) {
@@ -135,25 +165,45 @@ export function CopilotLayout() {
 
   useEffect(() => {
     if (authStatus !== "authenticated") return;
-    void api
-      .copilotHistoryList({ token: session?.accessToken })
-      .then((payload) => {
-        const count = payload.conversations?.length ?? 0;
-        setMemoryNote(
-          count > 0
-            ? `Server memory: ${count} conversation(s) retained.`
-            : "Server memory ready — conversations persist for this API process.",
-        );
-      })
-      .catch(() => {
-        setMemoryNote("Server memory unavailable — local conversation retained.");
-      });
+    if (typeof api.copilotHistoryList === "function") {
+      void api
+        .copilotHistoryList({ token: session?.accessToken })
+        .then((payload) => {
+          const count = payload.conversations?.length ?? 0;
+          setMemoryNote(
+            count > 0
+              ? `Server memory: ${count} conversation(s) retained.`
+              : "Server memory ready — conversations persist for this API process.",
+          );
+        })
+        .catch(() => {
+          setMemoryNote("Server memory unavailable — local conversation retained.");
+        });
+    }
+    if (typeof api.capabilities === "function") {
+      void api
+        .capabilities({ token: session?.accessToken })
+        .then((caps) => {
+          setCapabilities(caps);
+        })
+        .catch(() => {
+          setCapabilities(null);
+        });
+    }
   }, [authStatus, session?.accessToken]);
+
+  const resolvedModes = useMemo(
+    () => resolveResearchModes(capabilities),
+    [capabilities],
+  );
 
   const active = useMemo(
     () => conversations.find((c) => c.id === activeId) ?? conversations[0] ?? null,
     [conversations, activeId],
   );
+
+  const serverConversationId = active ? serverIds[active.id] ?? null : null;
+  const busy = typing || deleting;
 
   const primaryContext = useMemo(
     () => buildCopilotContext(request, response),
@@ -175,14 +225,28 @@ export function CopilotLayout() {
     return SUGGESTED_QUESTIONS.filter((q) => q.id !== "compare_companies");
   }, [context.canCompare]);
 
+  const completeDspHref = resolveCompleteDspUrl(context.ticker);
+
   const respond = useCallback(
     (userText: string, questionId: SuggestedQuestion["id"] | "freeform") => {
-      if (!active || typing) return;
+      const displayQuestion = userText.trim();
+      if (!active || busy || !displayQuestion) return;
+
+      const modeConfig = getResearchMode(selectedMode);
+      const resolvedMode =
+        questionId === "freeform"
+          ? modeConfig.copilotMode
+          : modeForQuestion(questionId) ?? modeConfig.copilotMode;
+      const useBuffettMode =
+        questionId === "buffett" ||
+        (questionId === "freeform" && Boolean(modeConfig.buffettMode));
+
       setTyping(true);
       setDraft("");
-      setStreamingHint("Orchestrating engines…");
+      setErrorMessage(null);
+      setLastFailedAttempt(null);
+      setStreamingHint(`Running ${modeConfig.label} via DSP engines…`);
 
-      const mode = modeForQuestion(questionId);
       const analysePayload =
         response && typeof response === "object"
           ? ((response as { payload?: Record<string, unknown> }).payload ??
@@ -194,13 +258,18 @@ export function CopilotLayout() {
             (secondaryResponse as unknown as Record<string, unknown>))
           : null;
 
+      // Keep the displayed user message concise while preserving DSP evidence
+      // guardrails on outbound requests without introducing new API fields.
+      const outboundMessage = appendEvidenceGuardrails(displayQuestion);
+
       void api
         .copilotV2Chat(
           {
-            message: userText,
-            mode,
+            message: outboundMessage,
+            mode: resolvedMode,
             conversation_id: serverConversationId,
             symbol: context.ticker,
+            analysis_id: analysisId ?? response?.analysis_id ?? null,
             symbols: context.ticker
               ? [
                   context.ticker,
@@ -212,7 +281,7 @@ export function CopilotLayout() {
             analyse_response: analysePayload,
             secondary_analyse_response: secondaryPayload,
             workspace: "company_workspace",
-            buffett_mode: questionId === "buffett",
+            buffett_mode: useBuffettMode,
           },
           { token: session?.accessToken },
         )
@@ -222,12 +291,13 @@ export function CopilotLayout() {
           setStreamingHint(null);
           setLatestCitations(undefined);
           if (result?.conversation_id) {
-            setServerConversationId(result.conversation_id);
+            const serverId = result.conversation_id;
+            setServerIds((current) => ({ ...current, [serverId]: serverId }));
           }
           setConversations((current) =>
             current.map((conversation) =>
               conversation.id === active.id
-                ? appendExchange(conversation, userText, answer, {
+                ? appendExchange(conversation, displayQuestion, answer, {
                     intent: asIntent(result?.intent),
                     ticker: context.ticker,
                     sources: result?.sources,
@@ -238,18 +308,20 @@ export function CopilotLayout() {
             ),
           );
           if (result?.conversation_id) {
-            setActiveId((id) =>
-              id === active.id ? result.conversation_id! : id,
-            );
+            setActiveId((id) => (id === active.id ? result.conversation_id! : id));
           }
           setTyping(false);
         })
         .catch(() => {
           setStreamingHint(null);
+          setErrorMessage(
+            "Unable to reach the DSP research service. Your question was preserved — retry when ready.",
+          );
+          setLastFailedAttempt({ text: displayQuestion, questionId });
           setConversations((current) =>
             current.map((conversation) =>
               conversation.id === active.id
-                ? appendExchange(conversation, userText, "Data unavailable.", {
+                ? appendExchange(conversation, displayQuestion, "Data unavailable.", {
                     intent: "unknown",
                     ticker: context.ticker,
                     markdown: true,
@@ -262,13 +334,15 @@ export function CopilotLayout() {
     },
     [
       active,
+      analysisId,
+      busy,
       context.comparableTickers,
       context.ticker,
       response,
       secondaryResponse,
+      selectedMode,
       serverConversationId,
       session?.accessToken,
-      typing,
     ],
   );
 
@@ -281,20 +355,29 @@ export function CopilotLayout() {
   }
 
   function handleCompare() {
+    setSelectedMode("compare");
     respond("Compare companies.", "compare_companies");
   }
 
+  function handleRetry() {
+    if (!lastFailedAttempt || busy) return;
+    respond(lastFailedAttempt.text, lastFailedAttempt.questionId);
+  }
+
   function handleNew() {
+    if (busy) return;
     const next = createConversation();
     setConversations((current) => [next, ...current]);
     setActiveId(next.id);
-    setServerConversationId(null);
     setDraft("");
+    setErrorMessage(null);
+    setLastFailedAttempt(null);
     setLatestCitations(undefined);
   }
 
   async function handleDeleteActive() {
-    if (!active) return;
+    if (!active || busy) return;
+    setDeleting(true);
     if (serverConversationId) {
       try {
         await api.copilotHistoryDelete(serverConversationId, {
@@ -309,7 +392,29 @@ export function CopilotLayout() {
       return next.length ? next : [createConversation()];
     });
     setActiveId(null);
-    setServerConversationId(null);
+    setDraft("");
+    setErrorMessage(null);
+    setLastFailedAttempt(null);
+    setLatestCitations(undefined);
+    setDeleting(false);
+  }
+
+  function clearResearchContext() {
+    if (busy) return;
+    setContext({
+      ticker: null,
+      company: null,
+      exchange: null,
+      hasSession: false,
+      comparableTickers: [],
+      canCompare: false,
+    });
+    setRequest(null);
+    setResponse(null);
+    setAnalysisId(null);
+    setSecondaryRequest(null);
+    setSecondaryResponse(null);
+    setLatestCitations(undefined);
   }
 
   function handleExport() {
@@ -317,11 +422,14 @@ export function CopilotLayout() {
     const markdown = conversationToMarkdown(active);
     const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${active.title.replace(/\s+/g, "-").slice(0, 40) || "copilot"}.md`;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    try {
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = sanitizeConversationFilename(active.title);
+      anchor.click();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   useEffect(() => {
@@ -330,87 +438,158 @@ export function CopilotLayout() {
   }, [conversations, authStatus, persistCopilotConversations]);
 
   return (
-    <div className="space-y-6" data-testid="copilot-v2-layout">
+    <div className="mx-auto max-w-[96rem] space-y-5" data-testid="copilot-v2-layout">
       <PageHeader
-        title="AI Research Copilot 2.0"
-        description="Conversational orchestration over existing engines. No duplicated calculations. Missing data stays Data unavailable."
+        title="DSP Research"
+        description="Research companies, compare securities, and explore verified financial evidence in one workspace."
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={handleExport}>
-              Export
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={completeDspHref}
+              data-testid="header-complete-dsp-analysis"
+              className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#c8a24a]/60 bg-[#0f172a] px-3 py-1.5 text-xs font-semibold text-[#f8fafc] transition-colors hover:border-[#c8a24a] hover:bg-[#1e293b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8a24a]"
+            >
+              <ShieldCheck className="size-3.5 text-[#c8a24a]" aria-hidden="true" />
+              <span>Complete DSP Analysis</span>
+            </Link>
+            <Button size="sm" variant="secondary" onClick={handleNew} disabled={busy}>
+              New research
             </Button>
-            <Button size="sm" variant="secondary" onClick={handleDeleteActive}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleExport}
+              disabled={busy || !active}
+            >
+              Export conversation
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={handleDeleteActive}
+              disabled={busy || !active}
+            >
               Delete
             </Button>
           </div>
         }
       />
 
-      {!context.hasSession ? (
-        <Alert tone="info" title="No research session">
-          Run an analysis first for valuation/committee explanations. Portfolio,
-          document, and freeform company questions can still use Copilot 2.0
-          orchestration.
-        </Alert>
-      ) : (
-        <Alert tone="info" title="Research context loaded">
-          Explaining {context.company ?? context.ticker} ({context.ticker})
-          {context.canCompare
-            ? ` · Compare ready with ${context.comparableTickers
-                .filter(
-                  (t) => t.toUpperCase() !== context.ticker?.toUpperCase(),
-                )
-                .join(", ")}`
-            : ""}
-          .
-        </Alert>
-      )}
-
-      {memoryNote ? (
-        <p className="text-xs text-[var(--muted)]" data-testid="copilot-memory-note">
-          {memoryNote}
-          {streamingHint ? ` · ${streamingHint}` : ""}
-        </p>
-      ) : null}
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(13rem,17rem)_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-3" aria-label="Research history and follow-ups">
           <ConversationHistory
             conversations={conversations}
             activeId={active?.id ?? null}
-            onSelect={setActiveId}
+            onSelect={(id) => {
+              if (busy) return;
+              setActiveId(id);
+              setDraft("");
+              setErrorMessage(null);
+              setLastFailedAttempt(null);
+              setLatestCitations(undefined);
+            }}
             onNew={handleNew}
           />
-          <SuggestedQuestions
-            questions={visibleQuestions}
-            onSelect={handleSuggested}
-            disabled={typing}
-          />
+          <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
+            <summary className="cursor-pointer text-sm font-medium text-[var(--fg)]">
+              Research follow-up ideas
+            </summary>
+            <div className="mt-3">
+              <SuggestedQuestions
+                questions={visibleQuestions}
+                onSelect={handleSuggested}
+                disabled={busy}
+              />
+            </div>
+          </details>
+          {memoryNote ? (
+            <p className="px-1 text-xs text-[var(--muted)]" data-testid="copilot-memory-note">
+              {memoryNote}
+            </p>
+          ) : null}
         </aside>
 
         <div className="min-w-0 space-y-4">
+          {context.hasSession ? (
+            <Alert tone="info" title="Loaded research context">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {context.company ?? context.ticker} ({context.ticker}) — use only for
+                  questions about this research session.
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={completeDspHref}
+                    className="inline-flex min-h-8 items-center rounded-md border border-[#c8a24a]/60 bg-[#0f172a] px-2.5 py-1 text-xs font-medium text-[#f8fafc] hover:border-[#c8a24a]"
+                  >
+                    Open Complete DSP Analysis
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={clearResearchContext}
+                  >
+                    Clear context
+                  </Button>
+                </div>
+              </div>
+            </Alert>
+          ) : null}
+
+          {streamingHint ? (
+            <p role="status" className="text-xs text-[var(--muted)]">
+              {streamingHint}
+            </p>
+          ) : null}
+
           <ChatWindow
             messages={active?.messages ?? []}
             typing={typing}
             draft={draft}
             onDraftChange={setDraft}
             onSend={handleSend}
-            disabled={typing}
+            disabled={busy}
             ticker={context.ticker}
+            modes={resolvedModes}
+            selectedMode={selectedMode}
+            onSelectMode={setSelectedMode}
+            onClearContext={context.hasSession ? clearResearchContext : undefined}
+            errorMessage={errorMessage}
+            onRetry={lastFailedAttempt ? handleRetry : undefined}
           />
-          <ResearchContextPanel
-            context={context}
-            latestAnswer={latestAssistant?.content ?? null}
-            latestCitations={
-              latestAssistant?.citations ?? latestCitations
-            }
-            onCompare={handleCompare}
-          />
-          <ComparisonPanel
-            primary={primaryContext}
-            secondary={secondaryContext}
-            available={context.canCompare}
-          />
+
+          <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+            <summary className="cursor-pointer text-sm font-medium text-[var(--fg)]">
+              Research evidence and comparison context
+            </summary>
+            <div className="mt-4 space-y-4">
+              {!context.hasSession ? (
+                <p className="text-sm text-[var(--muted)]">
+                  No saved analysis loaded. Freeform research can use the available backend
+                  tools; detailed financial results depend on evidence and engine
+                  availability.
+                </p>
+              ) : null}
+              <ResearchContextPanel
+                context={context}
+                latestAnswer={latestAssistant?.content ?? null}
+                latestCitations={latestAssistant?.citations ?? latestCitations}
+                onCompare={handleCompare}
+              />
+              <ComparisonPanel
+                primary={primaryContext}
+                secondary={secondaryContext}
+                available={context.canCompare}
+              />
+            </div>
+          </details>
+
+          <p className="text-xs leading-relaxed text-[var(--muted)]">
+            Research and educational information only. Verify source dates, financial inputs,
+            and limitations. Missing evidence must not be interpreted as zero or as a
+            recommendation.
+          </p>
         </div>
       </div>
     </div>

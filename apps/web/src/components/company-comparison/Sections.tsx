@@ -20,8 +20,11 @@ import {
   comparisonToJson,
   describeFutureAdapter,
   downloadText,
+  isPreviewFixtureComparison,
+  isPreviewFixtureMemo,
   nextWorkflowStep,
   prevWorkflowStep,
+  printHtmlDocument,
   useComparisonHistoryStore,
   useComparisonPrefsStore,
   type ComparisonWorkspaceModel,
@@ -312,6 +315,8 @@ export function CommitteeMemoSection({
 }) {
   const memo = model.committeeMemo;
   const stamp = model.symbols.join("-") || "memo";
+  const previewExportBlocked =
+    isPreviewFixtureComparison(model) || isPreviewFixtureMemo(memo);
 
   return (
     <SectionCard
@@ -376,6 +381,7 @@ export function CommitteeMemoSection({
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           size="sm"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(
               `dsp-ic-memo-${stamp}.json`,
@@ -389,14 +395,12 @@ export function CommitteeMemoSection({
         <Button
           size="sm"
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() => {
             const html = committeeMemoToHtml(memo);
-            const w = window.open("", "_blank");
-            if (!w) return;
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            w.print();
+            printHtmlDocument(html, {
+              fallbackFilename: `dsp-ic-memo-${stamp}.html`,
+            });
           }}
         >
           Print / PDF memo
@@ -410,6 +414,11 @@ export function CommitteeMemoSection({
           DOCX unavailable
         </Button>
       </div>
+      {previewExportBlocked ? (
+        <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+          Exports are disabled for synthetic preview fixtures so test data cannot be exported as genuine financial information.
+        </p>
+      ) : null}
       <p className="mt-2 text-xs text-[var(--muted)]">{memo.exportNote}</p>
     </SectionCard>
   );
@@ -1319,6 +1328,7 @@ export function PersonalResearchSection({
 
 export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
   const stamp = model.symbols.join("-") || "comparison";
+  const previewExportBlocked = isPreviewFixtureComparison(model);
   return (
     <SectionCard
       title="Institutional Export"
@@ -1327,6 +1337,7 @@ export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(
               `dsp-comparison-${stamp}.json`,
@@ -1340,6 +1351,7 @@ export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
         <Button
           size="sm"
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(
               `dsp-comparison-${stamp}.csv`,
@@ -1353,14 +1365,12 @@ export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
         <Button
           size="sm"
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() => {
             const html = comparisonToHtml(model);
-            const w = window.open("", "_blank");
-            if (!w) return;
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            w.print();
+            printHtmlDocument(html, {
+              fallbackFilename: `dsp-comparison-${stamp}.html`,
+            });
           }}
         >
           Print / PDF
@@ -1368,6 +1378,7 @@ export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
         <Button
           size="sm"
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(
               `dsp-ic-memo-${stamp}.json`,
@@ -1381,14 +1392,12 @@ export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
         <Button
           size="sm"
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() => {
             const html = committeeMemoToHtml(model.committeeMemo);
-            const w = window.open("", "_blank");
-            if (!w) return;
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            w.print();
+            printHtmlDocument(html, {
+              fallbackFilename: `dsp-ic-memo-${stamp}.html`,
+            });
           }}
         >
           IC Memo Print / PDF
@@ -1411,6 +1420,11 @@ export function ExportSection({ model }: { model: ComparisonWorkspaceModel }) {
           DOCX unavailable
         </Button>
       </div>
+      {previewExportBlocked ? (
+        <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+          Exports are disabled for synthetic preview fixtures so test data cannot be exported as genuine financial information.
+        </p>
+      ) : null}
       <p className="mt-3 text-xs text-[var(--muted)]">
         Exports serialize mapped research comparison fields only. No client-side
         scoring is performed at export time. The platform never produces the

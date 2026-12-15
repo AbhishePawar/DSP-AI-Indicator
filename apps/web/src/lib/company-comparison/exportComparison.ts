@@ -1,12 +1,57 @@
 /**
  * Institutional export helpers — serialize comparison model only.
- * No recalculation. PDF via browser print; DOCX unavailable (documented).
+ * No recalculation. PDF via sandboxed browser print; DOCX unavailable (documented).
  */
 
-import { committeeMemoToHtml } from "./mapCommitteeMemo";
+import { isPreviewFixtureResearchView } from "@/lib/company-analysis/exportView";
+import {
+  EXPORT_HTML_CSP_META,
+  PreviewFixtureExportError,
+  escapeCsvCell,
+  escapeHtml,
+  hasSyntheticPreviewMarkers,
+  printHtmlDocument,
+  safeDownloadFilename,
+} from "@/lib/launch/safeText";
+import { committeeMemoToHtml, isPreviewFixtureMemo } from "./mapCommitteeMemo";
 import type { ComparisonWorkspaceModel } from "./types";
 
+/**
+ * Returns true if the comparison workspace contains any synthetic preview
+ * fixture slot or preview mode is active.
+ */
+export function isPreviewFixtureComparison(
+  model: ComparisonWorkspaceModel,
+): boolean {
+  if (
+    model.slots.some(
+      (slot) =>
+        (slot.view != null && isPreviewFixtureResearchView(slot.view)) ||
+        hasSyntheticPreviewMarkers({
+          ids: [slot.correlationId],
+          texts: [slot.company],
+        }),
+    )
+  ) {
+    return true;
+  }
+  if (isPreviewFixtureMemo(model.committeeMemo)) {
+    return true;
+  }
+  return hasSyntheticPreviewMarkers({
+    versions: [model.version],
+    texts: [model.disclaimer, model.executive.overall],
+  });
+}
+
+function assertExportableComparison(model: ComparisonWorkspaceModel): void {
+  if (isPreviewFixtureComparison(model)) {
+    throw new PreviewFixtureExportError();
+  }
+}
+
 export function comparisonToJson(model: ComparisonWorkspaceModel): string {
+  assertExportableComparison(model);
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
@@ -55,6 +100,7 @@ export function comparisonToJson(model: ComparisonWorkspaceModel): string {
 }
 
 export function committeeMemoToJson(model: ComparisonWorkspaceModel): string {
+  assertExportableComparison(model);
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
@@ -67,14 +113,10 @@ export function committeeMemoToJson(model: ComparisonWorkspaceModel): string {
   );
 }
 
-export { committeeMemoToHtml };
-
-function csvEscape(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
+export { committeeMemoToHtml, isPreviewFixtureMemo, printHtmlDocument };
 
 export function comparisonToCsv(model: ComparisonWorkspaceModel): string {
+  assertExportableComparison(model);
   const header = ["dimension", ...model.symbols];
   const rows: string[][] = [header];
 
@@ -93,25 +135,30 @@ export function comparisonToCsv(model: ComparisonWorkspaceModel): string {
   rows.push(["coverage", model.executive.coverage]);
   rows.push(["buffettDisclaimer", model.buffettDisclaimer]);
 
-  return rows.map((r) => r.map((c) => csvEscape(String(c))).join(",")).join("\n");
+  return rows.map((r) => r.map((c) => escapeCsvCell(c)).join(",")).join("\n");
 }
 
 export function comparisonToHtml(model: ComparisonWorkspaceModel): string {
+  assertExportableComparison(model);
   const matrixRows = model.winnerMatrix
     .map((row) => {
       const cells = model.symbols
         .map((sym) => {
           const cell = row.cells.find((c) => c.symbol === sym);
-          const medal = cell?.medal ? ` [${cell.medal}]` : "";
-          return `<td>${cell?.display ?? "Data unavailable."}${medal}</td>`;
+          const display = escapeHtml(cell?.display ?? "Data unavailable.");
+          const medal = cell?.medal ? ` [${escapeHtml(cell.medal)}]` : "";
+          return `<td>${display}${medal}</td>`;
         })
         .join("");
-      return `<tr><th scope="row">${row.label}</th>${cells}</tr>`;
+      return `<tr><th scope="row">${escapeHtml(row.label)}</th>${cells}</tr>`;
     })
     .join("");
 
   const tradeOffs = model.tradeOffs
-    .map((t) => `<li><strong>${t.dimension}:</strong> ${t.summary}</li>`)
+    .map(
+      (t) =>
+        `<li><strong>${escapeHtml(t.dimension)}:</strong> ${escapeHtml(t.summary)}</li>`,
+    )
     .join("");
 
   const scorecardRows = model.scorecard
@@ -119,25 +166,30 @@ export function comparisonToHtml(model: ComparisonWorkspaceModel): string {
       const cells = model.symbols
         .map((sym) => {
           const cell = row.cells.find((c) => c.symbol === sym);
-          return `<td>${cell?.display ?? "Data unavailable."}</td>`;
+          return `<td>${escapeHtml(cell?.display ?? "Data unavailable.")}</td>`;
         })
         .join("");
-      return `<tr><th scope="row">${row.label}</th>${cells}</tr>`;
+      return `<tr><th scope="row">${escapeHtml(row.label)}</th>${cells}</tr>`;
     })
     .join("");
 
   const whyNot = model.whyNot
     .map(
       (w) =>
-        `<li><strong>${w.symbol}:</strong> ${w.reasons.map((r) => r.reason).join(" · ")}</li>`,
+        `<li><strong>${escapeHtml(w.symbol)}:</strong> ${escapeHtml(w.reasons.map((r) => r.reason).join(" · "))}</li>`,
     )
+    .join("");
+
+  const symbolHeaders = model.symbols
+    .map((s) => `<th>${escapeHtml(s)}</th>`)
     .join("");
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Institutional Company Comparison — ${model.symbols.join(" vs ")}</title>
+${EXPORT_HTML_CSP_META}
+<title>Institutional Company Comparison — ${escapeHtml(model.symbols.join(" vs "))}</title>
 <style>
   body { font-family: Georgia, serif; margin: 2rem; color: #111; }
   h1,h2 { font-family: system-ui, sans-serif; }
@@ -149,39 +201,46 @@ export function comparisonToHtml(model: ComparisonWorkspaceModel): string {
 </head>
 <body>
 <h1>Institutional Company Comparison</h1>
-<p class="disclaimer">${model.disclaimer}</p>
-<p class="disclaimer">${model.buffettDisclaimer}</p>
-<p class="disclaimer">Weighting profile (presentation only): ${model.weightingProfileId}. Analytical outputs unchanged.</p>
+<p class="disclaimer">${escapeHtml(model.disclaimer)}</p>
+<p class="disclaimer">${escapeHtml(model.buffettDisclaimer)}</p>
+<p class="disclaimer">Weighting profile (presentation only): ${escapeHtml(model.weightingProfileId)}. Analytical outputs unchanged.</p>
 <h2>Executive Summary</h2>
-<p>${model.executive.overall}</p>
-<p>${model.executive.institutionalSummary}</p>
-<p><strong>Winners:</strong> ${model.executive.winnerSummary}</p>
+<p>${escapeHtml(model.executive.overall)}</p>
+<p>${escapeHtml(model.executive.institutionalSummary)}</p>
+<p><strong>Winners:</strong> ${escapeHtml(model.executive.winnerSummary)}</p>
 <h2>Executive Scorecard</h2>
 <table>
-<thead><tr><th>Metric</th>${model.symbols.map((s) => `<th>${s}</th>`).join("")}</tr></thead>
+<thead><tr><th>Metric</th>${symbolHeaders}</tr></thead>
 <tbody>${scorecardRows}</tbody>
 </table>
 <h2>Winner Matrix</h2>
 <table>
-<thead><tr><th>Dimension</th>${model.symbols.map((s) => `<th>${s}</th>`).join("")}</tr></thead>
+<thead><tr><th>Dimension</th>${symbolHeaders}</tr></thead>
 <tbody>${matrixRows}</tbody>
 </table>
 <h2>Trade-offs</h2>
 <ul>${tradeOffs || "<li>Data unavailable.</li>"}</ul>
 <h2>Why Not</h2>
 <ul>${whyNot || "<li>Data unavailable.</li>"}</ul>
-<p><em>Exported ${model.generatedAt}. Print this page for PDF. Native DOCX unavailable. The platform never produces the investment decision.</em></p>
+<p><em>Exported ${escapeHtml(model.generatedAt)}. Print this page for PDF. Native DOCX unavailable. The platform never produces the investment decision.</em></p>
 </body>
 </html>`;
 }
 
 export function downloadText(filename: string, content: string, mime: string) {
   if (typeof document === "undefined") return;
-  const blob = new Blob([content], { type: mime });
+  const contentType =
+    mime.startsWith("text/") && !mime.includes("charset=")
+      ? `${mime};charset=utf-8`
+      : mime;
+  const blob = new Blob([content], { type: contentType });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeDownloadFilename(filename);
+    a.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

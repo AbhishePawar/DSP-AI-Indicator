@@ -6,3 +6,4 @@ export { SuggestedQuestions } from "./SuggestedQuestions";
 export { ResearchContextPanel } from "./ResearchContextPanel";
 export { ResearchCitationList } from "./ResearchCitationList";
 export { ComparisonPanel } from "./ComparisonPanel";
+export { ResearchPromptLibrary } from "./ResearchPromptLibrary";

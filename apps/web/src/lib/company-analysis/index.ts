@@ -17,6 +17,7 @@ export {
 export {
   downloadBase64,
   downloadText,
+  isPreviewFixtureResearchView,
   researchViewToCsv,
   researchViewToHtml,
   researchViewToJson,

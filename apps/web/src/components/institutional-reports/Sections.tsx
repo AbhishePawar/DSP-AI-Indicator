@@ -11,6 +11,7 @@ import { ExplainableRatingItem } from "@/components/company-analysis/Explainable
 import { ReportInformationCard } from "@/components/company-analysis/ReportInformationCard";
 import {
   downloadText,
+  isPreviewFixtureResearchView,
   researchViewToCsv,
   researchViewToHtml,
   researchViewToJson,
@@ -420,6 +421,7 @@ export function DownloadsModule({ view }: { view: ResearchView }) {
     typeof window !== "undefined"
       ? `${window.location.origin}${sharePath}`
       : sharePath;
+  const previewExportBlocked = isPreviewFixtureResearchView(view);
 
   return (
     <div className="space-y-4 report-module" data-report-module="export">
@@ -470,6 +472,7 @@ export function DownloadsModule({ view }: { view: ResearchView }) {
         <div className="grid gap-2 sm:grid-cols-2">
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(
                 `${base}.json`,
@@ -482,6 +485,7 @@ export function DownloadsModule({ view }: { view: ResearchView }) {
           </Button>
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(`${base}.csv`, researchViewToCsv(view), "text/csv");
             }}
@@ -490,6 +494,7 @@ export function DownloadsModule({ view }: { view: ResearchView }) {
           </Button>
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(
                 `${base}.html`,
@@ -502,6 +507,7 @@ export function DownloadsModule({ view }: { view: ResearchView }) {
           </Button>
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(
                 `${base}.html`,
@@ -515,6 +521,11 @@ export function DownloadsModule({ view }: { view: ResearchView }) {
             PDF (browser print)
           </Button>
         </div>
+        {previewExportBlocked ? (
+          <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+            Exports are disabled for synthetic preview fixtures so test data cannot be exported as genuine financial information.
+          </p>
+        ) : null}
         <p className="mt-3 text-xs text-[var(--muted)]">
           PDF uses browser print CSS. Native XLSX/PDF engines are not shipped in
           this epic — no fabricated PDF service.

@@ -16,6 +16,7 @@ import {
 } from "@/components/ds";
 import {
   downloadText,
+  isPreviewFixtureResearchView,
   libraryFromArchive,
   libraryFromRecent,
   libraryFromReports,
@@ -558,6 +559,7 @@ export function ExportSection({ view }: { view: ResearchView | null }) {
   }
 
   const base = `${view.ticker.toLowerCase()}-research`;
+  const previewExportBlocked = isPreviewFixtureResearchView(view);
 
   return (
     <SectionCard
@@ -567,6 +569,7 @@ export function ExportSection({ view }: { view: ResearchView | null }) {
       <div className="grid gap-2 sm:grid-cols-2">
         <Button
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(
               `${base}.json`,
@@ -579,6 +582,7 @@ export function ExportSection({ view }: { view: ResearchView | null }) {
         </Button>
         <Button
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(`${base}.csv`, researchViewToCsv(view), "text/csv")
           }
@@ -587,6 +591,7 @@ export function ExportSection({ view }: { view: ResearchView | null }) {
         </Button>
         <Button
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() =>
             downloadText(
               `${base}-excel.csv`,
@@ -599,6 +604,7 @@ export function ExportSection({ view }: { view: ResearchView | null }) {
         </Button>
         <Button
           variant="secondary"
+          disabled={previewExportBlocked}
           onClick={() => {
             downloadText(
               `${base}.html`,
@@ -611,6 +617,11 @@ export function ExportSection({ view }: { view: ResearchView | null }) {
           Export PDF (print)
         </Button>
       </div>
+      {previewExportBlocked ? (
+        <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+          Exports are disabled for synthetic preview fixtures so test data cannot be exported as genuine financial information.
+        </p>
+      ) : null}
     </SectionCard>
   );
 }

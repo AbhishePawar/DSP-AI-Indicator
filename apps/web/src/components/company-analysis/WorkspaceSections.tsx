@@ -8,6 +8,7 @@ import { Badge, Button } from "@/components/ds";
 import {
   downloadBase64,
   downloadText,
+  isPreviewFixtureResearchView,
   researchViewToCsv,
   researchViewToHtml,
   researchViewToJson,
@@ -19,6 +20,7 @@ import { ApiClientError } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { featureFlags } from "@/lib/featureFlags";
 import { formatPct } from "@/lib/intelligence/mapResponse";
+import { PreviewFixtureExportError } from "@/lib/launch/safeText";
 import type { ResearchView } from "@/lib/research/mapResearchView";
 import { mapReportTransparency } from "@/lib/report-transparency";
 import type { CompanyEntry } from "@/lib/companies/catalogue";
@@ -794,6 +796,7 @@ export function ExportSection({
   const { session } = useAuth();
   const token = session?.accessToken ?? null;
   const base = `${view.ticker.toLowerCase()}-research`;
+  const previewExportBlocked = isPreviewFixtureResearchView(view);
   const sharePath = `/analysis?symbol=${encodeURIComponent(view.ticker)}`;
   const shareUrl =
     typeof window !== "undefined"
@@ -802,6 +805,9 @@ export function ExportSection({
 
   const institutionalExportMutation = useMutation({
     mutationFn: async (format: "docx" | "pptx") => {
+      if (isPreviewFixtureResearchView(view)) {
+        throw new PreviewFixtureExportError();
+      }
       if (!analyseResponse) {
         throw new Error(
           "Run an analysis first — institutional export uses the loaded research, it does not fetch its own data.",
@@ -917,6 +923,7 @@ export function ExportSection({
         <div className="grid gap-2 sm:grid-cols-2">
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(
                 `${base}.json`,
@@ -929,6 +936,7 @@ export function ExportSection({
           </Button>
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(`${base}.csv`, researchViewToCsv(view), "text/csv");
             }}
@@ -937,6 +945,7 @@ export function ExportSection({
           </Button>
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               downloadText(
                 `${base}-excel.csv`,
@@ -949,6 +958,7 @@ export function ExportSection({
           </Button>
           <Button
             variant="secondary"
+            disabled={previewExportBlocked}
             onClick={() => {
               const html = researchViewToHtml(view);
               downloadText(`${base}.html`, html, "text/html");
@@ -958,6 +968,11 @@ export function ExportSection({
             PDF (print)
           </Button>
         </div>
+        {previewExportBlocked ? (
+          <p className="mt-3 text-xs text-amber-700 dark:text-amber-400">
+            Exports are disabled for synthetic preview fixtures so test data cannot be exported as genuine financial information.
+          </p>
+        ) : null}
         <p className="mt-3 text-xs text-[var(--muted)]">
           PDF uses browser print. Excel downloads CSV that Excel can open. Native
           XLSX/PDF engines are not shipped in this epic.
@@ -970,7 +985,11 @@ export function ExportSection({
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
-            disabled={institutionalExportMutation.isPending || !analyseResponse}
+            disabled={
+              previewExportBlocked ||
+              institutionalExportMutation.isPending ||
+              !analyseResponse
+            }
             onClick={() => institutionalExportMutation.mutate("docx")}
           >
             {institutionalExportMutation.isPending &&
@@ -980,7 +999,11 @@ export function ExportSection({
           </Button>
           <Button
             variant="secondary"
-            disabled={institutionalExportMutation.isPending || !analyseResponse}
+            disabled={
+              previewExportBlocked ||
+              institutionalExportMutation.isPending ||
+              !analyseResponse
+            }
             onClick={() => institutionalExportMutation.mutate("pptx")}
           >
             {institutionalExportMutation.isPending &&

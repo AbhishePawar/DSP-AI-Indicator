@@ -16,25 +16,12 @@ import {
   loginRedirectUrl,
   requiresAuth,
 } from "@/lib/auth/routeGuards";
-import { isPreviewMode } from "@/lib/preview/previewMode";
 import { useUiStore } from "@/lib/shell";
 import { ContentArea } from "./ContentArea";
 import { ShellCommandPalette } from "./ShellCommandPalette";
 import { Sidebar } from "./Sidebar";
 import { StatusBar } from "./StatusBar";
 import { Topbar } from "./Topbar";
-
-function PreviewModeBanner() {
-  return (
-    <div
-      role="status"
-      data-testid="synthetic-preview-banner"
-      className="border-b border-[var(--warning-border)] bg-[var(--warning-bg)] px-4 py-1.5 text-center text-xs font-medium text-[var(--warning-fg)]"
-    >
-      Synthetic Preview Mode — Test fixtures only. Not live market data, financial advice, or production authentication.
-    </div>
-  );
-}
 
 function focusableSelector() {
   return [
@@ -51,7 +38,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, status } = useAuth();
-  const previewMode = isPreviewMode();
 
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebarCollapsed = useUiStore((s) => s.toggleSidebarCollapsed);
@@ -119,21 +105,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
     };
   }, [drawerOpen, setDrawerOpen]);
 
-  if (isMarketingPath(pathname) || isAuthPublicPath(pathname)) {
-    return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-        {previewMode ? <PreviewModeBanner /> : null}
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="min-h-screen bg-[var(--bg)] text-[var(--fg)]"
-        >
-          {children}
-        </main>
-      </div>
-    );
-  }
-
   if (status === "restoring" || status === "loading" || status === "refreshing") {
     return (
       <div className="grid min-h-screen place-items-center bg-[var(--bg)]">
@@ -150,6 +121,18 @@ export function AppLayout({ children }: { children: ReactNode }) {
     );
   }
 
+  if (isMarketingPath(pathname) || isAuthPublicPath(pathname)) {
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="min-h-screen bg-[var(--bg)] text-[var(--fg)]"
+      >
+        {children}
+      </main>
+    );
+  }
+
   if (requiresAuth(pathname) && !session) {
     return (
       <div className="grid min-h-screen place-items-center bg-[var(--bg)]">
@@ -160,8 +143,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <FeedbackProvider>
-      <div data-testid="app-shell" className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
-        {previewMode ? <PreviewModeBanner /> : null}
+      <div
+        data-testid="app-shell"
+        className="min-h-screen bg-[var(--bg)] text-[var(--fg)]"
+      >
         <div className="flex min-h-screen">
           <Sidebar collapsed={sidebarCollapsed} />
           <div className="flex min-w-0 flex-1 flex-col">

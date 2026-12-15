@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import {
   downloadText,
+  isPreviewFixtureResearchView,
   researchViewToCsv,
   researchViewToHtml,
   researchViewToJson,
@@ -202,6 +203,7 @@ export const useResearchWorkspacePrefsStore =
 
 export {
   downloadText,
+  isPreviewFixtureResearchView,
   researchViewToCsv,
   researchViewToHtml,
   researchViewToJson,

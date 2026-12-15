@@ -1,12 +1,22 @@
-/** EPIC-005A/B — Portfolio view-model (presentation only). */
+/** Session portfolio domain types — presentation only, no live P&L engine. */
+
+export type AllocationSegment = {
+  name: string;
+  percent: number;
+  count?: number;
+};
 
 export type PortfolioHolding = {
+  id?: string;
   company: string;
   ticker: string;
   sector: string;
+  marketCap?: string;
+  geography?: string;
   allocationPercent: number;
   recommendation: string;
   researchAvailable: boolean;
+  addedAt?: string;
 };
 
 export type PortfolioActivity = {
@@ -15,9 +25,12 @@ export type PortfolioActivity = {
   timestamp: string;
 };
 
-export type AllocationSegment = {
-  name: string;
-  percent: number;
+export type AddHoldingInput = {
+  company: string;
+  ticker: string;
+  sector: string;
+  recommendation?: string;
+  researchAvailable?: boolean;
 };
 
 export type PortfolioSummary = {
@@ -25,7 +38,6 @@ export type PortfolioSummary = {
   sectorCount: number;
   researchCoverage: string;
   portfolioStatus: string;
-  /** Placeholder presentation fields retained for foundation cards. */
   portfolioValue: string;
   cashAllocation: string;
   averageQualityScore: string;
@@ -33,20 +45,12 @@ export type PortfolioSummary = {
 };
 
 export type PortfolioView = {
-  summary: PortfolioSummary;
   holdings: PortfolioHolding[];
+  activities: PortfolioActivity[];
+  summary: PortfolioSummary;
   allocations: {
     bySector: AllocationSegment[];
     byMarketCap: AllocationSegment[];
     byGeography: AllocationSegment[];
   };
-  activities: PortfolioActivity[];
-};
-
-export type AddHoldingInput = {
-  company: string;
-  ticker: string;
-  sector: string;
-  recommendation?: string;
-  researchAvailable?: boolean;
 };

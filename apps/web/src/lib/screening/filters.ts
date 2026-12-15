@@ -1,4 +1,13 @@
+/** Client-side screening filter framework over the static company catalogue. */
+
 import type { CompanyEntry } from "@/lib/companies/catalogue";
+
+export type ScreeningPreset =
+  | "high_roe"
+  | "low_debt"
+  | "consistent_growth"
+  | "dividend_compounders"
+  | "quality_large_cap";
 
 export type ScreeningFilters = {
   query: string;
@@ -15,17 +24,6 @@ export type ScreeningFilters = {
   style: "all" | "growth" | "value" | "blend";
 };
 
-export type ScreeningPreset =
-  | "high-quality"
-  | "low-debt"
-  | "large-cap"
-  | "technology"
-  | "financial-services"
-  | "consumer"
-  | "dividend"
-  | "growth"
-  | "value";
-
 export const DEFAULT_SCREENING_FILTERS: ScreeningFilters = {
   query: "",
   minRoe: "",
@@ -41,93 +39,96 @@ export const DEFAULT_SCREENING_FILTERS: ScreeningFilters = {
   style: "all",
 };
 
-export const SCREENING_PRESETS: Array<{
-  id: ScreeningPreset;
-  label: string;
-}> = [
-  { id: "high-quality", label: "High Quality" },
-  { id: "low-debt", label: "Low Debt" },
-  { id: "large-cap", label: "Large Cap" },
-  { id: "technology", label: "Technology" },
-  { id: "financial-services", label: "Financial Services" },
-  { id: "consumer", label: "Consumer" },
-  { id: "dividend", label: "Dividend" },
-  { id: "growth", label: "Growth" },
-  { id: "value", label: "Value" },
+export const SCREENING_PRESETS: { id: ScreeningPreset; label: string }[] = [
+  { id: "high_roe", label: "High ROE (>= 25%)" },
+  { id: "low_debt", label: "Low Debt (D/E <= 0.3)" },
+  { id: "consistent_growth", label: "Growth (>= 12%)" },
+  { id: "dividend_compounders", label: "Dividend Compounders" },
+  { id: "quality_large_cap", label: "Quality Large Cap" },
 ];
 
-function toNumber(value: string): number | null {
-  if (value.trim() === "") return null;
-  const next = Number(value);
-  return Number.isFinite(next) ? next : null;
+function parseOptionalNumber(raw: string): number | null {
+  const cleaned = raw.trim();
+  if (!cleaned) return null;
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
-function matchesText(company: CompanyEntry, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return (
-    company.name.toLowerCase().includes(q) ||
-    company.ticker.toLowerCase().includes(q)
-  );
+export function applyScreeningPreset(
+  preset: ScreeningPreset,
+  current: ScreeningFilters = DEFAULT_SCREENING_FILTERS,
+): ScreeningFilters {
+  const base: ScreeningFilters = {
+    ...DEFAULT_SCREENING_FILTERS,
+    query: current.query,
+  };
+  switch (preset) {
+    case "high_roe":
+      return { ...base, minRoe: "25" };
+    case "low_debt":
+      return { ...base, maxDebtToEquity: "0.3" };
+    case "consistent_growth":
+      return { ...base, minRevenueGrowth: "12", minProfitGrowth: "12" };
+    case "dividend_compounders":
+      return { ...base, dividend: "yes", minRoe: "18" };
+    case "quality_large_cap":
+      return { ...base, marketCap: "large", minRoe: "20", maxDebtToEquity: "0.5" };
+  }
 }
 
 export function applyScreeningFilters(
   companies: CompanyEntry[],
   filters: ScreeningFilters,
 ): CompanyEntry[] {
-  const minRoe = toNumber(filters.minRoe);
-  const minRoce = toNumber(filters.minRoce);
-  const maxDebtToEquity = toNumber(filters.maxDebtToEquity);
-  const minRevenueGrowth = toNumber(filters.minRevenueGrowth);
-  const minProfitGrowth = toNumber(filters.minProfitGrowth);
+  const q = filters.query.trim().toLowerCase();
+  const minRoe = parseOptionalNumber(filters.minRoe);
+  const minRoce = parseOptionalNumber(filters.minRoce);
+  const maxDe = parseOptionalNumber(filters.maxDebtToEquity);
+  const minRev = parseOptionalNumber(filters.minRevenueGrowth);
+  const minProf = parseOptionalNumber(filters.minProfitGrowth);
 
-  return companies.filter((company) => {
-    if (!matchesText(company, filters.query)) return false;
-    if (minRoe !== null && company.screening.roe < minRoe / 100) return false;
-    if (minRoce !== null && company.screening.roce < minRoce / 100) return false;
-    if (
-      maxDebtToEquity !== null &&
-      company.screening.debtToEquity > maxDebtToEquity
-    ) {
+  return companies.filter((c) => {
+    if (q) {
+      const hay = `${c.name} ${c.ticker} ${c.sector} ${c.industry}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (filters.marketCap !== "all" && c.marketCapBucket !== filters.marketCap) {
       return false;
     }
-    if (
-      minRevenueGrowth !== null &&
-      company.screening.revenueGrowth < minRevenueGrowth / 100
-    ) {
+    if (filters.sector !== "all" && c.sector !== filters.sector) {
       return false;
     }
-    if (
-      minProfitGrowth !== null &&
-      company.screening.profitGrowth < minProfitGrowth / 100
-    ) {
+    if (filters.exchange !== "all" && c.exchange !== filters.exchange) {
       return false;
     }
-    if (
-      filters.marketCap !== "all" &&
-      company.marketCapBucket !== filters.marketCap
-    ) {
+    if (filters.researchAvailable === "yes" && !c.researchAvailable) {
       return false;
     }
-    if (filters.sector !== "all" && company.sector !== filters.sector) return false;
-    if (filters.exchange !== "all" && company.exchange !== filters.exchange) {
+    if (filters.researchAvailable === "no" && c.researchAvailable) {
       return false;
     }
-    if (
-      filters.researchAvailable === "yes" &&
-      company.researchAvailable !== true
-    ) {
+    if (filters.dividend === "yes" && !c.screening.dividend) {
       return false;
     }
-    if (
-      filters.researchAvailable === "no" &&
-      company.researchAvailable !== false
-    ) {
+    if (filters.dividend === "no" && c.screening.dividend) {
       return false;
     }
-    if (filters.dividend === "yes" && !company.screening.dividend) return false;
-    if (filters.dividend === "no" && company.screening.dividend) return false;
-    if (filters.style !== "all" && company.screening.style !== filters.style) {
+    if (filters.style !== "all" && c.screening.style !== filters.style) {
+      return false;
+    }
+    if (minRoe !== null && c.screening.roe * 100 < minRoe) {
+      return false;
+    }
+    if (minRoce !== null && c.screening.roce * 100 < minRoce) {
+      return false;
+    }
+    if (maxDe !== null && c.screening.debtToEquity > maxDe) {
+      return false;
+    }
+    if (minRev !== null && c.screening.revenueGrowth * 100 < minRev) {
+      return false;
+    }
+    if (minProf !== null && c.screening.profitGrowth * 100 < minProf) {
       return false;
     }
     return true;
@@ -135,49 +136,26 @@ export function applyScreeningFilters(
 }
 
 export function getFiltersAppliedCount(filters: ScreeningFilters): number {
-  return Object.entries(filters).reduce((count, [key, value]) => {
-    if (key === "query") return value ? count + 1 : count;
-    if (value === "" || value === "all") return count;
-    return count + 1;
-  }, 0);
+  let count = 0;
+  if (filters.query.trim()) count += 1;
+  if (filters.minRoe.trim()) count += 1;
+  if (filters.minRoce.trim()) count += 1;
+  if (filters.maxDebtToEquity.trim()) count += 1;
+  if (filters.minRevenueGrowth.trim()) count += 1;
+  if (filters.minProfitGrowth.trim()) count += 1;
+  if (filters.marketCap !== "all") count += 1;
+  if (filters.sector !== "all") count += 1;
+  if (filters.exchange !== "all") count += 1;
+  if (filters.researchAvailable !== "all") count += 1;
+  if (filters.dividend !== "all") count += 1;
+  if (filters.style !== "all") count += 1;
+  return count;
 }
 
 export function getUniqueSectors(companies: CompanyEntry[]): string[] {
-  return [...new Set(companies.map((company) => company.sector))].sort();
+  return Array.from(new Set(companies.map((c) => c.sector))).sort();
 }
 
 export function getUniqueExchanges(companies: CompanyEntry[]): string[] {
-  return [...new Set(companies.map((company) => company.exchange))].sort();
-}
-
-export function applyScreeningPreset(
-  preset: ScreeningPreset,
-  current: ScreeningFilters = DEFAULT_SCREENING_FILTERS,
-): ScreeningFilters {
-  const next = { ...current };
-  switch (preset) {
-    case "high-quality":
-      return { ...next, minRoe: "20", minRoce: "20", researchAvailable: "yes" };
-    case "low-debt":
-      return { ...next, maxDebtToEquity: "0.5" };
-    case "large-cap":
-      return { ...next, marketCap: "large" };
-    case "technology":
-      return { ...next, sector: "Technology" };
-    case "financial-services":
-      return { ...next, sector: "Financials" };
-    case "consumer":
-      return { ...next, sector: "Consumer Staples" };
-    case "dividend":
-      return { ...next, dividend: "yes" };
-    case "growth":
-      return {
-        ...next,
-        minRevenueGrowth: "12",
-        minProfitGrowth: "12",
-        style: "growth",
-      };
-    case "value":
-      return { ...next, style: "value", maxDebtToEquity: "0.6" };
-  }
+  return Array.from(new Set(companies.map((c) => c.exchange))).sort();
 }

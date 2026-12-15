@@ -1,27 +1,15 @@
-/**
- * EPIC-F007 — Re-export F005 research export helpers + library row helpers.
- */
-
 import type { RecentAnalysisEntry } from "@/lib/analysis/recentAnalyses";
 import type { ArchivedResearchSession } from "@/lib/copilot/sessionArchive";
 import type { RecentReportEntry } from "@/lib/recentReports";
-
-export {
-  downloadText,
-  researchViewToCsv,
-  researchViewToHtml,
-  researchViewToJson,
-} from "@/lib/company-analysis/exportView";
 
 export type ResearchLibraryItem = {
   id: string;
   ticker: string;
   company: string;
-  exchange?: string;
+  exchange?: string | null;
+  reportId?: string | null;
+  source: "recent" | "archive" | "report";
   analysedAt: string | null;
-  source: "recent" | "archive" | "report" | "favourite" | "pinned";
-  recommendation?: string;
-  reportId?: string;
 };
 
 export function libraryFromRecent(
@@ -29,12 +17,12 @@ export function libraryFromRecent(
 ): ResearchLibraryItem[] {
   return entries.map((e) => ({
     id: `recent-${e.ticker}-${e.analysedAt}`,
-    ticker: e.ticker.toUpperCase(),
-    company: e.company,
-    exchange: e.exchange,
-    analysedAt: e.analysedAt,
-    source: "recent" as const,
-    recommendation: e.recommendation,
+    ticker: e.ticker.trim().toUpperCase(),
+    company: e.company || e.ticker,
+    exchange: e.exchange || null,
+    reportId: null,
+    source: "recent",
+    analysedAt: e.analysedAt ?? null,
   }));
 }
 
@@ -43,37 +31,44 @@ export function libraryFromArchive(
 ): ResearchLibraryItem[] {
   return sessions.map((s) => ({
     id: `archive-${s.ticker}-${s.analysedAt}`,
-    ticker: s.ticker.toUpperCase(),
+    ticker: s.ticker.trim().toUpperCase(),
     company: s.company || s.ticker,
-    exchange: s.exchange || undefined,
-    analysedAt: s.analysedAt,
-    source: "archive" as const,
+    exchange: s.exchange || null,
+    reportId: null,
+    source: "archive",
+    analysedAt: s.analysedAt ?? null,
   }));
 }
 
 export function libraryFromReports(
   reports: RecentReportEntry[],
 ): ResearchLibraryItem[] {
-  return reports.map((r) => ({
-    id: `report-${r.reportId}`,
-    ticker: (r.symbol || "UNKNOWN").toUpperCase(),
-    company: r.symbol || r.reportId,
-    analysedAt: r.savedAt,
-    source: "report" as const,
-    reportId: r.reportId,
-  }));
+  return reports
+    .filter((r) => Boolean(r.symbol))
+    .map((r) => ({
+      id: `report-${r.reportId}`,
+      ticker: (r.symbol || "").trim().toUpperCase(),
+      company: r.symbol || r.reportId,
+      exchange: null,
+      reportId: r.reportId,
+      source: "report",
+      analysedAt: r.savedAt ?? null,
+    }));
 }
 
 export function mergeLibraryItems(
   items: ResearchLibraryItem[],
 ): ResearchLibraryItem[] {
-  const seen = new Set<string>();
-  const out: ResearchLibraryItem[] = [];
+  const seen = new Map<string, ResearchLibraryItem>();
   for (const item of items) {
-    const key = `${item.source}:${item.ticker}:${item.reportId ?? item.analysedAt ?? ""}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(item);
+    if (!item.ticker) continue;
+    const key = item.reportId ? `report:${item.reportId}` : `${item.source}:${item.ticker}`;
+    const prev = seen.get(key);
+    if (!prev || (item.analysedAt ?? "") > (prev.analysedAt ?? "")) {
+      seen.set(key, item);
+    }
   }
-  return out;
+  return Array.from(seen.values()).sort((a, b) =>
+    (b.analysedAt ?? "").localeCompare(a.analysedAt ?? ""),
+  );
 }

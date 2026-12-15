@@ -13,84 +13,95 @@ import {
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-type ThemeContextValue = {
+const STORAGE_KEY = "dsp.theme.v2";
+
+export type ThemeContextValue = {
   mode: ThemeMode;
   resolved: ResolvedTheme;
-  setMode: (mode: ThemeMode) => void;
+  setMode: (next: ThemeMode) => void;
   cycleMode: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-const STORAGE_KEY = "dsp.theme.v2";
 
-function resolveMode(mode: ThemeMode): ResolvedTheme {
-  if (mode === "light" || mode === "dark") return mode;
-  if (typeof window === "undefined") return "light";
+function resolveSystemTheme(): ResolvedTheme {
+  if (typeof window === "undefined" || !window.matchMedia) return "light";
   return window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
 }
 
-function applyResolved(resolved: ResolvedTheme) {
-  document.documentElement.dataset.theme = resolved;
+function readStoredMode(): ThemeMode {
+  if (typeof window === "undefined") return "system";
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === "light" || raw === "dark" || raw === "system") return raw;
+  } catch {
+    // Ignore storage access failures.
+  }
+  return "system";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("dark");
-  const [resolved, setResolved] = useState<ResolvedTheme>("dark");
+  const [mode, setModeState] = useState<ThemeMode>("system");
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>("light");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    const initial: ThemeMode =
-      stored === "light" || stored === "dark" || stored === "system"
-        ? stored
-        : "dark";
-    setModeState(initial);
-    const next = resolveMode(initial);
-    setResolved(next);
-    applyResolved(next);
+    setModeState(readStoredMode());
+    setSystemTheme(resolveSystemTheme());
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = (event: MediaQueryListEvent) => {
+      setSystemTheme(event.matches ? "dark" : "light");
+    };
+    mq.addEventListener("change", listener);
+    return () => mq.removeEventListener("change", listener);
   }, []);
 
+  const resolved: ResolvedTheme = mode === "system" ? systemTheme : mode;
+
   useEffect(() => {
-    if (mode !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => {
-      const next = resolveMode("system");
-      setResolved(next);
-      applyResolved(next);
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [mode]);
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.dataset.theme = resolved;
+    root.style.colorScheme = resolved;
+    root.classList.toggle("dark", resolved === "dark");
+  }, [resolved]);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
-    window.localStorage.setItem(STORAGE_KEY, next);
-    const resolvedNext = resolveMode(next);
-    setResolved(resolvedNext);
-    applyResolved(resolvedNext);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors.
+      }
+    }
   }, []);
 
   const cycleMode = useCallback(() => {
-    const order: ThemeMode[] = ["light", "dark", "system"];
-    const idx = order.indexOf(mode);
-    setMode(order[(idx + 1) % order.length]!);
+    const next: ThemeMode =
+      mode === "light" ? "dark" : mode === "dark" ? "system" : "light";
+    setMode(next);
   }, [mode, setMode]);
 
-  const value = useMemo(
+  const value = useMemo<ThemeContextValue>(
     () => ({ mode, resolved, setMode, cycleMode }),
     [mode, resolved, setMode, cycleMode],
   );
 
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx) {
-    throw new Error("useTheme must be used within ThemeProvider");
+    return {
+      mode: "system",
+      resolved: "light",
+      setMode: () => {},
+      cycleMode: () => {},
+    };
   }
   return ctx;
 }

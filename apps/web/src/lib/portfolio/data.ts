@@ -1,284 +1,212 @@
+import { COMPANY_CATALOGUE } from "@/lib/companies/catalogue";
 import type {
   AllocationSegment,
   PortfolioActivity,
   PortfolioHolding,
-  PortfolioSummary,
   PortfolioView,
-  AddHoldingInput,
 } from "./model";
 
-export const DEMO_HOLDINGS: PortfolioHolding[] = [
-  {
-    company: "Apple",
-    ticker: "AAPL",
-    sector: "Technology",
-    allocationPercent: 18,
-    recommendation: "Hold",
-    researchAvailable: true,
-  },
-  {
-    company: "Microsoft",
-    ticker: "MSFT",
-    sector: "Technology",
-    allocationPercent: 16,
-    recommendation: "Buy",
-    researchAvailable: true,
-  },
-  {
-    company: "TCS",
-    ticker: "TCS",
-    sector: "Technology",
-    allocationPercent: 14,
-    recommendation: "Buy",
-    researchAvailable: true,
-  },
-  {
-    company: "HDFC Bank",
-    ticker: "HDFCBANK",
-    sector: "Financials",
-    allocationPercent: 12,
-    recommendation: "Hold",
-    researchAvailable: true,
-  },
-  {
-    company: "Nestle India",
-    ticker: "NESTLEIND",
-    sector: "Consumer Staples",
-    allocationPercent: 10,
-    recommendation: "Hold",
-    researchAvailable: true,
-  },
-  {
-    company: "NVIDIA",
-    ticker: "NVDA",
-    sector: "Technology",
-    allocationPercent: 8,
-    recommendation: "Buy",
-    researchAvailable: true,
-  },
-];
+function catalogueEntry(ticker: string) {
+  const sym = ticker.trim().toUpperCase();
+  return COMPANY_CATALOGUE.find((c) => c.ticker.toUpperCase() === sym);
+}
 
-export const DEMO_ACTIVITIES: PortfolioActivity[] = [
-  {
-    id: "act-1",
-    label: "Added Apple",
-    timestamp: "2026-07-26T10:30:00.000Z",
-  },
-  {
-    id: "act-2",
-    label: "Opened TCS Research",
-    timestamp: "2026-07-25T14:15:00.000Z",
-  },
-  {
-    id: "act-3",
-    label: "Viewed Microsoft",
-    timestamp: "2026-07-24T09:00:00.000Z",
-  },
-  {
-    id: "act-4",
-    label: "Portfolio Created",
-    timestamp: "2026-07-20T08:00:00.000Z",
-  },
-];
+function inferGeography(ticker: string): string {
+  const entry = catalogueEntry(ticker);
+  if (!entry) return "Global";
+  return entry.exchange === "NSE" || entry.exchange === "BSE"
+    ? "India"
+    : "United States";
+}
+
+function inferMarketCap(holding: PortfolioHolding): string {
+  if (holding.marketCap) return holding.marketCap;
+  return catalogueEntry(holding.ticker)?.marketCap ?? "Unspecified";
+}
 
 function groupAllocation(
   holdings: PortfolioHolding[],
-  key: (holding: PortfolioHolding) => string,
+  keyFn: (h: PortfolioHolding) => string,
 ): AllocationSegment[] {
-  const totals = new Map<string, number>();
-  for (const holding of holdings) {
-    const label = key(holding);
-    totals.set(label, (totals.get(label) ?? 0) + holding.allocationPercent);
+  if (holdings.length === 0) return [];
+  const totalWeight = holdings.reduce(
+    (sum, h) => sum + (Number.isFinite(h.allocationPercent) ? h.allocationPercent : 0),
+    0,
+  );
+  const buckets = new Map<string, { weight: number; count: number }>();
+  for (const h of holdings) {
+    const key = keyFn(h) || "Unspecified";
+    const weight =
+      totalWeight > 0
+        ? h.allocationPercent
+        : 100 / holdings.length;
+    const prev = buckets.get(key) ?? { weight: 0, count: 0 };
+    buckets.set(key, { weight: prev.weight + weight, count: prev.count + 1 });
   }
-  return Array.from(totals.entries())
-    .map(([name, percent]) => ({ name, percent }))
+  const denom = totalWeight > 0 ? totalWeight : 100;
+  return Array.from(buckets.entries())
+    .map(([name, val]) => ({
+      name,
+      percent: Number(((val.weight / denom) * 100).toFixed(1)),
+      count: val.count,
+    }))
     .sort((a, b) => b.percent - a.percent);
 }
 
-function deriveMarketCapSegment(ticker: string): string {
-  const largeCap = new Set([
-    "AAPL",
-    "MSFT",
-    "TCS",
-    "HDFCBANK",
-    "NESTLEIND",
-    "NVDA",
-    "GOOGL",
-    "AMZN",
-  ]);
-  return largeCap.has(ticker) ? "Large Cap" : "Mid Cap";
-}
-
-function deriveGeography(exchange: string): string {
-  if (exchange === "NSE") return "India";
-  if (exchange === "NASDAQ" || exchange === "NYSE") return "United States";
-  return "Other";
-}
-
-function exchangeForTicker(ticker: string): string {
-  const nse = new Set([
-    "TCS",
-    "HDFCBANK",
-    "NESTLEIND",
-    "INFY",
-    "RELIANCE",
-    "ICICIBANK",
-  ]);
-  return nse.has(ticker) ? "NSE" : "NASDAQ";
-}
-
-/** Rebalance allocations equally across holdings (presentation only). */
-export function rebalanceHoldings(
+export function normalizeHoldingsWeights(
   holdings: PortfolioHolding[],
 ): PortfolioHolding[] {
   if (holdings.length === 0) return [];
-  const share = Number((100 / holdings.length).toFixed(1));
-  const allocated = share * holdings.length;
-  const remainder = Number((100 - allocated).toFixed(1));
-  return holdings.map((holding, index) => ({
-    ...holding,
+  const equal = Number((100 / holdings.length).toFixed(2));
+  const total = holdings.reduce(
+    (sum, h) => sum + (Number.isFinite(h.allocationPercent) ? h.allocationPercent : 0),
+    0,
+  );
+  return holdings.map((h) => ({
+    ...h,
     allocationPercent:
-      index === 0 ? Number((share + remainder).toFixed(1)) : share,
+      total > 0 && h.allocationPercent > 0 ? h.allocationPercent : equal,
   }));
-}
-
-export function buildPortfolioSummary(
-  holdings: PortfolioHolding[],
-  cashAllocation = "12%",
-): PortfolioSummary {
-  const buyCount = holdings.filter((h) => h.recommendation === "Buy").length;
-  const holdCount = holdings.filter((h) => h.recommendation === "Hold").length;
-  const researchCount = holdings.filter((h) => h.researchAvailable).length;
-  const sectorCount = new Set(holdings.map((h) => h.sector)).size;
-
-  let recommendation = "—";
-  if (buyCount > holdCount) recommendation = "Buy";
-  else if (holdCount > buyCount) recommendation = "Hold";
-  else if (holdings.length > 0) recommendation = "Mixed";
-
-  const researchCoverage =
-    holdings.length > 0
-      ? `${researchCount}/${holdings.length} (${Math.round(
-          (researchCount / holdings.length) * 100,
-        )}%)`
-      : "—";
-
-  let portfolioStatus = "Empty";
-  if (holdings.length > 0) {
-    portfolioStatus =
-      researchCount === holdings.length ? "Active · Covered" : "Active";
-  }
-
-  return {
-    totalHoldings: holdings.length,
-    sectorCount,
-    researchCoverage,
-    portfolioStatus,
-    portfolioValue: holdings.length > 0 ? "₹12,45,000" : "—",
-    cashAllocation: holdings.length > 0 ? cashAllocation : "—",
-    // Company quality scores come from /api/v1/analyse — never invented here.
-    averageQualityScore: "Unavailable",
-    averageRecommendation: recommendation,
-  };
-}
-
-export function buildAllocations(holdings: PortfolioHolding[]) {
-  return {
-    bySector: groupAllocation(holdings, (h) => h.sector),
-    byMarketCap: groupAllocation(holdings, (h) =>
-      deriveMarketCapSegment(h.ticker),
-    ),
-    byGeography: groupAllocation(holdings, (h) =>
-      deriveGeography(exchangeForTicker(h.ticker)),
-    ),
-  };
-}
-
-export function createActivity(label: string): PortfolioActivity {
-  return {
-    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    label,
-    timestamp: new Date().toISOString(),
-  };
 }
 
 export function buildPortfolioView(
   holdings: PortfolioHolding[],
-  activities: PortfolioActivity[],
+  activities?: PortfolioActivity[],
 ): PortfolioView {
-  const balanced = rebalanceHoldings(holdings);
-  return {
-    summary: buildPortfolioSummary(balanced),
-    holdings: balanced,
-    allocations: buildAllocations(balanced),
-    activities,
-  };
-}
+  const normalized = normalizeHoldingsWeights(holdings);
+  const sectorSet = new Set(
+    normalized.map((h) => h.sector.trim()).filter(Boolean),
+  );
+  const covered = normalized.filter((h) => h.researchAvailable).length;
 
-export function holdingFromInput(input: AddHoldingInput): PortfolioHolding {
-  return {
-    company: input.company,
-    ticker: input.ticker.trim().toUpperCase(),
-    sector: input.sector || "Unknown",
-    allocationPercent: 0,
-    recommendation: input.recommendation ?? "Data unavailable.",
-    // Never assume research coverage without an explicit verified flag.
-    researchAvailable: input.researchAvailable ?? false,
-  };
-}
+  const recCounts = new Map<string, number>();
+  for (const h of normalized) {
+    const rec = h.recommendation?.trim();
+    if (!rec || rec === "Unavailable") continue;
+    recCounts.set(rec, (recCounts.get(rec) ?? 0) + 1);
+  }
+  const topRec =
+    recCounts.size > 0
+      ? Array.from(recCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Unavailable"
+      : "Unavailable";
 
-export function getDemoPortfolio(): PortfolioView {
-  return buildPortfolioView(DEMO_HOLDINGS, DEMO_ACTIVITIES);
+  const summary = {
+    totalHoldings: normalized.length,
+    sectorCount: sectorSet.size,
+    researchCoverage:
+      normalized.length === 0
+        ? "0 / 0"
+        : `${covered} / ${normalized.length} holdings`,
+    portfolioStatus:
+      normalized.length === 0
+        ? "Empty"
+        : covered === normalized.length
+          ? "Research linked"
+          : covered > 0
+            ? "Partial coverage"
+            : "Coverage pending",
+    portfolioValue: "Data unavailable.",
+    cashAllocation: "Data unavailable.",
+    averageQualityScore: "Data unavailable.",
+    averageRecommendation: normalized.length === 0 ? "Unavailable" : topRec,
+  };
+
+  const resolvedActivities: PortfolioActivity[] =
+    activities && activities.length > 0
+      ? activities
+      : [
+          {
+            id: "activity-init",
+            label:
+              normalized.length === 0
+                ? "Portfolio initialized"
+                : `Loaded ${normalized.length} session holding(s)`,
+            timestamp: new Date().toISOString(),
+          },
+        ];
+
+  return {
+    holdings: normalized,
+    activities: resolvedActivities,
+    summary,
+    allocations: {
+      bySector: groupAllocation(normalized, (h) => h.sector || "Unspecified"),
+      byMarketCap: groupAllocation(normalized, (h) => inferMarketCap(h)),
+      byGeography: groupAllocation(
+        normalized,
+        (h) => h.geography || inferGeography(h.ticker),
+      ),
+    },
+  };
 }
 
 export function getEmptyPortfolio(): PortfolioView {
   return buildPortfolioView([], [
-    createActivity("Portfolio Created"),
+    {
+      id: "portfolio-created",
+      label: "Portfolio Created",
+      timestamp: new Date().toISOString(),
+    },
   ]);
 }
 
-export function isPortfolioEmpty(view: PortfolioView): boolean {
-  return view.holdings.length === 0;
-}
-
-export function hasHolding(
-  holdings: PortfolioHolding[],
-  ticker: string,
-): boolean {
-  const normalized = ticker.trim().toUpperCase();
-  return holdings.some((h) => h.ticker.toUpperCase() === normalized);
-}
-
-/** Pure add — returns null when ticker already present (duplicate prevention). */
-export function addHoldingToView(
-  view: PortfolioView,
-  input: AddHoldingInput,
-): PortfolioView | null {
-  if (hasHolding(view.holdings, input.ticker)) return null;
-  const nextHoldings = [...view.holdings, holdingFromInput(input)];
-  const activities = [
-    createActivity(`Added ${input.company}`),
-    ...view.activities,
+export function getDemoPortfolio(): PortfolioView {
+  const now = new Date().toISOString();
+  const demoHoldings: PortfolioHolding[] = [
+    {
+      id: "demo-aapl",
+      company: "Apple",
+      ticker: "AAPL",
+      sector: "Technology",
+      marketCap: "Large Cap",
+      geography: "United States",
+      allocationPercent: 25,
+      recommendation: "Buy",
+      researchAvailable: true,
+      addedAt: now,
+    },
+    {
+      id: "demo-msft",
+      company: "Microsoft",
+      ticker: "MSFT",
+      sector: "Technology",
+      marketCap: "Large Cap",
+      geography: "United States",
+      allocationPercent: 25,
+      recommendation: "Strong Buy",
+      researchAvailable: true,
+      addedAt: now,
+    },
+    {
+      id: "demo-tcs",
+      company: "TCS",
+      ticker: "TCS",
+      sector: "Technology",
+      marketCap: "Large Cap",
+      geography: "India",
+      allocationPercent: 25,
+      recommendation: "Hold",
+      researchAvailable: true,
+      addedAt: now,
+    },
+    {
+      id: "demo-hdfcbank",
+      company: "HDFC Bank",
+      ticker: "HDFCBANK",
+      sector: "Financials",
+      marketCap: "Large Cap",
+      geography: "India",
+      allocationPercent: 25,
+      recommendation: "Buy",
+      researchAvailable: true,
+      addedAt: now,
+    },
   ];
-  return buildPortfolioView(nextHoldings, activities);
-}
-
-/** Pure remove — returns null when ticker is not present. */
-export function removeHoldingFromView(
-  view: PortfolioView,
-  ticker: string,
-): PortfolioView | null {
-  const normalized = ticker.trim().toUpperCase();
-  const target = view.holdings.find(
-    (h) => h.ticker.toUpperCase() === normalized,
-  );
-  if (!target) return null;
-  const nextHoldings = view.holdings.filter(
-    (h) => h.ticker.toUpperCase() !== normalized,
-  );
-  const activities = [
-    createActivity(`Removed ${target.company}`),
-    ...view.activities,
-  ];
-  return buildPortfolioView(nextHoldings, activities);
+  return buildPortfolioView(demoHoldings, [
+    {
+      id: "demo-loaded",
+      label: "Loaded deterministic sample holdings",
+      timestamp: now,
+    },
+  ]);
 }

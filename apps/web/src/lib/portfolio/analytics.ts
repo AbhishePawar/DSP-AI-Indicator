@@ -1,15 +1,21 @@
-/** EPIC-005C — Portfolio analytics view-model (presentation calculations only). */
-
+import { COMPANY_CATALOGUE } from "@/lib/companies/catalogue";
 import type { AllocationSegment, PortfolioHolding } from "./model";
 
-export type RecommendationBucket =
-  | "Strong Buy"
-  | "Buy"
-  | "Hold"
-  | "Sell"
-  | "Strong Sell";
+export type RecommendationDistribution = {
+  "Strong Buy": number;
+  Buy: number;
+  Hold: number;
+  Sell: number;
+  "Strong Sell": number;
+};
 
-export type RecommendationDistribution = Record<RecommendationBucket, number>;
+export type DiversificationAnalytics = {
+  sectorCount: number;
+  exchangeCount: number;
+  countryCount: number;
+  largestSector: string;
+  largestSectorPercent: number;
+};
 
 export type PortfolioQualityAnalytics = {
   averageQualityScore: string;
@@ -23,24 +29,15 @@ export type ResearchCoverageAnalytics = {
   researchAvailable: number;
   researchMissing: number;
   coveragePercent: number;
-  coverageLabel: string;
-};
-
-export type DiversificationAnalytics = {
-  sectorCount: number;
-  exchangeCount: number;
-  countryCount: number;
-  largestSector: string;
-  largestSectorPercent: number;
 };
 
 export type PortfolioHealthAnalytics = {
-  labels: string[];
   primary: string;
+  labels: string[];
   details: string;
 };
 
-export type PortfolioAnalyticsView = {
+export type PortfolioAnalyticsBundle = {
   quality: PortfolioQualityAnalytics;
   sectorAllocation: AllocationSegment[];
   recommendations: RecommendationDistribution;
@@ -49,241 +46,175 @@ export type PortfolioAnalyticsView = {
   health: PortfolioHealthAnalytics;
 };
 
-const SECTOR_BUCKETS = [
-  "Technology",
-  "Financials",
-  "Consumer",
-  "Healthcare",
-  "Industrials",
-  "Others",
-] as const;
-
-const RECOMMENDATION_BUCKETS: RecommendationBucket[] = [
-  "Strong Buy",
-  "Buy",
-  "Hold",
-  "Sell",
-  "Strong Sell",
-];
-
-function exchangeForTicker(ticker: string): string {
-  const nse = new Set([
-    "TCS",
-    "HDFCBANK",
-    "NESTLEIND",
-    "INFY",
-    "RELIANCE",
-    "ICICIBANK",
-    "ASIANPAINT",
-    "TITAN",
-    "HINDUNILVR",
-  ]);
-  return nse.has(ticker.toUpperCase()) ? "NSE" : "NASDAQ";
+function catalogueFor(ticker: string) {
+  const sym = ticker.trim().toUpperCase();
+  return COMPANY_CATALOGUE.find((c) => c.ticker.toUpperCase() === sym);
 }
 
-function countryForExchange(exchange: string): string {
-  if (exchange === "NSE") return "India";
-  if (exchange === "NASDAQ" || exchange === "NYSE") return "United States";
-  return "Other";
-}
-
-function normalizeSectorBucket(sector: string): (typeof SECTOR_BUCKETS)[number] {
-  const s = sector.toLowerCase();
-  if (s.includes("tech") || s.includes("information")) return "Technology";
-  if (s.includes("financ") || s.includes("bank")) return "Financials";
-  if (s.includes("consumer") || s.includes("staples") || s.includes("discretionary")) {
-    return "Consumer";
-  }
-  if (s.includes("health")) return "Healthcare";
-  if (s.includes("industrial")) return "Industrials";
-  return "Others";
-}
-
-export function normalizeRecommendation(
-  recommendation: string,
-): RecommendationBucket {
-  const r = recommendation.trim().toLowerCase();
-  if (r.includes("strong buy") || r === "strong_buy") return "Strong Buy";
-  if (r.includes("strong sell") || r === "strong_sell") return "Strong Sell";
-  if (r.includes("buy") || r.includes("approve")) return "Buy";
-  if (r.includes("sell")) return "Sell";
+function normalizeRecommendationLabel(
+  rec: string,
+): keyof RecommendationDistribution {
+  const lower = rec.trim().toLowerCase();
+  if (lower.includes("strong buy")) return "Strong Buy";
+  if (lower.includes("strong sell")) return "Strong Sell";
+  if (lower.includes("sell") || lower.includes("avoid")) return "Sell";
+  if (lower.includes("buy") || lower.includes("accumulate")) return "Buy";
   return "Hold";
 }
 
-export function buildSectorAllocationBuckets(
-  holdings: PortfolioHolding[],
-): AllocationSegment[] {
-  const totals = new Map<string, number>();
-  for (const bucket of SECTOR_BUCKETS) totals.set(bucket, 0);
-  for (const holding of holdings) {
-    const bucket = normalizeSectorBucket(holding.sector);
-    totals.set(
-      bucket,
-      (totals.get(bucket) ?? 0) + holding.allocationPercent,
-    );
-  }
-  return SECTOR_BUCKETS.map((name) => ({
-    name,
-    percent: Number((totals.get(name) ?? 0).toFixed(1)),
-  }));
+function summarizeRecommendationMode(
+  dist: RecommendationDistribution,
+  total: number,
+): string {
+  if (total === 0) return "Data unavailable.";
+  const entries = Object.entries(dist) as Array<
+    [keyof RecommendationDistribution, number]
+  >;
+  entries.sort((a, b) => b[1] - a[1]);
+  return entries[0] && entries[0][1] > 0 ? entries[0][0] : "Hold";
 }
 
-export function buildRecommendationDistribution(
+export function buildPortfolioHealthAnalytics(
   holdings: PortfolioHolding[],
-): RecommendationDistribution {
-  const counts: RecommendationDistribution = {
+): PortfolioHealthAnalytics {
+  if (holdings.length === 0) {
+    return {
+      primary: "Empty Portfolio",
+      labels: ["Empty"],
+      details: "Add holdings from Company Analysis to evaluate research coverage.",
+    };
+  }
+
+  const covered = holdings.filter((h) => h.researchAvailable).length;
+  const sectors = new Set(holdings.map((h) => h.sector).filter(Boolean));
+  const maxAllocation = Math.max(
+    ...holdings.map((h) => h.allocationPercent || 0),
+    0,
+  );
+
+  const labels: string[] = [];
+  if (covered === holdings.length) {
+    labels.push("Full Research Coverage");
+  } else if (covered === 0) {
+    labels.push("Incomplete Research");
+  } else {
+    labels.push("Incomplete Coverage");
+  }
+
+  if (sectors.size <= 1 && holdings.length > 1) {
+    labels.push("Concentrated");
+  } else if (maxAllocation > 40) {
+    labels.push("Concentrated");
+  } else {
+    labels.push("Diversified");
+  }
+
+  const primary =
+    covered === holdings.length
+      ? `${covered}/${holdings.length} Research Linked`
+      : `${covered}/${holdings.length} Linked`;
+
+  const details =
+    covered === holdings.length
+      ? "All session holdings have research coverage flags enabled."
+      : `${holdings.length - covered} holding(s) do not yet have linked research flags.`;
+
+  return { primary, labels, details };
+}
+
+export function buildPortfolioAnalytics(
+  holdings: PortfolioHolding[],
+): PortfolioAnalyticsBundle {
+  const total = holdings.length;
+  const recommendations: RecommendationDistribution = {
     "Strong Buy": 0,
     Buy: 0,
     Hold: 0,
     Sell: 0,
     "Strong Sell": 0,
   };
-  for (const holding of holdings) {
-    const bucket = normalizeRecommendation(holding.recommendation);
-    counts[bucket] += 1;
-  }
-  return counts;
-}
 
-export function buildResearchCoverageAnalytics(
-  holdings: PortfolioHolding[],
-): ResearchCoverageAnalytics {
-  const researchAvailable = holdings.filter((h) => h.researchAvailable).length;
-  const researchMissing = holdings.length - researchAvailable;
+  const sectorWeights = new Map<string, number>();
+  const exchanges = new Set<string>();
+  const countries = new Set<string>();
+  const totalWeight = holdings.reduce(
+    (sum, h) => sum + (Number.isFinite(h.allocationPercent) ? h.allocationPercent : 0),
+    0,
+  );
+
+  let researchAvailable = 0;
+
+  for (const h of holdings) {
+    if (h.researchAvailable) researchAvailable += 1;
+    recommendations[normalizeRecommendationLabel(h.recommendation || "Hold")] += 1;
+
+    const sector = h.sector || "Unspecified";
+    const weight =
+      totalWeight > 0 ? h.allocationPercent : total > 0 ? 100 / total : 0;
+    sectorWeights.set(sector, (sectorWeights.get(sector) ?? 0) + weight);
+
+    const entry = catalogueFor(h.ticker);
+    if (entry?.exchange) {
+      exchanges.add(entry.exchange);
+      countries.add(
+        entry.exchange === "NSE" || entry.exchange === "BSE"
+          ? "India"
+          : "United States",
+      );
+    } else if (h.geography) {
+      countries.add(h.geography);
+    }
+  }
+
+  const denom = totalWeight > 0 ? totalWeight : 100;
+  const sectorAllocation: AllocationSegment[] = Array.from(
+    sectorWeights.entries(),
+  )
+    .map(([name, weight]) => ({
+      name,
+      percent: Number(((weight / denom) * 100).toFixed(1)),
+    }))
+    .sort((a, b) => b.percent - a.percent);
+
+  const largest = sectorAllocation[0];
+  const diversification: DiversificationAnalytics = {
+    sectorCount: sectorWeights.size,
+    exchangeCount: exchanges.size,
+    countryCount: countries.size,
+    largestSector: largest ? largest.name : "—",
+    largestSectorPercent: largest ? largest.percent : 0,
+  };
+
+  const researchMissing = total - researchAvailable;
   const coveragePercent =
-    holdings.length > 0
-      ? Math.round((researchAvailable / holdings.length) * 100)
-      : 0;
-  return {
-    companiesAnalysed: holdings.length,
+    total === 0 ? 0 : Math.round((researchAvailable / total) * 100);
+
+  const researchCoverage: ResearchCoverageAnalytics = {
+    companiesAnalysed: total,
     researchAvailable,
     researchMissing,
     coveragePercent,
-    coverageLabel:
-      holdings.length > 0
-        ? `${researchAvailable}/${holdings.length} (${coveragePercent}%)`
-        : "—",
   };
-}
 
-export function buildDiversificationAnalytics(
-  holdings: PortfolioHolding[],
-): DiversificationAnalytics {
-  const sectors = new Set(holdings.map((h) => h.sector));
-  const exchanges = new Set(
-    holdings.map((h) => exchangeForTicker(h.ticker)),
-  );
-  const countries = new Set(
-    [...exchanges].map((exchange) => countryForExchange(exchange)),
-  );
-
-  const sectorWeights = new Map<string, number>();
-  for (const holding of holdings) {
-    sectorWeights.set(
-      holding.sector,
-      (sectorWeights.get(holding.sector) ?? 0) + holding.allocationPercent,
-    );
-  }
-  const sorted = [...sectorWeights.entries()].sort((a, b) => b[1] - a[1]);
-  const largest = sorted[0];
+  const quality: PortfolioQualityAnalytics = {
+    // Research Mode: never fabricate aggregate quality scores client-side.
+    averageQualityScore: "Data unavailable.",
+    averageRecommendation: summarizeRecommendationMode(recommendations, total),
+    companiesWithResearch: researchAvailable,
+    portfolioStatus:
+      total === 0
+        ? "Empty"
+        : researchMissing === 0
+          ? "Ready"
+          : "Partial coverage",
+  };
 
   return {
-    sectorCount: sectors.size,
-    exchangeCount: exchanges.size,
-    countryCount: countries.size,
-    largestSector: largest?.[0] ?? "—",
-    largestSectorPercent: largest ? Number(largest[1].toFixed(1)) : 0,
-  };
-}
-
-export function buildPortfolioQualityAnalytics(
-  holdings: PortfolioHolding[],
-): PortfolioQualityAnalytics {
-  const research = buildResearchCoverageAnalytics(holdings);
-  const distribution = buildRecommendationDistribution(holdings);
-
-  let averageRecommendation = "—";
-  if (holdings.length > 0) {
-    averageRecommendation = RECOMMENDATION_BUCKETS.reduce((best, bucket) =>
-      distribution[bucket] > distribution[best] ? bucket : best,
-    );
-  }
-
-  let portfolioStatus = "Empty";
-  if (holdings.length > 0) {
-    portfolioStatus =
-      research.researchMissing === 0 ? "Active · Covered" : "Active";
-  }
-
-  return {
-    // Quality scores must come from backend /analyse stage summaries —
-    // never invent a numeric quality score from research coverage.
-    averageQualityScore: "Unavailable",
-    averageRecommendation,
-    companiesWithResearch: research.researchAvailable,
-    portfolioStatus,
-  };
-}
-
-/**
- * Deterministic health labels from holdings only — no market data.
- * Rules:
- * - Empty when no holdings
- * - Concentrated when one sector > 50% or only one sector
- * - Well Diversified when ≥3 sectors and largest ≤ 50%
- * - Research Complete / Incomplete from coverage
- */
-export function buildPortfolioHealthAnalytics(
-  holdings: PortfolioHolding[],
-): PortfolioHealthAnalytics {
-  if (holdings.length === 0) {
-    return {
-      labels: ["Empty"],
-      primary: "Empty",
-      details: "Add holdings to generate portfolio health signals.",
-    };
-  }
-
-  const diversification = buildDiversificationAnalytics(holdings);
-  const research = buildResearchCoverageAnalytics(holdings);
-  const labels: string[] = [];
-
-  if (
-    diversification.sectorCount === 1 ||
-    diversification.largestSectorPercent > 50
-  ) {
-    labels.push("Concentrated");
-  } else if (
-    diversification.sectorCount >= 3 &&
-    diversification.largestSectorPercent <= 50
-  ) {
-    labels.push("Well Diversified");
-  } else {
-    labels.push("Moderately Diversified");
-  }
-
-  if (research.researchMissing === 0) {
-    labels.push("Research Complete");
-  } else {
-    labels.push("Research Incomplete");
-  }
-
-  return {
-    labels,
-    primary: labels[0] ?? "Active",
-    details: `Largest sector ${diversification.largestSector} at ${diversification.largestSectorPercent}%. Research coverage ${research.coveragePercent}%.`,
-  };
-}
-
-export function buildPortfolioAnalytics(
-  holdings: PortfolioHolding[],
-): PortfolioAnalyticsView {
-  return {
-    quality: buildPortfolioQualityAnalytics(holdings),
-    sectorAllocation: buildSectorAllocationBuckets(holdings),
-    recommendations: buildRecommendationDistribution(holdings),
-    researchCoverage: buildResearchCoverageAnalytics(holdings),
-    diversification: buildDiversificationAnalytics(holdings),
+    quality,
+    sectorAllocation,
+    recommendations,
+    researchCoverage,
+    diversification,
     health: buildPortfolioHealthAnalytics(holdings),
   };
 }

@@ -1,9 +1,4 @@
-/** Session handoff for Company Research — presentation cache only, no scoring. */
-
 import type { AnalyseRequest, AnalyseResponse } from "@/lib/api/compositionTypes";
-import { archiveResearchSession } from "@/lib/copilot/sessionArchive";
-
-const STORAGE_KEY = "dsp.researchSession.v1";
 
 export type ResearchSession = {
   ticker: string;
@@ -14,36 +9,47 @@ export type ResearchSession = {
   response: AnalyseResponse;
 };
 
+const STORAGE_KEY = "dsp.researchSession.v1";
+
+let memorySession: ResearchSession | null = null;
+
 export function saveResearchSession(session: ResearchSession): void {
-  if (typeof window === "undefined") {
-    archiveResearchSession(session);
-    return;
-  }
+  memorySession = session;
+  if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   } catch {
-    /* quota / private mode — non-fatal */
+    /* ignore storage quota */
   }
-  archiveResearchSession(session);
 }
 
 export function loadResearchSession(ticker?: string): ResearchSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as ResearchSession;
-    if (!parsed?.ticker || !parsed?.response) return null;
-    if (ticker && parsed.ticker.toUpperCase() !== ticker.toUpperCase()) {
-      return null;
+  let current = memorySession;
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as ResearchSession;
+        if (parsed && typeof parsed.ticker === "string") {
+          current = parsed;
+          memorySession = parsed;
+        }
+      }
+    } catch {
+      /* ignore parse error */
     }
-    return parsed;
-  } catch {
-    return null;
   }
+  if (!current) return null;
+  if (ticker) {
+    return current.ticker.trim().toUpperCase() === ticker.trim().toUpperCase()
+      ? current
+      : null;
+  }
+  return current;
 }
 
 export function clearResearchSession(): void {
+  memorySession = null;
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(STORAGE_KEY);

@@ -6,133 +6,192 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
 
-import { useAuth } from "@/lib/auth/AuthProvider";
-import {
-  addHoldingToView,
-  createActivity,
-  getDemoPortfolio,
-  getEmptyPortfolio,
-  hasHolding,
-  removeHoldingFromView,
-} from "@/lib/portfolio/data";
+import { usePersistence } from "@/providers/PersistenceProvider";
+import { buildPortfolioView, getDemoPortfolio, getEmptyPortfolio } from "./data";
 import type {
   AddHoldingInput,
+  PortfolioActivity,
   PortfolioHolding,
   PortfolioView,
-} from "@/lib/portfolio/model";
-import { usePersistence } from "@/providers/PersistenceProvider";
+} from "./model";
 
 type PortfolioContextValue = {
   view: PortfolioView;
   holdings: PortfolioHolding[];
+  activities: PortfolioActivity[];
   isEmpty: boolean;
-  hasTicker: (ticker: string) => boolean;
-  addHolding: (input: AddHoldingInput) => boolean;
-  removeHolding: (ticker: string) => boolean;
-  recordResearchOpened: (companyOrTicker: string) => void;
-  loadDemo: () => void;
+  addHolding: (input: AddHoldingInput) => void;
+  removeHolding: (ticker: string) => void;
   clearPortfolio: () => void;
+  clearHoldings: () => void;
+  loadDemo: () => void;
+  hasTicker: (ticker: string) => boolean;
+  recordResearchOpened: (ticker: string) => void;
 };
 
 const PortfolioContext = createContext<PortfolioContextValue | null>(null);
 
 export function PortfolioProvider({ children }: { children: ReactNode }) {
-  const { status, session } = useAuth();
-  const { portfolioView, persistPortfolio, isLoaded } = usePersistence();
+  const { bundle, loadPersistedPortfolio, persistPortfolio } = usePersistence();
   const [view, setView] = useState<PortfolioView>(() => getEmptyPortfolio());
-  const skipPersist = useRef(false);
 
   useEffect(() => {
-    if (!isLoaded) return;
-    skipPersist.current = true;
-    if (status === "authenticated" && portfolioView) {
-      setView(portfolioView);
-    } else if (status !== "authenticated") {
-      setView(getEmptyPortfolio());
+    const restored = loadPersistedPortfolio();
+    if (restored) {
+      setView(restored);
     }
-    window.setTimeout(() => {
-      skipPersist.current = false;
-    }, 0);
-    // Hydrate on auth subject change — not on every persisted update.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoaded, status, session?.subject]);
+  }, [bundle?.portfolio, loadPersistedPortfolio]);
 
-  useEffect(() => {
-    if (skipPersist.current) return;
-    if (status !== "authenticated") return;
-    persistPortfolio(view);
-  }, [view, status, persistPortfolio]);
+  const commit = useCallback(
+    (next: PortfolioView) => {
+      setView(next);
+      persistPortfolio(next);
+    },
+    [persistPortfolio],
+  );
+
+  const addHolding = useCallback(
+    (input: AddHoldingInput) => {
+      const normalizedTicker = input.ticker.trim().toUpperCase();
+      if (!normalizedTicker) return;
+
+      setView((prev) => {
+        if (
+          prev.holdings.some(
+            (h) => h.ticker.toUpperCase() === normalizedTicker,
+          )
+        ) {
+          return prev;
+        }
+        const now = new Date().toISOString();
+        const nextHoldings: PortfolioHolding[] = [
+          ...prev.holdings,
+          {
+            id: `holding-${normalizedTicker.toLowerCase()}`,
+            company: input.company || normalizedTicker,
+            ticker: normalizedTicker,
+            sector: input.sector || "Unspecified",
+            allocationPercent: 0,
+            recommendation: input.recommendation || "Hold",
+            researchAvailable: input.researchAvailable ?? true,
+            addedAt: now,
+          },
+        ].map((h, _, arr) => ({
+          ...h,
+          allocationPercent: Number((100 / arr.length).toFixed(2)),
+        }));
+        const nextActivities: PortfolioActivity[] = [
+          {
+            id: `add-${normalizedTicker}-${Date.now()}`,
+            label: `Added ${normalizedTicker} (${input.company || normalizedTicker})`,
+            timestamp: now,
+          },
+          ...prev.activities,
+        ];
+        const next = buildPortfolioView(nextHoldings, nextActivities);
+        persistPortfolio(next);
+        return next;
+      });
+    },
+    [persistPortfolio],
+  );
+
+  const removeHolding = useCallback(
+    (ticker: string) => {
+      const normalizedTicker = ticker.trim().toUpperCase();
+      setView((prev) => {
+        const remaining = prev.holdings
+          .filter((h) => h.ticker.toUpperCase() !== normalizedTicker)
+          .map((h, _, arr) => ({
+            ...h,
+            allocationPercent:
+              arr.length > 0 ? Number((100 / arr.length).toFixed(2)) : 0,
+          }));
+        const now = new Date().toISOString();
+        const nextActivities: PortfolioActivity[] = [
+          {
+            id: `remove-${normalizedTicker}-${Date.now()}`,
+            label: `Removed ${normalizedTicker}`,
+            timestamp: now,
+          },
+          ...prev.activities,
+        ];
+        const next = buildPortfolioView(remaining, nextActivities);
+        persistPortfolio(next);
+        return next;
+      });
+    },
+    [persistPortfolio],
+  );
+
+  const clearPortfolio = useCallback(() => {
+    commit(getEmptyPortfolio());
+  }, [commit]);
+
+  const loadDemo = useCallback(() => {
+    commit(getDemoPortfolio());
+  }, [commit]);
 
   const hasTicker = useCallback(
-    (ticker: string) => hasHolding(view.holdings, ticker),
+    (ticker: string) => {
+      const sym = ticker.trim().toUpperCase();
+      return view.holdings.some((h) => h.ticker.toUpperCase() === sym);
+    },
     [view.holdings],
   );
 
-  const addHolding = useCallback((input: AddHoldingInput): boolean => {
-    let didAdd = false;
-    setView((current) => {
-      const next = addHoldingToView(current, input);
-      if (!next) return current;
-      didAdd = true;
-      return next;
-    });
-    return didAdd;
-  }, []);
-
-  const removeHolding = useCallback((ticker: string): boolean => {
-    let didRemove = false;
-    setView((current) => {
-      const next = removeHoldingFromView(current, ticker);
-      if (!next) return current;
-      didRemove = true;
-      return next;
-    });
-    return didRemove;
-  }, []);
-
-  const recordResearchOpened = useCallback((companyOrTicker: string) => {
-    setView((current) => ({
-      ...current,
-      activities: [
-        createActivity(`Opened Research · ${companyOrTicker}`),
-        ...current.activities,
-      ].slice(0, 50),
-    }));
-  }, []);
-
-  const loadDemo = useCallback(() => {
-    setView(getDemoPortfolio());
-  }, []);
-
-  const clearPortfolio = useCallback(() => {
-    setView(getEmptyPortfolio());
-  }, []);
+  const recordResearchOpened = useCallback(
+    (ticker: string) => {
+      const sym = ticker.trim().toUpperCase();
+      if (!sym) return;
+      setView((prev) => {
+        const nextHoldings = prev.holdings.map((h) =>
+          h.ticker.toUpperCase() === sym
+            ? { ...h, researchAvailable: true }
+            : h,
+        );
+        const nextActivities: PortfolioActivity[] = [
+          {
+            id: `research-${sym}-${Date.now()}`,
+            label: `Opened research for ${sym}`,
+            timestamp: new Date().toISOString(),
+          },
+          ...prev.activities,
+        ];
+        const next = buildPortfolioView(nextHoldings, nextActivities);
+        persistPortfolio(next);
+        return next;
+      });
+    },
+    [persistPortfolio],
+  );
 
   const value = useMemo<PortfolioContextValue>(
     () => ({
       view,
       holdings: view.holdings,
+      activities: view.activities,
       isEmpty: view.holdings.length === 0,
-      hasTicker,
       addHolding,
       removeHolding,
-      recordResearchOpened,
-      loadDemo,
       clearPortfolio,
+      clearHoldings: clearPortfolio,
+      loadDemo,
+      hasTicker,
+      recordResearchOpened,
     }),
     [
-      view,
-      hasTicker,
       addHolding,
-      removeHolding,
-      recordResearchOpened,
-      loadDemo,
       clearPortfolio,
+      hasTicker,
+      loadDemo,
+      recordResearchOpened,
+      removeHolding,
+      view,
     ],
   );
 
@@ -146,7 +205,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
 export function usePortfolio(): PortfolioContextValue {
   const ctx = useContext(PortfolioContext);
   if (!ctx) {
-    throw new Error("usePortfolio must be used within PortfolioProvider");
+    throw new Error("usePortfolio must be used inside PortfolioProvider");
   }
   return ctx;
 }

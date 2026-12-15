@@ -1,8 +1,3 @@
-/**
- * P9.5 / EPIC-006 — Portfolio Intelligence Workspace section registry.
- * Navigation only — no portfolio scoring.
- */
-
 export type PortfolioSectionId =
   | "summary"
   | "allocation"
@@ -18,7 +13,6 @@ export type PortfolioSectionId =
   | "export"
   | "holdings"
   | "compliance"
-  /** EPIC-015 — Portfolio Intelligence 2.0 */
   | "scenarios"
   | "drift"
   | "timeline"
@@ -29,141 +23,129 @@ export type PortfolioSectionMeta = {
   label: string;
   description: string;
   shortcut: string;
-  lazy?: boolean;
 };
 
-/** Primary institutional reading order. */
-export const PORTFOLIO_SECTIONS: readonly PortfolioSectionMeta[] = [
+export const PORTFOLIO_SECTIONS: PortfolioSectionMeta[] = [
   {
     id: "summary",
-    label: "Executive Summary",
-    description: "Portfolio header and health overview",
+    label: "Summary",
+    description: "Portfolio overview and research coverage facts",
     shortcut: "1",
   },
   {
     id: "allocation",
-    label: "Asset Allocation",
-    description: "Session holding counts by classification",
+    label: "Allocation",
+    description: "Sector holding counts and session distribution",
     shortcut: "2",
-    lazy: true,
   },
   {
     id: "performance",
     label: "Performance",
-    description: "Returns require backend feeds",
+    description: "Certified performance metrics when linked",
     shortcut: "3",
-    lazy: true,
   },
   {
     id: "quality",
-    label: "Portfolio Quality",
-    description: "Quality pass-through from intelligence API",
+    label: "Quality",
+    description: "Quality ratings pass-through from linked research",
     shortcut: "4",
-    lazy: true,
   },
   {
     id: "valuation",
-    label: "Portfolio Valuation",
-    description: "MoS pass-through — no client weighting",
+    label: "Valuation",
+    description: "Margin of Safety pass-through from /portfolio/intelligence",
     shortcut: "5",
-    lazy: true,
   },
   {
     id: "risk",
-    label: "Portfolio Risk",
-    description: "Concentration and risk pass-through",
+    label: "Risk",
+    description: "Concentration and structural risk pass-through",
     shortcut: "6",
-    lazy: true,
   },
   {
     id: "research",
-    label: "Research Activity",
-    description: "Coverage and recent reports",
+    label: "Research",
+    description: "Research coverage and session activity",
     shortcut: "7",
-    lazy: true,
   },
   {
     id: "watchlist",
     label: "Watchlist",
-    description: "Local watchlist integration",
+    description: "Local investigation watchlist",
     shortcut: "8",
-    lazy: true,
   },
   {
     id: "opportunities",
     label: "Opportunities",
-    description: "Investigation candidates from available data",
+    description: "Investigation candidates from coverage and MoS",
     shortcut: "9",
-    lazy: true,
   },
   {
     id: "rebalancing",
     label: "Rebalancing",
-    description: "Review queue and alerts",
+    description: "Review queue based on coverage and concentration",
     shortcut: "R",
-    lazy: true,
   },
   {
     id: "explainability",
     label: "Explainability",
-    description: "Why portfolio summary — evidence chain",
+    description: "Evidence provenance and API notes",
     shortcut: "E",
-    lazy: true,
-  },
-  {
-    id: "export",
-    label: "Downloads",
-    description: "Export and share session snapshot",
-    shortcut: "0",
   },
   {
     id: "holdings",
-    label: "Holdings Table",
-    description: "Searchable session holdings",
+    label: "Holdings",
+    description: "Filterable and sortable session holdings table",
     shortcut: "H",
-    lazy: true,
   },
   {
     id: "compliance",
     label: "Compliance",
-    description: "Policy flags presentation",
+    description: "Research Mode and mode flags",
     shortcut: "C",
-    lazy: true,
+  },
+  {
+    id: "export",
+    label: "Export",
+    description: "Export session portfolio snapshot",
+    shortcut: "0",
   },
   {
     id: "scenarios",
     label: "Scenarios",
-    description: "Bull / Base / Bear — API pass-through only",
+    description: "Portfolio scenario overlays",
     shortcut: "S",
-    lazy: true,
   },
   {
     id: "drift",
     label: "Drift",
-    description: "Allocation drift when feeds exist",
+    description: "Allocation drift checks",
     shortcut: "D",
-    lazy: true,
   },
   {
     id: "timeline",
-    label: "Portfolio Timeline",
-    description: "Session activity + research coverage history",
-    shortcut: "L",
-    lazy: true,
+    label: "Timeline",
+    description: "Session portfolio activity timeline",
+    shortcut: "T",
   },
   {
     id: "integrations",
-    label: "Research Links",
-    description: "Company Research · Comparison · RI · Evidence · Committee",
-    shortcut: "G",
-    lazy: true,
+    label: "Integrations",
+    description: "Deep links to Company Analysis and Comparison",
+    shortcut: "I",
   },
-] as const;
+];
 
-export function isPortfolioSectionId(value: string): value is PortfolioSectionId {
-  return PORTFOLIO_SECTIONS.some((s) => s.id === value);
+const VALID_IDS = new Set<string>(PORTFOLIO_SECTIONS.map((s) => s.id));
+
+export function isPortfolioSectionId(
+  value: string | null | undefined,
+): value is PortfolioSectionId {
+  return typeof value === "string" && VALID_IDS.has(value);
 }
 
-export function asPortfolioSectionId(value: string): PortfolioSectionId {
+export function asPortfolioSectionId(
+  value: string | null | undefined,
+): PortfolioSectionId {
   return isPortfolioSectionId(value) ? value : "summary";
 }

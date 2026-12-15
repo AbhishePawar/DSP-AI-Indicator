@@ -1,9 +1,6 @@
-/** EPIC-F003 — Application shell public exports. */
+/** Shell navigation and UI state exports. */
 
 export {
-  AUX_ROUTES,
-  ROUTE_REGISTRY,
-  SECTION_LABELS,
   SHELL_NAV,
   breadcrumbsForPath,
   canAccessNavItem,
@@ -12,10 +9,10 @@ export {
   isActivePath,
   searchableRoutes,
   type BreadcrumbCrumb,
-  type NavPermissionRule,
-  type RouteMeta,
+  type SearchableRoute,
   type ShellNavIconId,
   type ShellNavItem,
+  type ShellNavSection,
 } from "./navigationRegistry";
 
-export { useUiStore, type NavHistoryEntry } from "./uiStore";
+export { useUiStore, type ShellPageEntry } from "./uiStore";

@@ -1,37 +1,29 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useMemo,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import {
-  createAIService,
-  resolveAIConfig,
-  type AIService,
-  type AIProviderId,
-} from "@/lib/ai";
+type AIProviderContextValue = {
+  provider: string;
+  available: boolean;
+};
 
-const AIProviderContext = createContext<AIService | null>(null);
+const AIProviderContext = createContext<AIProviderContextValue>({
+  provider: "server-copilot",
+  available: true,
+});
 
 export function AIProviderContextProvider({
   children,
-  service,
-  activeProviderId,
 }: {
   children: ReactNode;
-  service?: AIService;
-  activeProviderId?: AIProviderId;
 }) {
-  const value = useMemo(() => {
-    if (service) return service;
-    const config = activeProviderId
-      ? { activeProviderId }
-      : resolveAIConfig();
-    return createAIService(undefined, config);
-  }, [service, activeProviderId]);
+  const value = useMemo<AIProviderContextValue>(
+    () => ({
+      provider: "server-copilot",
+      available: true,
+    }),
+    [],
+  );
 
   return (
     <AIProviderContext.Provider value={value}>
@@ -40,10 +32,6 @@ export function AIProviderContextProvider({
   );
 }
 
-export function useAIService(): AIService {
-  const ctx = useContext(AIProviderContext);
-  if (!ctx) {
-    throw new Error("useAIService must be used within AIProviderContextProvider");
-  }
-  return ctx;
+export function useAIProvider(): AIProviderContextValue {
+  return useContext(AIProviderContext);
 }

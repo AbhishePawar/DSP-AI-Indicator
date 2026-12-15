@@ -1,75 +1,64 @@
-/** Research Mode terminology — never hard-code BUY/SELL/HOLD in UI. */
+/** User-facing terminology mapping for DSP Research Mode surfaces. */
 
-import {
-  allowActionLabels,
-  allowOfficialTargetPrice,
-  featureFlags,
-  type FeatureFlags,
-} from "@/lib/featureFlags";
-
-const ACTION_RESEARCH: Record<string, string> = {
-  strong_buy: "Attractive",
-  buy: "Attractive",
-  hold: "Fairly Valued",
-  neutral: "Fairly Valued",
-  reduce: "Reduce Exposure",
-  sell: "Caution",
-  strong_sell: "Caution",
-  watch: "Watch Closely",
-  insufficient_evidence: "Insufficient Evidence",
-};
-
-const ACTION_SEBI: Record<string, string> = {
-  strong_buy: "Strong Buy",
-  buy: "Buy",
-  hold: "Hold",
-  neutral: "Hold",
-  reduce: "Reduce",
-  sell: "Sell",
-  strong_sell: "Strong Sell",
-  watch: "Watch",
-  insufficient_evidence: "Insufficient Evidence",
-};
-
-const FIELD_RESEARCH: Record<string, string> = {
-  target_price: "Estimated Intrinsic Value Range",
+const FIELD_LABELS: Record<string, string> = {
   recommendation: "Research Conclusion",
-  stock_recommendation: "Investment Assessment",
-  action: "DSP View",
+  recommendationConfidence: "Conclusion Confidence",
+  marginOfSafety: "Margin of Safety",
+  intrinsicValue: "Intrinsic Value Estimate",
+  currentPrice: "Current Market Price",
+  businessQuality: "Business Quality",
+  financialStrength: "Financial Strength",
+  earningsQuality: "Earnings Quality",
+  growthQuality: "Growth Quality",
+  managementQuality: "Management Quality",
+  economicMoat: "Economic Moat",
+  committeeDecision: "AI Committee View",
+  committeeConsensus: "Committee Consensus",
+  valuation: "Valuation",
+  buy: "Favorable",
+  sell: "Unfavorable",
+  hold: "Neutral",
+  action: "Research Stance",
+  score: "Rating Score",
+  confidence: "Confidence",
+  evidence: "Supporting Evidence",
+  risks: "Key Risks",
+  limitations: "Limitations",
 };
 
-const FIELD_SEBI: Record<string, string> = {
-  target_price: "Official Target Price",
-  recommendation: "Recommendation",
-  stock_recommendation: "Stock Recommendation",
-  action: "Recommendation",
+export function presentFieldLabel(key: string): string {
+  const normalized = key.trim();
+  if (!normalized) return "Field";
+  if (FIELD_LABELS[normalized]) return FIELD_LABELS[normalized];
+  const lower = normalized.toLowerCase();
+  for (const [k, label] of Object.entries(FIELD_LABELS)) {
+    if (k.toLowerCase() === lower) return label;
+  }
+  return normalized
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  strong_buy: "Strong Favorable (Research)",
+  buy: "Favorable (Research)",
+  accumulate: "Accumulate Watch",
+  hold: "Neutral / Hold",
+  watch: "Watchlist",
+  reduce: "Caution / Reduce",
+  sell: "Unfavorable (Research)",
+  strong_sell: "Strong Unfavorable (Research)",
+  avoid: "Avoid",
+  unavailable: "Data unavailable.",
 };
 
-function normalizeToken(token: string): string {
-  return token.trim().toLowerCase().replace(/[\s-]+/g, "_");
-}
-
-export function presentAction(
-  token: string,
-  flags: FeatureFlags = featureFlags,
-): string {
-  const key = normalizeToken(token);
-  if (allowActionLabels(flags)) {
-    return ACTION_SEBI[key] ?? token;
+export function presentAction(action: string | null | undefined): string {
+  if (!action || !action.trim()) return "Data unavailable.";
+  const cleaned = action.trim();
+  const key = cleaned.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "data_unavailable." || key === "data_unavailable") {
+    return "Data unavailable.";
   }
-  return ACTION_RESEARCH[key] ?? "Unclassified";
-}
-
-export function presentFieldLabel(
-  fieldKey: string,
-  flags: FeatureFlags = featureFlags,
-): string {
-  const key = normalizeToken(fieldKey);
-  if (allowOfficialTargetPrice(flags) && key === "target_price") {
-    return FIELD_SEBI.target_price;
-  }
-  if (allowActionLabels(flags)) {
-    return FIELD_SEBI[key] ?? fieldKey;
-  }
-  return FIELD_RESEARCH[key] ?? fieldKey;
+  return ACTION_LABELS[key] ?? cleaned;
 }

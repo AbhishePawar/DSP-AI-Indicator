@@ -1,37 +1,36 @@
-/**
- * Research view-model — maps API AnalyseResponse + request context only.
- * No scoring, no valuation math, no recommendation overrides.
- */
-
 import type {
   AnalyseRequest,
   AnalyseResponse,
   CompanyRiskPayload,
+  ResearchTeamPayload,
   StageSummary,
 } from "@/lib/api/compositionTypes";
+import {
+  mapBuffettReport,
+  type BuffettReportView,
+} from "@/lib/buffett-indicator";
+import {
+  mapBusinessEducation,
+  type BusinessEducationReportView,
+} from "@/lib/business-education";
+import {
+  mapInstitutionalExplainability,
+  type InstitutionalExplainabilityFramework,
+} from "@/lib/explainability";
+import {
+  mapInstitutionalRatings,
+  type InstitutionalRatingFramework,
+} from "@/lib/institutional-rating";
 import {
   formatPct,
   formatScore,
   mapAnalyseResponse,
   type IntelligenceView,
 } from "@/lib/intelligence/mapResponse";
-import { mapBuffettReport, type BuffettReportView } from "@/lib/buffett-indicator";
-import {
-  mapBusinessEducation,
-  type BusinessEducationReportView,
-} from "@/lib/business-education";
-import {
-  mapInstitutionalRatings,
-  type InstitutionalRatingFramework,
-} from "@/lib/institutional-rating";
 import {
   mapReportTransparency,
   type ReportTransparencyView,
 } from "@/lib/report-transparency";
-import {
-  mapInstitutionalExplainability,
-  type InstitutionalExplainabilityFramework,
-} from "@/lib/explainability";
 import {
   mapValuationTransparency,
   type ValuationTransparencyView,
@@ -39,25 +38,27 @@ import {
 import {
   mapCanonicalMoatDimensions,
   type CanonicalMoatDimensionView,
-} from "@/lib/research/canonicalMoatDimensions";
+} from "./canonicalMoatDimensions";
 
 export type StageSectionView = {
   stage: string;
   status: string;
   label: string;
-  decision: string;
   score: string;
   confidence: string;
+  decision: string;
+  metrics: { label: string; value: string }[];
   error: string | null;
   warnings: string[];
-  metrics: { label: string; value: string }[];
 };
 
 export type ResearchView = IntelligenceView & {
   ticker: string;
-  exchange: string;
   company: string;
+  exchange: string;
   analysedAt: string | null;
+  researchTeam: ResearchTeamPayload | null;
+  risk: CompanyRiskPayload | null;
   valuation: {
     intrinsicValue: string;
     currentPrice: string;
@@ -65,285 +66,234 @@ export type ResearchView = IntelligenceView & {
     method: string;
     confidence: string;
   };
-  financial: StageSectionView;
-  moat: StageSectionView;
-  management: StageSectionView;
-  financialStrength: StageSectionView;
-  earnings: StageSectionView;
-  growth: StageSectionView;
-  businessQuality: StageSectionView;
-  recommendationStage: StageSectionView;
-  committee: StageSectionView & {
+  committee: {
+    score: string;
+    finalRecommendation: string;
+    confidence: string;
+    status: string;
     supportingReasons: string[];
     opposingReasons: string[];
-    finalRecommendation: string;
   };
-  /** ARCH-001 — presentation synthesis after final recommendation (no new engine). */
-  buffett: BuffettReportView;
-  /** Educational presentation layer derived from the mapped research view. */
-  businessEducation: BusinessEducationReportView;
-  /** ARCH-002 — unified institutional rating framework (presentation aggregate). */
-  ratings: InstitutionalRatingFramework;
-  /** P2.1 — report transparency / Report Information card. */
-  transparency: ReportTransparencyView;
-  /** P2.2 — expandable explainability for each institutional rating. */
-  explainability: InstitutionalExplainabilityFramework;
-  /** P2.3 — institutional valuation transparency (presentation). */
-  valuationTransparency: ValuationTransparencyView;
-  /** Composition Risk stage — structural aggregation of existing engines only. */
-  risk: CompanyRiskPayload | null;
-  /**
-   * Frozen six-row Economic Moat dimensions from the public DSP contract.
-   * Copied when present; never derived from overall moat or client X/10 math.
-   */
+  financial: StageSectionView;
+  businessQuality: StageSectionView;
+  financialStrength: StageSectionView;
+  management: StageSectionView;
+  earnings: StageSectionView;
+  growth: StageSectionView;
+  moat: StageSectionView;
+  recommendationStage: StageSectionView;
   canonicalMoatDimensions: CanonicalMoatDimensionView[];
-  researchTeam: ResearchTeamView | null;
+  buffett: BuffettReportView;
+  ratings: InstitutionalRatingFramework;
+  explainability: InstitutionalExplainabilityFramework;
+  businessEducation: BusinessEducationReportView;
+  transparency: ReportTransparencyView;
+  valuationTransparency: ValuationTransparencyView;
 };
 
-export type ResearchTeamView = {
-  status: string;
-  identityStatus: string;
-  limitations: string[];
-  agents: Array<{ role: string; status: string; configured: boolean }>;
-};
-
-function stageOrEmpty(stages: StageSummary[], name: string): StageSummary | undefined {
+function findStage(
+  stages: StageSummary[],
+  name: string,
+): StageSummary | undefined {
   return stages.find((s) => s.stage === name);
 }
 
-function display(value: unknown, fallback = "Unavailable"): string {
-  if (value === null || value === undefined || value === "") return fallback;
+function textOrUnavailable(value: unknown): string {
+  if (value === null || value === undefined || value === "") {
+    return "Unavailable";
+  }
   return String(value);
 }
 
-function money(value: unknown): string {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value.toLocaleString(undefined, {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 2,
-    });
-  }
-  return "Unavailable";
-}
-
-function readEconomicMoatDimensionsField(payload: unknown): unknown {
-  if (!payload || typeof payload !== "object") return null;
-  return (payload as Record<string, unknown>).economic_moat_dimensions ?? null;
-}
-
-function toSection(
-  stage: StageSummary | undefined,
-  metricLabels: string[],
+function buildStageSection(
+  stageName: string,
+  summary: StageSummary | undefined,
+  extraMetrics: { label: string; value: string }[] = [],
 ): StageSectionView {
-  const status = stage?.status ?? "unavailable";
-  const label = display(stage?.label);
-  const decision = display(stage?.decision);
-  const score = formatScore(stage?.score ?? null);
-  const confidence = formatPct(stage?.confidence ?? null);
-
-  // Sub-metrics reflect stage summary fields only — never invent scores.
-  const metrics = metricLabels.map((metricLabel, index) => {
-    if (index === 0) return { label: metricLabel, value: score };
-    if (index === 1) return { label: metricLabel, value: label };
-    if (index === 2) return { label: metricLabel, value: decision };
-    if (index === 3) return { label: metricLabel, value: confidence };
-    return { label: metricLabel, value: "Unavailable" };
-  });
-
+  if (!summary) {
+    return {
+      stage: stageName,
+      status: "unavailable",
+      label: "Unavailable",
+      score: "Data unavailable.",
+      confidence: "Unavailable",
+      decision: "Unavailable",
+      metrics: extraMetrics,
+      error: null,
+      warnings: [],
+    };
+  }
+  const metrics: { label: string; value: string }[] = [
+    { label: "Status", value: summary.status },
+    {
+      label: "Score",
+      value: summary.score != null ? formatScore(summary.score) : "Data unavailable.",
+    },
+    { label: "Label", value: textOrUnavailable(summary.label) },
+    { label: "Decision", value: textOrUnavailable(summary.decision) },
+    {
+      label: "Confidence",
+      value:
+        summary.confidence != null
+          ? formatPct(summary.confidence)
+          : "Unavailable",
+    },
+    ...extraMetrics,
+  ];
   return {
-    stage: stage?.stage ?? "—",
-    status,
-    label,
-    decision,
-    score,
-    confidence,
-    error: stage?.error ?? null,
-    warnings: stage?.warnings ?? [],
+    stage: stageName,
+    status: summary.status,
+    label: textOrUnavailable(summary.label),
+    score: summary.score != null ? String(summary.score) : "Data unavailable.",
+    confidence:
+      summary.confidence != null ? formatPct(summary.confidence) : "Unavailable",
+    decision: textOrUnavailable(summary.decision),
     metrics,
+    error: summary.error ?? null,
+    warnings: summary.warnings ?? [],
   };
 }
 
-/** Map analyse API response + request context → ResearchView. */
+function formatNum(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "Data unavailable.";
+  }
+  return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
 export function mapResearchView(
   response: AnalyseResponse,
   request: AnalyseRequest,
-  analysedAt?: string | null,
+  analysedAt: string | null = null,
 ): ResearchView {
-  const base = mapAnalyseResponse(response);
-  const stages = base.stages;
-  const valuationStage = stageOrEmpty(stages, "valuation");
-  // Server-authoritative valuation display — never client valuation_signals IV/MoS.
-  const serverValuation = (
-    response.payload as {
-      server_valuation?: {
-        intrinsic_value_per_share?: number | null;
-        current_market_price?: number | null;
-        confidence?: number | null;
-      } | null;
-      source_evidence?: {
-        current_market_price?: number | null;
-      } | null;
-    }
-  ).server_valuation;
-  const sourceEvidence = (
-    response.payload as {
-      source_evidence?: { current_market_price?: number | null } | null;
-    }
-  ).source_evidence;
+  const intel = mapAnalyseResponse(response);
+  const payload = response.payload ?? { ok: false };
+  const stages = intel.stages;
 
-  const financial = toSection(stageOrEmpty(stages, "financial"), [
-    "Score",
-    "Summary",
-    "Decision",
-    "Confidence",
-  ]);
-  const moat = toSection(stageOrEmpty(stages, "economic_moat"), [
-    "Score",
-    "Moat",
-    "Competitive Position",
-    "Confidence",
-  ]);
-  const management = toSection(stageOrEmpty(stages, "management_quality"), [
-    "Score",
-    "Capital Allocation",
-    "Governance",
-    "Shareholder Alignment",
-  ]);
-  const financialStrength = toSection(stageOrEmpty(stages, "financial_strength"), [
-    "Score",
-    "Debt",
-    "Liquidity",
-    "Cash Flow",
-  ]);
-  // Coverage as 4th metric via confidence when present
-  financialStrength.metrics.push({
-    label: "Coverage",
-    value: financialStrength.confidence,
-  });
+  const financialSummary = findStage(stages, "financial");
+  const bqSummary = findStage(stages, "business_quality_aggregator");
+  const strengthSummary = findStage(stages, "financial_strength");
+  const mgmtSummary = findStage(stages, "management_quality");
+  const earningsSummary = findStage(stages, "earnings_quality");
+  const growthSummary = findStage(stages, "growth_quality");
+  const moatSummary = findStage(stages, "economic_moat");
+  const valuationSummary = findStage(stages, "valuation");
+  const recSummary = findStage(stages, "investment_recommendation");
+  const committeeSummary = findStage(stages, "investment_committee");
 
-  const earnings = toSection(stageOrEmpty(stages, "earnings_quality"), [
-    "Score",
-    "Consistency",
-    "Cash Conversion",
-    "Accounting Quality",
-  ]);
-  const growth = toSection(stageOrEmpty(stages, "growth_quality"), [
-    "Score",
-    "Revenue Growth",
-    "Profit Growth",
-    "Reinvestment",
-  ]);
-  // RC3-001 / GOV-001 — Business Quality metrics from business_quality_aggregator only.
-  // Never alias Management / Growth / Moat / Risk / Financial into Book 04 fields.
-  const businessQuality = toSection(
-    stageOrEmpty(stages, "business_quality_aggregator"),
-    [
-      "Overall Score",
-      "Label",
-      "Decision",
-      "Confidence",
-      "Capital Allocation Quality",
-      "Industry Structure",
-      "Operating Discipline",
-      "Franchise Durability",
-      "Reinvestment Opportunity",
-    ],
-  );
-  if (base.businessQualityScore != null) {
-    businessQuality.metrics = businessQuality.metrics.map((m) =>
-      m.label === "Overall Score"
-        ? { ...m, value: formatScore(base.businessQualityScore) }
-        : m,
-    );
-  }
+  const signals = request.valuation_signals ?? null;
+  const ivNum = signals?.intrinsic_value_per_share ?? null;
+  const priceNum =
+    signals?.current_market_price ?? request.current_market_price ?? null;
+  const mosFraction =
+    intel.marginOfSafety ?? signals?.margin_of_safety ?? null;
 
-  const recommendationStage = toSection(
-    stageOrEmpty(stages, "investment_recommendation"),
-    ["Score", "Label", "Decision", "Confidence"],
-  );
-  const committeeBase = toSection(stageOrEmpty(stages, "investment_committee"), [
-    "Score",
-    "Label",
-    "Decision",
-    "Confidence",
-  ]);
-
-  const committee = {
-    ...committeeBase,
-    supportingReasons: base.strengths,
-    opposingReasons: [...base.weaknesses, ...base.risks],
-    finalRecommendation: base.recommendation,
+  const valuation = {
+    intrinsicValue: formatNum(ivNum),
+    currentPrice: formatNum(priceNum),
+    marginOfSafety:
+      mosFraction !== null
+        ? formatPct(mosFraction)
+        : "Data unavailable.",
+    method: textOrUnavailable(valuationSummary?.label),
+    confidence:
+      valuationSummary?.confidence != null
+        ? formatPct(valuationSummary.confidence)
+        : intel.recommendationConfidence !== null
+          ? formatPct(intel.recommendationConfidence)
+          : "Unavailable",
   };
 
-  const draft = {
-    ...base,
-    ticker: request.ticker.toUpperCase(),
-    exchange: display(request.exchange, "—"),
-    company: display(request.company, request.ticker.toUpperCase()),
-    analysedAt: analysedAt ?? null,
-    valuation: {
-      intrinsicValue: money(serverValuation?.intrinsic_value_per_share ?? null),
-      currentPrice: money(
-        serverValuation?.current_market_price ??
-          sourceEvidence?.current_market_price ??
-          request.current_market_price ??
-          null,
-      ),
-      marginOfSafety: formatPct(base.marginOfSafety),
-      method: display(
-        valuationStage?.label ?? valuationStage?.decision,
-        "API valuation stage",
-      ),
-      confidence: formatPct(
-        serverValuation?.confidence ?? valuationStage?.confidence ?? null,
-      ),
-    },
+  const committeePayload = payload.committee_summary;
+  const rawCommitteeScore =
+    typeof committeePayload?.score === "number"
+      ? committeePayload.score
+      : committeeSummary?.score ?? null;
+  const committee = {
+    score:
+      rawCommitteeScore !== null && Number.isFinite(rawCommitteeScore)
+        ? String(rawCommitteeScore)
+        : "Data unavailable.",
+    finalRecommendation: textOrUnavailable(
+      committeePayload?.decision ??
+        committeePayload?.recommendation ??
+        committeeSummary?.decision ??
+        intel.committeeDecision,
+    ),
+    confidence:
+      intel.committeeConfidence !== null
+        ? formatPct(intel.committeeConfidence)
+        : "Unavailable",
+    status: committeeSummary?.status ?? "unavailable",
+    supportingReasons:
+      intel.strengths.length > 0 ? intel.strengths.slice(0, 6) : [],
+    opposingReasons: [
+      ...intel.weaknesses,
+      ...intel.risks,
+    ].slice(0, 6),
+  };
+
+  const financial = buildStageSection("financial", financialSummary);
+  const businessQuality = buildStageSection(
+    "business_quality_aggregator",
+    bqSummary,
+  );
+  const financialStrength = buildStageSection(
+    "financial_strength",
+    strengthSummary,
+  );
+  const management = buildStageSection("management_quality", mgmtSummary);
+  const earnings = buildStageSection("earnings_quality", earningsSummary);
+  const growth = buildStageSection("growth_quality", growthSummary);
+  const moat = buildStageSection("economic_moat", moatSummary);
+  const recommendationStage = buildStageSection(
+    "investment_recommendation",
+    recSummary,
+  );
+
+  const baseDraft = {
+    ...intel,
+    ticker: request.ticker.trim().toUpperCase(),
+    company: request.company?.trim() || request.ticker.trim().toUpperCase(),
+    exchange: request.exchange?.trim() || "—",
+    analysedAt,
+    researchTeam: payload.research_team ?? null,
+    risk: payload.risk ?? null,
+    valuation,
+    committee,
     financial,
-    moat,
-    management,
+    businessQuality,
     financialStrength,
+    management,
     earnings,
     growth,
-    businessQuality,
+    moat,
     recommendationStage,
-    committee,
-    risk: (response.payload?.risk as CompanyRiskPayload | null | undefined) ?? null,
-    canonicalMoatDimensions: mapCanonicalMoatDimensions(
-      readEconomicMoatDimensionsField(response.payload),
-    ).dimensions,
-    researchTeam: response.payload.research_team
-      ? {
-          status: response.payload.research_team.status,
-          identityStatus: response.payload.research_team.identity.status,
-          limitations: response.payload.research_team.limitations,
-          agents: response.payload.research_team.agents.map((agent) => ({
-            role: agent.role,
-            status: agent.status,
-            configured: agent.configured,
-          })),
-        }
-      : null,
+    canonicalMoatDimensions: mapCanonicalMoatDimensions(moatSummary),
   };
-  const withBuffett = {
-    ...draft,
-    buffett: mapBuffettReport(draft),
+
+  const buffett = mapBuffettReport(baseDraft);
+  const ratings = mapInstitutionalRatings({ ...baseDraft, buffett });
+  const explainability = mapInstitutionalExplainability(ratings.modules);
+  const businessEducation = mapBusinessEducation(baseDraft);
+
+  const withEvaluations = {
+    ...baseDraft,
+    buffett,
+    ratings,
+    explainability,
+    businessEducation,
   };
-  const withRatings = {
-    ...withBuffett,
-    ratings: mapInstitutionalRatings(withBuffett),
-  };
-  const withTransparency = {
-    ...withRatings,
-    transparency: mapReportTransparency(withRatings),
-    explainability: mapInstitutionalExplainability(withRatings.ratings.modules),
-  };
-  const withEducation = {
-    ...withTransparency,
-    valuationTransparency: mapValuationTransparency(withTransparency),
-  };
+
+  const transparency = mapReportTransparency(withEvaluations);
+  const valuationTransparency = mapValuationTransparency({
+    ...withEvaluations,
+    transparency,
+  });
+
   return {
-    ...withEducation,
-    businessEducation: mapBusinessEducation(withEducation),
+    ...withEvaluations,
+    transparency,
+    valuationTransparency,
   };
 }

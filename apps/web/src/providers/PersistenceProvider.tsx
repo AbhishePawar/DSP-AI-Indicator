@@ -6,19 +6,14 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
 
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { logger } from "@/lib/observability/logger";
-import type { PortfolioView } from "@/lib/portfolio/model";
 import type { CopilotConversation } from "@/lib/copilot/types";
-import { saveResearchSession } from "@/lib/research/sessionStore";
-import type { ThemeMode } from "@/providers/ThemeProvider";
-import { useTheme } from "@/providers/ThemeProvider";
 import {
+  DEFAULT_PREFERENCES,
   createEmptyUserData,
   createSavedAnalysisId,
   portfolioViewFromUserPortfolio,
@@ -27,255 +22,228 @@ import {
   toSavedConversation,
   userPortfolioFromView,
   writeUserData,
+  type SavedAnalysis,
+  type SyncStatus,
+  type UserDataBundle,
+  type UserPreference,
 } from "@/lib/persistence";
-import type {
-  SavedAnalysis,
-  SavedConversation,
-  SyncStatus,
-  UserDataBundle,
-  UserPreference,
-} from "@/lib/persistence/types";
-import { DEFAULT_PREFERENCES } from "@/lib/persistence/types";
+import type { PortfolioView } from "@/lib/portfolio/model";
+import { saveResearchSession } from "@/lib/research/sessionStore";
+
+type SaveAnalysisInput = Omit<SavedAnalysis, "id" | "savedAt"> & {
+  id?: string;
+  savedAt?: string;
+};
 
 type PersistenceContextValue = {
+  bundle: UserDataBundle | null;
   syncStatus: SyncStatus;
   lastSyncedAt: string | null;
   lastError: string | null;
-  isLoaded: boolean;
-  bundle: UserDataBundle | null;
-  savedAnalyses: SavedAnalysis[];
-  copilotConversations: SavedConversation[];
   preferences: UserPreference;
-  portfolioView: PortfolioView | null;
-  persistPortfolio: (view: PortfolioView) => void;
-  saveAnalysis: (input: Omit<SavedAnalysis, "id" | "savedAt">) => SavedAnalysis | null;
+  savedAnalyses: SavedAnalysis[];
+  updatePreferences: (patch: Partial<UserPreference>) => void;
+  saveAnalysis: (input: SaveAnalysisInput) => SavedAnalysis | null;
   deleteSavedAnalysis: (id: string) => void;
   reopenSavedAnalysis: (id: string) => boolean;
+  persistPortfolio: (view: PortfolioView) => void;
+  loadPersistedPortfolio: () => PortfolioView | null;
   persistCopilotConversations: (conversations: CopilotConversation[]) => void;
-  updatePreferences: (patch: Partial<UserPreference>) => void;
   syncNow: () => Promise<void>;
 };
 
 const PersistenceContext = createContext<PersistenceContextValue | null>(null);
 
-const SAVE_DEBOUNCE_MS = 400;
-
 export function PersistenceProvider({ children }: { children: ReactNode }) {
-  const { status, session } = useAuth();
-  const { setMode } = useTheme();
+  const { status, user, session } = useAuth();
+  const subject =
+    status === "authenticated"
+      ? user?.subject || session?.subject || user?.username || null
+      : null;
+
+  const [bundle, setBundle] = useState<UserDataBundle | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [bundle, setBundle] = useState<UserDataBundle | null>(null);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const preferencesApplied = useRef(false);
-
-  const subject = session?.subject ?? null;
-
-  const flushSave = useCallback(
-    (next: UserDataBundle) => {
-      if (!subject) return;
-      setSyncStatus("saving");
-      try {
-        const stamped = { ...next, updatedAt: new Date().toISOString() };
-        writeUserData(stamped);
-        setBundle(stamped);
-        setLastSyncedAt(stamped.updatedAt);
-        setLastError(null);
-        setSyncStatus("saved");
-        logger.debug("User data saved", { subject });
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "Failed to save user data";
-        setLastError(message);
-        setSyncStatus("error");
-        logger.error(message, { subject });
-      }
-    },
-    [subject],
-  );
-
-  const scheduleSave = useCallback(
-    (updater: (current: UserDataBundle) => UserDataBundle) => {
-      if (!bundle) return;
-      const next = updater(bundle);
-      setBundle(next);
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => flushSave(next), SAVE_DEBOUNCE_MS);
-    },
-    [bundle, flushSave],
-  );
 
   useEffect(() => {
-    if (status === "restoring" || status === "loading" || status === "refreshing") return;
-
-    if (!subject || status !== "authenticated") {
+    if (!subject) {
       setBundle(null);
-      setIsLoaded(true);
       setSyncStatus("idle");
-      preferencesApplied.current = false;
+      setLastSyncedAt(null);
+      setLastError(null);
       return;
     }
-
     setSyncStatus("loading");
-    setIsLoaded(false);
-    const stored = readUserData(subject);
-    const next = stored ?? createEmptyUserData(subject);
-    setBundle(next);
-    setIsLoaded(true);
-    setLastSyncedAt(next.updatedAt);
-    setSyncStatus("saved");
-    setLastError(null);
-    logger.info("User data loaded", { subject });
-  }, [status, subject]);
-
-  useEffect(() => {
-    if (!bundle || preferencesApplied.current) return;
-    if (bundle.preferences.theme) {
-      setMode(bundle.preferences.theme);
+    try {
+      const existing = readUserData(subject) ?? createEmptyUserData(subject);
+      setBundle(existing);
+      setLastSyncedAt(existing.updatedAt);
+      setSyncStatus("saved");
+      setLastError(null);
+    } catch (err) {
+      setLastError(
+        err instanceof Error ? err.message : "Unable to load persisted data.",
+      );
+      setSyncStatus("error");
     }
-    preferencesApplied.current = true;
-  }, [bundle, setMode]);
+  }, [subject]);
 
-  useEffect(
-    () => () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
+  const commitBundle = useCallback(
+    (updater: (current: UserDataBundle) => UserDataBundle): UserDataBundle | null => {
+      if (!subject) return null;
+      setSyncStatus("saving");
+      try {
+        const base = bundle ?? readUserData(subject) ?? createEmptyUserData(subject);
+        const now = new Date().toISOString();
+        const next: UserDataBundle = {
+          ...updater(base),
+          subject,
+          updatedAt: now,
+        };
+        writeUserData(next);
+        setBundle(next);
+        setLastSyncedAt(now);
+        setSyncStatus("saved");
+        setLastError(null);
+        return next;
+      } catch (err) {
+        setLastError(
+          err instanceof Error ? err.message : "Unable to save user data.",
+        );
+        setSyncStatus("error");
+        return null;
+      }
     },
-    [],
-  );
-
-  const persistPortfolio = useCallback(
-    (view: PortfolioView) => {
-      if (!bundle || status !== "authenticated") return;
-      scheduleSave((current) => ({
-        ...current,
-        portfolio: userPortfolioFromView(view, current.portfolio),
-      }));
-    },
-    [bundle, status, scheduleSave],
-  );
-
-  const saveAnalysis = useCallback(
-    (input: Omit<SavedAnalysis, "id" | "savedAt">): SavedAnalysis | null => {
-      if (!bundle || status !== "authenticated") return null;
-      const entry: SavedAnalysis = {
-        ...input,
-        id: createSavedAnalysisId(),
-        savedAt: new Date().toISOString(),
-      };
-      scheduleSave((current) => ({
-        ...current,
-        savedAnalyses: sortSavedAnalyses([
-          entry,
-          ...current.savedAnalyses.filter(
-            (item) => item.ticker.toUpperCase() !== entry.ticker.toUpperCase(),
-          ),
-        ]),
-      }));
-      return entry;
-    },
-    [bundle, status, scheduleSave],
-  );
-
-  const deleteSavedAnalysis = useCallback(
-    (id: string) => {
-      if (!bundle) return;
-      scheduleSave((current) => ({
-        ...current,
-        savedAnalyses: current.savedAnalyses.filter((item) => item.id !== id),
-      }));
-    },
-    [bundle, scheduleSave],
-  );
-
-  const reopenSavedAnalysis = useCallback(
-    (id: string): boolean => {
-      const saved = bundle?.savedAnalyses.find((item) => item.id === id);
-      if (!saved?.request || !saved.response) return false;
-      saveResearchSession({
-        ticker: saved.ticker,
-        exchange: saved.exchange || null,
-        company: saved.company || null,
-        analysedAt: saved.analysedAt,
-        request: saved.request,
-        response: saved.response,
-      });
-      return true;
-    },
-    [bundle?.savedAnalyses],
-  );
-
-  const persistCopilotConversations = useCallback(
-    (conversations: CopilotConversation[]) => {
-      if (!bundle || status !== "authenticated") return;
-      const metadata = conversations.map(toSavedConversation);
-      scheduleSave((current) => ({
-        ...current,
-        copilotConversations: metadata,
-      }));
-    },
-    [bundle, status, scheduleSave],
+    [bundle, subject],
   );
 
   const updatePreferences = useCallback(
     (patch: Partial<UserPreference>) => {
-      if (!bundle) return;
-      scheduleSave((current) => ({
+      commitBundle((current) => ({
         ...current,
-        preferences: { ...current.preferences, ...patch },
+        preferences: {
+          ...current.preferences,
+          ...patch,
+        },
       }));
-      if (patch.theme) {
-        setMode(patch.theme as ThemeMode);
-      }
     },
-    [bundle, scheduleSave, setMode],
+    [commitBundle],
+  );
+
+  const saveAnalysis = useCallback(
+    (input: SaveAnalysisInput): SavedAnalysis | null => {
+      const record: SavedAnalysis = {
+        ...input,
+        id: input.id ?? createSavedAnalysisId(),
+        savedAt: input.savedAt ?? new Date().toISOString(),
+      };
+      const updated = commitBundle((current) => ({
+        ...current,
+        savedAnalyses: sortSavedAnalyses([
+          record,
+          ...current.savedAnalyses.filter((a) => a.id !== record.id),
+        ]),
+      }));
+      return updated ? record : null;
+    },
+    [commitBundle],
+  );
+
+  const deleteSavedAnalysis = useCallback(
+    (id: string) => {
+      commitBundle((current) => ({
+        ...current,
+        savedAnalyses: current.savedAnalyses.filter((a) => a.id !== id),
+      }));
+    },
+    [commitBundle],
+  );
+
+  const reopenSavedAnalysis = useCallback(
+    (id: string): boolean => {
+      const match = bundle?.savedAnalyses.find((a) => a.id === id);
+      if (!match?.request || !match?.response) return false;
+      saveResearchSession({
+        ticker: match.ticker,
+        exchange: match.exchange || null,
+        company: match.company || null,
+        analysedAt: match.analysedAt,
+        request: match.request,
+        response: match.response,
+      });
+      return true;
+    },
+    [bundle],
+  );
+
+  const persistPortfolio = useCallback(
+    (view: PortfolioView) => {
+      commitBundle((current) => ({
+        ...current,
+        portfolio: userPortfolioFromView(view, current.portfolio),
+      }));
+    },
+    [commitBundle],
+  );
+
+  const loadPersistedPortfolio = useCallback((): PortfolioView | null => {
+    if (!bundle?.portfolio) return null;
+    return portfolioViewFromUserPortfolio(bundle.portfolio);
+  }, [bundle]);
+
+  const persistCopilotConversations = useCallback(
+    (conversations: CopilotConversation[]) => {
+      commitBundle((current) => ({
+        ...current,
+        copilotConversations: conversations.map(toSavedConversation),
+      }));
+    },
+    [commitBundle],
   );
 
   const syncNow = useCallback(async () => {
-    if (!bundle || !subject) return;
-    setSyncStatus("saving");
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    flushSave(bundle);
-  }, [bundle, subject, flushSave]);
+    if (!subject) return;
+    commitBundle((current) => current);
+  }, [commitBundle, subject]);
 
-  const portfolioView = useMemo(
-    () => (bundle ? portfolioViewFromUserPortfolio(bundle.portfolio) : null),
+  const preferences = bundle?.preferences ?? DEFAULT_PREFERENCES;
+  const savedAnalyses = useMemo(
+    () => (bundle ? sortSavedAnalyses(bundle.savedAnalyses) : []),
     [bundle],
   );
 
   const value = useMemo<PersistenceContextValue>(
     () => ({
+      bundle,
       syncStatus,
       lastSyncedAt,
       lastError,
-      isLoaded,
-      bundle,
-      savedAnalyses: bundle?.savedAnalyses ?? [],
-      copilotConversations: bundle?.copilotConversations ?? [],
-      preferences: bundle?.preferences ?? DEFAULT_PREFERENCES,
-      portfolioView,
-      persistPortfolio,
+      preferences,
+      savedAnalyses,
+      updatePreferences,
       saveAnalysis,
       deleteSavedAnalysis,
       reopenSavedAnalysis,
+      persistPortfolio,
+      loadPersistedPortfolio,
       persistCopilotConversations,
-      updatePreferences,
       syncNow,
     }),
     [
+      bundle,
       syncStatus,
       lastSyncedAt,
       lastError,
-      isLoaded,
-      bundle,
-      portfolioView,
-      persistPortfolio,
+      preferences,
+      savedAnalyses,
+      updatePreferences,
       saveAnalysis,
       deleteSavedAnalysis,
       reopenSavedAnalysis,
+      persistPortfolio,
+      loadPersistedPortfolio,
       persistCopilotConversations,
-      updatePreferences,
       syncNow,
     ],
   );
@@ -290,7 +258,22 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
 export function usePersistence(): PersistenceContextValue {
   const ctx = useContext(PersistenceContext);
   if (!ctx) {
-    throw new Error("usePersistence must be used within PersistenceProvider");
+    return {
+      bundle: null,
+      syncStatus: "idle",
+      lastSyncedAt: null,
+      lastError: null,
+      preferences: DEFAULT_PREFERENCES,
+      savedAnalyses: [],
+      updatePreferences: () => {},
+      saveAnalysis: () => null,
+      deleteSavedAnalysis: () => {},
+      reopenSavedAnalysis: () => false,
+      persistPortfolio: () => {},
+      loadPersistedPortfolio: () => null,
+      persistCopilotConversations: () => {},
+      syncNow: async () => {},
+    };
   }
   return ctx;
 }

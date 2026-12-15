@@ -27,6 +27,7 @@ import {
   sessionFromRbacLogin,
 } from "./sessionStore";
 import { cookieAuthPreferred, probeCookieSession } from "./cookieSession";
+import { createPreviewSession, isPreviewMode } from "@/lib/preview/previewMode";
 import { clearRecentAnalyses } from "@/lib/analysis/recentAnalyses";
 import { clearMarketCache } from "@/lib/market/cache";
 import { clearMemoryUserData } from "@/lib/persistence/storage";
@@ -59,9 +60,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const EXPIRY_CHECK_MS = 60_000;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthenticationStatus>("restoring");
-  const [session, setSessionState] = useState<Session | null>(null);
-  const statusRef = useRef<AuthenticationStatus>("restoring");
+  const previewMode = isPreviewMode();
+  const initialPreviewSession = useMemo(
+    () => (previewMode ? createPreviewSession() : null),
+    [previewMode],
+  );
+  const [status, setStatus] = useState<AuthenticationStatus>(
+    previewMode ? "authenticated" : "restoring",
+  );
+  const [session, setSessionState] = useState<Session | null>(
+    initialPreviewSession,
+  );
+  const statusRef = useRef<AuthenticationStatus>(
+    previewMode ? "authenticated" : "restoring",
+  );
   const setStatusSafe = useCallback((nextStatus: AuthenticationStatus) => {
     statusRef.current = nextStatus;
     setStatus(nextStatus);
@@ -107,6 +119,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    if (previewMode) {
+      const previewSession = initialPreviewSession ?? createPreviewSession();
+      setSessionState(previewSession);
+      setStatusSafe("authenticated");
+      syncStore("authenticated", previewSession);
+      return;
+    }
+
     let cancelled = false;
 
     const restore = async () => {
@@ -146,7 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [resetAuthStore, setStatusSafe, syncStore]);
+  }, [initialPreviewSession, previewMode, resetAuthStore, setStatusSafe, syncStore]);
 
   useEffect(() => {
     if (!session?.expiresAt || status !== "authenticated") return;
@@ -261,6 +281,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     const current = session;
     const subject = current?.subject;
+    if (previewMode || current?.authMethod === "preview") {
+      applySession(null);
+      if (subject) clearMemoryUserData(subject);
+      clearResearchSession();
+      clearRecentAnalyses();
+      clearMarketCache();
+      logger.info("Preview user signed out", { subject });
+      return;
+    }
     if (
       current?.sessionId &&
       (current.authMethod === "rbac_jwt" || current.authMethod === "cookie_rbac")
@@ -291,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearRecentAnalyses();
     clearMarketCache();
     logger.info("User signed out", { subject });
-  }, [applySession, session]);
+  }, [applySession, previewMode, session]);
 
   const refreshSession = useCallback(async () => {
     if (!session) return;

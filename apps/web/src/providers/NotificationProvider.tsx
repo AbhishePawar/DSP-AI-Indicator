@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -15,16 +16,16 @@ export type NotificationTone = "success" | "warning" | "error" | "info";
 
 export type Notification = {
   id: string;
-  message: string;
   title?: string;
+  message: string;
   tone: NotificationTone;
-  createdAt: string;
+  createdAt: string | number;
   durationMs: number;
 };
 
 type NotifyInput = {
-  message: string;
   title?: string;
+  message: string;
   tone?: NotificationTone;
   durationMs?: number;
 };
@@ -32,75 +33,89 @@ type NotifyInput = {
 type NotificationContextValue = {
   notifications: Notification[];
   notify: (input: NotifyInput) => string;
+  success: (titleOrMessage: string, message?: string) => string;
+  error: (titleOrMessage: string, message?: string) => string;
+  warning: (titleOrMessage: string, message?: string) => string;
+  info: (titleOrMessage: string, message?: string) => string;
   dismiss: (id: string) => void;
-  success: (message: string, title?: string) => string;
-  warning: (message: string, title?: string) => string;
-  error: (message: string, title?: string) => string;
-  info: (message: string, title?: string) => string;
+  clearAll: () => void;
 };
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
-
-const DEFAULT_DURATION_MS = 5000;
-
-function createId(): string {
-  return `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-}
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   const dismiss = useCallback((id: string) => {
-    setNotifications((current) => current.filter((item) => item.id !== id));
+    setNotifications((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const notify = useCallback(
-    ({
-      message,
-      title,
-      tone = "info",
-      durationMs = DEFAULT_DURATION_MS,
-    }: NotifyInput) => {
-      const id = createId();
-      const notification: Notification = {
-        id,
-        message,
-        title,
-        tone,
-        durationMs,
-        createdAt: new Date().toISOString(),
-      };
-      setNotifications((current) => [...current, notification]);
+  const clearAll = useCallback(() => {
+    setNotifications([]);
+  }, []);
 
-      if (durationMs > 0 && typeof window !== "undefined") {
-        window.setTimeout(() => dismiss(id), durationMs);
-      }
+  const notify = useCallback((input: NotifyInput): string => {
+    const id = `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const entry: Notification = {
+      id,
+      title: input.title,
+      message: input.message,
+      tone: input.tone ?? "info",
+      createdAt: Date.now(),
+      durationMs: input.durationMs ?? 4500,
+    };
+    setNotifications((prev) => [...prev.slice(-4), entry]);
+    return id;
+  }, []);
 
-      return id;
-    },
-    [dismiss],
+  useEffect(() => {
+    if (notifications.length === 0) return;
+    const timers = notifications.map((item) =>
+      setTimeout(() => {
+        dismiss(item.id);
+      }, item.durationMs),
+    );
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+    };
+  }, [notifications, dismiss]);
+
+  const makeHelper = useCallback(
+    (tone: NotificationTone) =>
+      (titleOrMessage: string, maybeMessage?: string): string => {
+        if (maybeMessage !== undefined) {
+          return notify({
+            title: titleOrMessage,
+            message: maybeMessage,
+            tone,
+          });
+        }
+        return notify({
+          message: titleOrMessage,
+          tone,
+        });
+      },
+    [notify],
   );
 
   const value = useMemo<NotificationContextValue>(
     () => ({
       notifications,
       notify,
+      success: makeHelper("success"),
+      error: makeHelper("error"),
+      warning: makeHelper("warning"),
+      info: makeHelper("info"),
       dismiss,
-      success: (message, title) => notify({ message, title, tone: "success" }),
-      warning: (message, title) => notify({ message, title, tone: "warning" }),
-      error: (message, title) => notify({ message, title, tone: "error" }),
-      info: (message, title) => notify({ message, title, tone: "info" }),
+      clearAll,
     }),
-    [notifications, notify, dismiss],
+    [notifications, notify, makeHelper, dismiss, clearAll],
   );
 
   return (
     <NotificationContext.Provider value={value}>
       {children}
-      <ToastViewport
-        notifications={notifications}
-        onDismiss={dismiss}
-      />
+      <ToastViewport notifications={notifications} onDismiss={dismiss} />
     </NotificationContext.Provider>
   );
 }
@@ -108,7 +123,16 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 export function useNotifications(): NotificationContextValue {
   const ctx = useContext(NotificationContext);
   if (!ctx) {
-    throw new Error("useNotifications must be used within NotificationProvider");
+    return {
+      notifications: [],
+      notify: () => "",
+      success: () => "",
+      error: () => "",
+      warning: () => "",
+      info: () => "",
+      dismiss: () => {},
+      clearAll: () => {},
+    };
   }
   return ctx;
 }

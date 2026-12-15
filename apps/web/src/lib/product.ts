@@ -1,45 +1,32 @@
-/** Product identity & analysis IA (PR1.0) — presentation constants only. */
-
-export const PRODUCT = {
-  name: "DSP AI Indicator",
-  primaryTagline: "Complex Analysis. Simple Decisions.",
-  secondaryTagline: "Professional Investment Research for Everyone.",
-  mission:
-    "Help investors understand businesses before making investment decisions.",
-  philosophy:
-    "Explainable AI Investment Research Platform — not a stock tip service.",
-} as const;
-
-/** Design principle — every screen must answer these. */
-export const SCREEN_QUESTIONS = [
-  "What is happening?",
-  "Why is it happening?",
-  "Why should I care?",
-  "What should I do next?",
-] as const;
-
-/** Canonical Company Analysis page order (PR1.1 PXB). Sprint 1 implements a subset. */
-export const ANALYSIS_PAGE_ORDER = [
-  { id: "company_snapshot", title: "Company Snapshot" },
-  { id: "research_conclusion", title: "Research Conclusion" },
-  { id: "executive_summary", title: "Executive Summary" },
-  { id: "investment_thesis", title: "Investment Thesis" },
-  { id: "business_quality", title: "Business Quality" },
-  { id: "financial_strength", title: "Financial Strength" },
-  { id: "growth", title: "Growth" },
-  { id: "valuation", title: "Valuation" },
-  { id: "risk_analysis", title: "Risk" },
-  { id: "management", title: "Management" },
-  { id: "competitive_advantage", title: "Competitive Advantage" },
-  { id: "market_consensus", title: "Market Analyst Consensus" },
-  { id: "dsp_vs_street", title: "DSP vs Street" },
-  { id: "ai_challenge", title: "AI Challenge Mode" },
-  { id: "knowledge_graph", title: "Knowledge Graph" },
-  { id: "ai_copilot", title: "AI Copilot" },
-  { id: "decision_dashboard", title: "Decision Dashboard" },
-  { id: "evidence", title: "Evidence" },
-  { id: "export", title: "Export" },
-] as const;
+/** Shared DSP product copy, disclaimers, screening prompts, and section ordering. */
 
 export const RESEARCH_DISCLAIMER =
-  "DSP provides investment research and decision support. In Research Mode it does not issue Buy, Sell, or Hold recommendations. You remain responsible for your own investment decisions.";
+  "DSP AI Indicator operates in Research Mode for educational investigation only. Outputs reflect server-returned pipeline data and do not constitute personalized investment advice, solicitation, or a recommendation to buy or sell any security.";
+
+export const SCREEN_QUESTIONS = [
+  "Does the company demonstrate durable business quality and return on capital?",
+  "Is there an identifiable economic moat backed by financial evidence?",
+  "Is the balance sheet conservative relative to cash generation?",
+  "Does the current market price offer an adequate margin of safety?",
+  "Are management capital allocation decisions aligned with long-term owners?",
+] as const;
+
+export const ANALYSIS_PAGE_ORDER = [
+  { id: "summary", title: "Executive Summary" },
+  { id: "business_quality", title: "Business Quality" },
+  { id: "moat", title: "Economic Moat" },
+  { id: "financial_strength", title: "Financial Strength" },
+  { id: "management", title: "Management Quality" },
+  { id: "earnings", title: "Earnings Quality" },
+  { id: "growth", title: "Growth Durability" },
+  { id: "valuation", title: "Valuation & Margin of Safety" },
+  { id: "valuationTransparency", title: "Valuation Transparency" },
+  { id: "ratings", title: "Institutional Ratings" },
+  { id: "buffett", title: "Buffett Indicator" },
+  { id: "explainability", title: "Explainability" },
+  { id: "committee", title: "Investment Committee" },
+  { id: "risk", title: "Risk Assessment" },
+  { id: "evidence", title: "Evidence & Sources" },
+  { id: "report", title: "Report Transparency" },
+  { id: "export", title: "Export & Archive" },
+] as const;

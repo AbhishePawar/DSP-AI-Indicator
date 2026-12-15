@@ -26,6 +26,7 @@ from dsp_platform.research_retrieval.research_case import run_research_case
 from dsp_platform.research_retrieval.approved_pdf_provider import (
     approved_pdf_provider, load_approved_routes,
 )
+from dsp_platform.research_retrieval.approved_pdf_persistence import persist_approved_recovery
 from dsp_platform.research_retrieval.reviewed_document_cache import ReviewedDocumentCache, POLICY_VERSION
 from dsp_platform.research_retrieval.sec_company_facts import ISSUERS
 from dsp_platform.research_retrieval.unified_research_recovery import sec_recovery_provider
@@ -129,6 +130,8 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
                 # A misconfigured provider must not block complementary research.
                 pass
         retained = ()
+        database = None
+        policy_version = os.getenv("DSP_PUBLIC_EVIDENCE_POLICY_VERSION", POLICY_VERSION)
         cache_status = "disabled"
         if _flag("DSP_INTERNAL_RESEARCH_CACHE_ENABLED") and _flag("DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED"):
             cache_status = "unavailable_or_miss"
@@ -137,7 +140,7 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
                 database = getattr(getattr(state, "infrastructure", None), "database", None)
                 if database is not None:
                     retained = ReviewedDocumentCache(
-                        database, policy_version=os.getenv("DSP_PUBLIC_EVIDENCE_POLICY_VERSION", POLICY_VERSION),
+                        database, policy_version=policy_version,
                     ).load(identity, body.period_start, retention_authorized=True)
                     if retained:
                         cache_status = "hit"
@@ -145,6 +148,7 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
                 # Cache failure is isolated from the research providers.
                 retained = ()
         providers = _providers(identity) if allow_network else ()
+        routes = ()
         document_route_status = "disabled"
         if allow_network and _flag("DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED"):
             document_route_status = "no_approved_route"
@@ -168,6 +172,18 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
             allow_discovery=allow_network and _flag("DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED"),
             discovery_mode="openai", max_provider_calls=2, max_discovery_queries=1,
         )
+        persistence_status = "disabled"
+        if (allow_network and _flag("DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED")
+                and _flag("DSP_INTERNAL_RESEARCH_CACHE_ENABLED")
+                and _flag("DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED")
+                and _flag("DSP_INTERNAL_RESEARCH_AUTO_PERSIST_ENABLED")):
+            persistence_status = "no_new_documents"
+            if document_route_status == "approved_route_available":
+                persistence_status = persist_approved_recovery(
+                    database, identity, body.period_start, retained=retained,
+                    documents=result.recovery.documents, routes=routes,
+                    policy_version=policy_version, retention_authorized=True,
+                )
         research = result.recovery.research
         # Allowlist status fields only. Never serialize the full research object.
         return {
@@ -182,6 +198,7 @@ def internal_research_case(body: InternalResearchRequest, response: Response, re
             "reviewed_document_cache_status": cache_status,
             "retained_document_count": len(retained),
             "reviewed_pdf_route_status": document_route_status,
+            "reviewed_pdf_persistence_status": persistence_status,
             "structured_candidate_count": len(result.recovery.structured_candidates),
             "missing_or_conflicting_metrics": [r.metric for r in research.recovery_requirements],
             "provider_attempts": [{"provider": a.provider_id, "status": a.status}

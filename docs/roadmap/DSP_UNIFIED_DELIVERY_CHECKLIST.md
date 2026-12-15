@@ -1,0 +1,77 @@
+# DSP AI Indicator — unified product delivery checklist
+
+Updated 2026-12-15. This checklist extends, not replaces, R08M–R11 and G01–G05.
+Status legend: [x] confirmed milestone (scope stated); [ ] unfinished; CODE = committed but not independently accepted. Production status is based on last supplied deployment logs, not a new VPS inspection.
+
+## Product direction
+Conversation-first, evidence-led Indian financial research with original DSP branding, responsive minimal navigation and progressive disclosure. Consolidate redundant user journeys around the protected existing Copilot; do not create a second calculation engine or duplicate backend. StockPrompt is functional inspiration, not a verified internal architecture or a pixel-exact design specification. No copying its assets or proprietary code.
+
+### Target customer navigation
+- Research: new question, prompt recipes, conversations, security identity, evidence, report and follow-up.
+- Explore: unified security search, screening, market overview and watchlists.
+- Portfolio: existing authorized portfolio and holdings workflows.
+- Saved: existing reports, comparisons and conversation history.
+- Account: profile, settings, subscription and help.
+- Admin / operations: permission-gated separate workspace, not ordinary investor navigation.
+Retain existing public marketing, auth and legal routes. Use accessible mobile drawers, readable INR formatting, restrained colors, contextual side panels and no dashboard clutter. Existing analysis and comparison deep links remain until equivalent navigation and tested redirects exist.
+
+## A. Previously accepted milestones
+- [x] VPS Docker deployment and domain/reverse proxy operational at last acceptance.
+- [x] Local PostgreSQL 18; Neon runtime removal; local backup and isolated restore passed. Remote historical data completeness and credential revocation remain separate outstanding items.
+- [x] Multi-source research orchestration, IndianAPI candidates, AMFI NAV and limited SEC candidates implemented; no claim of universal verified coverage.
+- [x] Reviewed financial PDF extraction and PostgreSQL evidence cache deployed.
+- [x] R08M-12 approved HDFC PDF live acceptance; 32 baseline metrics matched, six gaps remained; not independent verification.
+- [x] R08M-13A production cutover passed; existing provider settings, other containers and database mounts preserved.
+- [x] 1,061 previously reported regression tests passed. Do not count later tests before execution.
+- [x] R08M-14 code committed on feature/r08m-unified-research at 8fa0331fb1cc71c3b6421b9b23aa5c490d04aad7.
+- [x] G01 AI Studio reports 44 targeted tests passed locally; G01A source handover and independent acceptance still pending.
+
+## B. Critical path — backend and security (retain)
+- [ ] P0 R08M-14: import committed files; run targeted and consolidated offline regression; build candidate using verified package paths; isolated real PostgreSQL persistence, cache hit, expiry, concurrency and rollback tests; deploy only after passing.
+- [ ] P0 G01A: obtain complete 11-file security patch; reconcile against GitHub; test HTML/CSV encoding, print CSP, preview export controls; integrate and deploy. Do not import preview auth changes.
+- [ ] P0 G02: isolate development preview, never grant synthetic production privileges; prohibit unsafe production build flags.
+- [ ] P0 R08M-15 / C05: universal identity and complementary acquisition; preserve current APIs and add eligible approved sources; source restrictions, provenance, bounded retries, independent evidence. Expand beyond one approved issuer.
+- [ ] P0 R08N / C06: independently verify identity, source, period, currency, units, basis, accounting and conflicts; candidate-only data cannot drive valuations.
+- [ ] P0 G03: verify auth/RBAC, OAuth state, debug OTP, streaming auth, user isolation, CSP; correct confirmed defects, not stale audit claims.
+- [ ] P0 R09 / C07: explicit score units and asset-specific weights; separate health, quality, growth, valuation, risk, technical and evidence scores; no double counting or missing-data optimism. Do not invent grades.
+- [ ] P1 R09 / C08: integrate verified inputs into existing DCF, bank residual-income/P/B, trust cash flow, fund and fixed-income models; scenarios, assumptions, confidence, valuation refusal when insufficient.
+- [ ] P1 R10: customer research response schema, report integration, citations, freshness and export acceptance.
+- [ ] P1 R11: full regression, independent financial accuracy, privacy, performance, commercial and regulatory acceptance.
+
+## C. Conversational research / product simplification (parallel)
+- [ ] C01 CODE: protected Copilot layout, categorized editable prompt recipes, multiline composer, context clearing, history ID handling, collapsible evidence. Five source/test files committed; tests/build/browser verification pending.
+- [ ] C02: server-side intent classification and explicit ambiguity resolution (security IDs, asset class, comparison, screening, valuation, documents, portfolio, technicals). No frontend guessing of financial identity.
+- [ ] C03: reuse existing authorized tool registry and orchestrator, typed calls, bounded research steps, safe parameterized queries and deterministic calculations; no arbitrary SQL/Python execution. Tool availability and error states visible.
+- [ ] C04: map to R08M-14 (one implementation, not duplicate).
+- [ ] C05: map to R08M-15.
+- [ ] C06: map to R08N.
+- [ ] C07/C08: map to R09.
+- [ ] C09/G04: typed financial tables, charts, score breakdown, source references, verification states, scenario and sensitivity panels, responsive report layouts.
+- [ ] C10: validated natural-language screening over known universe with missing-data and coverage disclosures.
+- [ ] C11: per-user persistent conversations and follow-up context, history hydration, ownership/deletion tests, request isolation, retry and cancellation. Existing local storage is not proof of durable backend persistence.
+- [ ] C12: watchlists and research alerts, opt-in scheduling, delivery controls; no unapproved personalized recommendations.
+- [ ] C13: technical and backtesting tools, adjusted point-in-time series, costs, survivorship/look-ahead safeguards, out-of-sample checks. Never simulate unavailable results.
+- [ ] C14: Hindi and multilingual research; original source language and units preserved.
+- [ ] C15: commercial INR plans, entitlements, real billing and compliance gates; no unauthorized commercialization.
+- [ ] G05: unified shell/navigation, progressive disclosure, mobile layout, comparison and portfolio integration; hide demo-only and duplicate surfaces from normal navigation once replacement tested.
+- [ ] C16: user-journey consolidation; canonical research routes, verified aliases and redirects preserving symbol/query/intent, deep links, auth, browser history and bookmarks.
+- [ ] C17: frontend performance budget and dependency audit; bundle size, loading, network requests, a11y, keyboard, mobile and reduced motion; establish baseline before optimizing.
+- [ ] C18: backend redundancy audit (below); retire only proven unused components, not currently unavailable sources.
+- [ ] C19: benchmark representative equity, bank, NBFC, REIT, InvIT, fund, ETF and fixed-income research with exact citations and no fabricated values.
+
+## D. Authorized retirement protocol
+User authorizes removal of obsolete UI/UX and genuinely unnecessary backend components to make DSP simple and lightweight. This is not authorization to delete live records or remove provider integrations indiscriminately.
+1. Inventory route/component/endpoint/module/dependency, incoming references, imports, dynamic dispatch, feature flags, CI tests, API consumers, stored data, scheduled jobs and runtime usage. Mark unknown as retain.
+2. Classify keep / consolidate / hide / deprecate / remove. Record replacement, affected users, scope, owner, evidence, migration and rollback.
+3. Candidates (not yet verified redundant): overlapping research/analysis routes, duplicate registration screens, demo-only advisor routes, unused design prototypes, duplicate presentation mappers, redundant legacy providers of *logic* (not data source connections), abandoned dependencies. Preserve canonical protected paths and compliance features.
+4. Hide/consolidate presentation first; avoid duplicate render/fetch. Keep compatibility aliases and contract adapters until browser and integration tests pass.
+5. Remove code only on a reviewable feature branch after static references and runtime/contract usage verified. Do not delete existing financial providers, fallbacks, approved source policies, authentication, audit trails, financial authorization gates, backups, data or schemas. Any later data deletion or external credential change needs separately scoped approval.
+6. Compare baseline vs candidate route coverage, API contracts, financial outputs, security, bundle and resource usage. Run existing regressions and negative tests; verify missing data stays missing. Preserve reversible commits and release rollback.
+7. Deploy staged increments after R08M-14 acceptance and relevant security gates; no untested main merge or production restart.
+
+## E. Financial research method
+Business owner analysis, earnings bridge, cash conversion, capital allocation, governance, industry and moat, five-year comparable history, peer analysis, valuation and risk. Bank/NBFC, trust, fund and bond methods must be asset appropriate. Technical analysis and sentiment are separate from fundamental scores. Backtests and screens require reproducible data and rules. AI plans, retrieves and explains; verified evidence and deterministic tools govern financial numbers. Every report includes exact source, as-of date, currency/unit/basis, limitations and eligibility status. INR for Indian securities; no silent FX conversion.
+
+## F. Integration gates and ownership
+ChatGPT/VPS: backend, evidence, calculations, security, tests, deployments. AI Studio: isolated UI work and reviewed G01 patch. Branch feature/dsp-conversational-research starts at R08M-14 commit; reconcile future backend changes and G01 changes before merging. Do not overwrite newer files with stale AI Studio snapshots. No production credentials in AI Studio. Existing API source connections retained. No new hosting or database redesign.
+Current next actions: run R08M-14 acceptance; obtain G01A handover; independently test C01; then canonical shell and route inventory, not wholesale deletion.

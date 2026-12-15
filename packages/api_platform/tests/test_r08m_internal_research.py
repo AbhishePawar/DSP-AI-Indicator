@@ -22,6 +22,7 @@ def api(monkeypatch):
                  "DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED", "DSP_INTERNAL_RESEARCH_AMFI_ENABLED", "DSP_INDIANAPI_ENABLED",
                  "DSP_INTERNAL_RESEARCH_CACHE_ENABLED", "DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED",
                  "DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED", "DSP_INTERNAL_REVIEWED_PDF_ROUTES",
+                 "DSP_INTERNAL_RESEARCH_AUTO_PERSIST_ENABLED",
                  "DSP_INDIANAPI_ACCESS_AUTHORIZED"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DSP_ENVIRONMENT", "test")
@@ -264,3 +265,53 @@ def test_request_cannot_approve_document_url(api):
     admin(app)
     response = client.post(PATH, json=dict(BODY, approved_pdf_url="https://example.org/report.pdf"))
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("missing_gate", [
+    "DSP_INTERNAL_RESEARCH_AUTO_PERSIST_ENABLED",
+    "DSP_INTERNAL_RESEARCH_CACHE_ENABLED",
+    "DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED",
+    "DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED",
+    "DSP_INTERNAL_RESEARCH_NETWORK_ENABLED",
+    None,
+])
+def test_automatic_persistence_requires_all_server_gates(api, monkeypatch, missing_gate):
+    from dsp_platform.research_retrieval.unified_research_recovery import RecoveryProvider, ProviderOutput
+    app, client = api
+    admin(app)
+    flags = (
+        "DSP_INTERNAL_RESEARCH_AUTO_PERSIST_ENABLED",
+        "DSP_INTERNAL_RESEARCH_CACHE_ENABLED",
+        "DSP_PUBLIC_EVIDENCE_RETENTION_AUTHORIZED",
+        "DSP_INTERNAL_RESEARCH_REVIEWED_PDF_ENABLED",
+        "DSP_INTERNAL_RESEARCH_NETWORK_ENABLED",
+    )
+    for flag in flags:
+        monkeypatch.setenv(flag, "false" if flag == missing_gate else "true")
+    database = object()
+    app.state.api = SimpleNamespace(infrastructure=SimpleNamespace(database=database))
+    store = Mock()
+    store.load.return_value = ()
+    monkeypatch.setattr(internal, "ReviewedDocumentCache", lambda *args, **kwargs: store)
+    provider = RecoveryProvider("approved_public_pdf", ("issuer_annual_report",),
+                                lambda *args: ProviderOutput())
+    monkeypatch.setattr(internal, "approved_pdf_provider", lambda *args, **kwargs: provider)
+    persist = Mock(return_value="no_new_documents")
+    monkeypatch.setattr(internal, "persist_approved_recovery", persist)
+    response = client.post(PATH, json=BODY)
+    assert response.status_code == 200, response.text
+    if missing_gate is None:
+        persist.assert_called_once()
+        assert persist.call_args.args[0] is database
+        assert persist.call_args.kwargs["retention_authorized"] is True
+        assert response.json()["reviewed_pdf_persistence_status"] == "no_new_documents"
+    else:
+        persist.assert_not_called()
+        assert response.json()["reviewed_pdf_persistence_status"] == "disabled"
+    assert response.json()["authorized_for_valuation"] is False
+
+
+def test_request_cannot_enable_automatic_persistence(api):
+    app, client = api
+    admin(app)
+    assert client.post(PATH, json=dict(BODY, auto_persist=True)).status_code == 422

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { PRODUCT_EDITIONS } from "@/lib/commercial/editions";
 import {
   buildPreviewAnalyseResponse,
   buildPreviewAnalyzeCompany,
@@ -36,6 +37,49 @@ function disabledResponse() {
   );
 }
 
+function forbiddenAdminResponse(subpath: string) {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: "FORBIDDEN",
+      detail: `Platform administrator privileges are required to access /api/v1/${subpath}. Preview and standard user sessions are fail-closed.`,
+      api_version: "v1",
+      status_code: 403,
+    },
+    { status: 403 },
+  );
+}
+
+function notImplementedResponse(detail: string) {
+  return NextResponse.json(
+    {
+      ok: false,
+      error: "NOT_IMPLEMENTED",
+      detail,
+      api_version: "v1",
+      status_code: 501,
+    },
+    { status: 501 },
+  );
+}
+
+function isRestrictedAdminEndpoint(subpath: string): boolean {
+  if (subpath === "saas/plans" || subpath === "saas/coupons/validate") {
+    return false;
+  }
+  return (
+    subpath === "admin" ||
+    subpath.startsWith("admin/") ||
+    subpath === "ops" ||
+    subpath.startsWith("ops/") ||
+    subpath === "saas" ||
+    subpath.startsWith("saas/") ||
+    subpath === "control-center" ||
+    subpath.startsWith("control-center/") ||
+    subpath.startsWith("auth/enterprise/admin/")
+  );
+}
+
 async function readJsonBody(request: NextRequest): Promise<Record<string, unknown>> {
   try {
     const text = await request.text();
@@ -50,6 +94,10 @@ async function readJsonBody(request: NextRequest): Promise<Record<string, unknow
 }
 
 function handleGet(subpath: string, request: NextRequest) {
+  if (isRestrictedAdminEndpoint(subpath)) {
+    return forbiddenAdminResponse(subpath);
+  }
+
   const search = request.nextUrl.searchParams;
 
   switch (subpath) {
@@ -61,6 +109,28 @@ function handleGet(subpath: string, request: NextRequest) {
       return NextResponse.json(buildPreviewVersion());
     case "capabilities":
       return NextResponse.json(buildPreviewCapabilities());
+
+    case "saas/plans":
+      return NextResponse.json({
+        ok: true,
+        source: "authoritative_editions",
+        plans: PRODUCT_EDITIONS.map((edition) => ({
+          id: edition.id,
+          name: edition.name,
+          tagline: edition.tagline,
+          audience: edition.audience,
+          monthlyPriceInr: edition.monthlyPriceInr,
+          annualPriceInr: edition.annualPriceInr,
+          monthlyPriceUsd: edition.monthlyPriceUsd,
+          annualPriceUsd: edition.annualPriceUsd,
+          trialDays: edition.trialDays,
+          seatsIncluded: edition.seatsIncluded,
+          analysesPerMonth: edition.analysesPerMonth,
+          exportsPerMonth: edition.exportsPerMonth,
+          features: edition.features,
+        })),
+        api_version: "v1",
+      });
 
     case "auth/session":
       return NextResponse.json(buildPreviewAuthSession());
@@ -136,19 +206,6 @@ function handleGet(subpath: string, request: NextRequest) {
         provenance: { preview_mode: true, synthetic: true, note: PREVIEW_LIMITATION },
       });
 
-    case "ops/schema":
-    case "ops/health":
-    case "ops/status":
-    case "ops/version":
-    case "ops/dependencies":
-    case "ops/metrics":
-    case "ops/dashboard":
-    case "ops/observability":
-    case "ops/backup":
-    case "saas/schema":
-    case "saas/dashboard":
-    case "saas/plans":
-    case "saas/organizations":
     case "dashboards/schema":
       return NextResponse.json({
         ok: true,
@@ -197,9 +254,28 @@ function handleGet(subpath: string, request: NextRequest) {
 }
 
 async function handlePost(subpath: string, request: NextRequest) {
+  if (isRestrictedAdminEndpoint(subpath)) {
+    return forbiddenAdminResponse(subpath);
+  }
+
   const body = await readJsonBody(request);
 
   switch (subpath) {
+    case "saas/coupons/validate":
+      return notImplementedResponse(
+        "Promo code validation requires a live billing backend. No promotional codes are fabricated in isolated preview mode.",
+      );
+
+    case "auth/me/preferences":
+      return notImplementedResponse(
+        "Server-side preference persistence requires the live FastAPI backend. Preferences are stored locally in this preview session.",
+      );
+
+    case "auth/enterprise/access-requests":
+      return notImplementedResponse(
+        "Enterprise access request submission requires the live FastAPI backend. Please configure the production API endpoint.",
+      );
+
     case "validate":
       return NextResponse.json(
         buildPreviewValidate(body as Parameters<typeof buildPreviewValidate>[0]),
@@ -328,4 +404,24 @@ export async function POST(
   if (!isServerPreviewApiEnabled()) return disabledResponse();
   const { path } = await context.params;
   return handlePost(path.join("/"), request);
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+) {
+  if (!isServerPreviewApiEnabled()) return disabledResponse();
+  const { path } = await context.params;
+  const subpath = path.join("/");
+  if (isRestrictedAdminEndpoint(subpath)) {
+    return forbiddenAdminResponse(subpath);
+  }
+  if (subpath === "auth/me/preferences") {
+    return notImplementedResponse(
+      "Server-side preference persistence requires the live FastAPI backend. Preferences are stored locally in this preview session.",
+    );
+  }
+  return notImplementedResponse(
+    `PATCH /api/v1/${subpath} is not available in isolated preview mode.`,
+  );
 }

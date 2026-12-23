@@ -4,6 +4,12 @@ import type { AnalysisWorkspaceView } from "@/lib/analysis/types";
 import { CONFIDENCE_LABELS } from "@/lib/trust/labels";
 import { presentFieldLabel } from "@/lib/terminology";
 import { RESEARCH_DISCLAIMER } from "@/lib/product";
+import {
+  escapeCsvCell,
+  escapeHtml,
+  EXPORT_HTML_CSP_META,
+  safeDownloadFilename,
+} from "@/lib/launch/safeText";
 
 export type ReportTemplateId =
   | "executive_summary"
@@ -743,7 +749,7 @@ export function reportToHtml(report: BuiltReport): string {
       return `<section><h2>${escapeHtml(b.heading)}</h2>${paras}${list}${cite}</section>`;
     })
     .join("\n");
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(report.title)}</title></head><body><h1>${escapeHtml(report.title)}</h1>${body}</body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>${EXPORT_HTML_CSP_META}<title>${escapeHtml(report.title)}</title></head><body><h1>${escapeHtml(report.title)}</h1>${body}</body></html>`;
 }
 
 export function reportMetricsCsv(view: AnalysisWorkspaceView): string {
@@ -757,30 +763,26 @@ export function reportMetricsCsv(view: AnalysisWorkspaceView): string {
       m.category,
     ]);
   }
-  return rows.map((r) => r.map(csvEscape).join(",")).join("\n");
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function csvEscape(s: string): string {
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+  return rows.map((r) => r.map((cell) => escapeCsvCell(cell)).join(",")).join("\n");
 }
 
 export function downloadText(filename: string, content: string, mime: string) {
-  // Sprint 9: path-safe filenames only (no business logic change)
-  const safe = filename.replace(/[\\/:*?"<>|]+/g, "_").replace(/\.\./g, "_").slice(0, 180) || "dsp-export.txt";
-  const blob = new Blob([content], { type: mime });
+  if (typeof document === "undefined") return;
+  const safe = safeDownloadFilename(filename, "dsp-export.txt");
+  const safeMime =
+    /^text\/html\b|^image\/svg\+xml\b|^application\/xhtml\+xml\b/i.test(
+      mime.trim(),
+    )
+      ? "text/plain;charset=utf-8"
+      : mime;
+  const blob = new Blob([content], { type: safeMime });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = safe;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safe;
+    a.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

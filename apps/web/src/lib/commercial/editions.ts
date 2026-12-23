@@ -10,6 +10,8 @@ export type ProductEdition = {
   name: string;
   tagline: string;
   audience: string;
+  monthlyPriceInr: number | null;
+  annualPriceInr: number | null;
   monthlyPriceUsd: number | null;
   annualPriceUsd: number | null;
   trialDays: number;
@@ -26,6 +28,8 @@ export const PRODUCT_EDITIONS: ProductEdition[] = [
     name: "Research",
     tagline: "Individual research workspace",
     audience: "Independent analysts and learners",
+    monthlyPriceInr: 0,
+    annualPriceInr: 0,
     monthlyPriceUsd: 0,
     annualPriceUsd: 0,
     trialDays: 0,
@@ -52,6 +56,8 @@ export const PRODUCT_EDITIONS: ProductEdition[] = [
     name: "Professional",
     tagline: "Team research operations",
     audience: "Boutique research desks and RIAs (research use)",
+    monthlyPriceInr: 499,
+    annualPriceInr: 4999,
     monthlyPriceUsd: 149,
     annualPriceUsd: 1490,
     trialDays: 14,
@@ -78,6 +84,8 @@ export const PRODUCT_EDITIONS: ProductEdition[] = [
     name: "Enterprise",
     tagline: "Institutional deployment",
     audience: "Banks, funds, and platforms needing SSO and SLAs",
+    monthlyPriceInr: null,
+    annualPriceInr: null,
     monthlyPriceUsd: null,
     annualPriceUsd: null,
     trialDays: 30,

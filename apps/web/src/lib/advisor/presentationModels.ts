@@ -2,6 +2,7 @@
  * Advisor presentation fixtures + builders — reuses research envelopes & model portfolios.
  */
 
+import { escapeHtml, EXPORT_HTML_CSP_META } from "@/lib/launch/safeText";
 import { listAdvisorResearchTimeline } from "./advisorResearchViewModel";
 import { demoResearchEnvelopes } from "./advisorResearchModels";
 import {
@@ -235,11 +236,8 @@ export function buildPresentationMarkdown(pres: AdvisorPresentation): string {
 
 export function buildPresentationHtml(pres: AdvisorPresentation): string {
   const md = buildPresentationMarkdown(pres);
-  const escaped = md
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${pres.title}</title></head><body><pre style="font-family:system-ui;white-space:pre-wrap">${escaped}</pre><p><em>HTML preview — demo presentation pack</em></p></body></html>`;
+  const escaped = escapeHtml(md);
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/>${EXPORT_HTML_CSP_META}<title>${escapeHtml(pres.title)}</title></head><body><pre style="font-family:system-ui;white-space:pre-wrap">${escaped}</pre><p><em>HTML preview — demo presentation pack</em></p></body></html>`;
 }
 
 function sectionMarkdownBody(

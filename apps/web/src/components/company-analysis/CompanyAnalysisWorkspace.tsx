@@ -30,6 +30,11 @@ import {
   type AnalysisSectionId,
 } from "@/lib/company-analysis";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import {
+  buildAnalysisUrl,
+  getIntentForMode,
+  parseResearchMode,
+} from "@/lib/analysis/intents";
 import { pushRecentAnalysis } from "@/lib/analysis/recentAnalyses";
 import { COMPANY_CATALOGUE } from "@/lib/companies/catalogue";
 import { useDashboardPrefsStore } from "@/lib/dashboard";
@@ -210,6 +215,10 @@ export function CompanyAnalysisWorkspace() {
     useState<AnalyseResponse | null>(null);
   /** Monotonic generation — drop stale analyse responses after symbol change. */
   const analyseGeneration = useRef(0);
+  const analyseAbortRef = useRef<AbortController | null>(null);
+  const analyseUserCancelledRef = useRef(false);
+  const [analyseStartedAt, setAnalyseStartedAt] = useState<number | null>(null);
+  const [analyseCancelled, setAnalyseCancelled] = useState(false);
 
   const activeSection = useWorkspacePrefsStore((s) => s.activeSection);
   const setActiveSection = useWorkspacePrefsStore((s) => s.setActiveSection);
@@ -246,6 +255,10 @@ export function CompanyAnalysisWorkspace() {
     setQuery(next);
   }, [searchParamsKey, setActiveSection]);
 
+  const currentMode = parseResearchMode(
+    new URLSearchParams(searchParamsKey).get("mode"),
+  );
+
   const selectSymbol = useCallback(
     (next: string) => {
       const normalized = next.trim().toUpperCase();
@@ -254,14 +267,31 @@ export function CompanyAnalysisWorkspace() {
       setQuery(normalized);
       recordSearch(normalized);
       router.replace(
-        `/analysis?symbol=${encodeURIComponent(normalized)}&intent=dsp_indicator`,
+        buildAnalysisUrl({
+          symbol: normalized,
+          mode: currentMode,
+          intent: getIntentForMode(currentMode),
+        }),
       );
     },
-    [recordSearch, router],
+    [currentMode, recordSearch, router],
   );
+
+  useEffect(() => {
+    return () => {
+      analyseAbortRef.current?.abort();
+    };
+  }, []);
 
   const analyseMutation = useMutation({
     mutationFn: async () => {
+      analyseAbortRef.current?.abort();
+      const controller = new AbortController();
+      analyseAbortRef.current = controller;
+      analyseUserCancelledRef.current = false;
+      setAnalyseCancelled(false);
+      setAnalyseStartedAt(Date.now());
+
       const generation = ++analyseGeneration.current;
       const requestedSymbol = symbol;
       const match = resolveCatalogue(requestedSymbol);
@@ -272,10 +302,14 @@ export function CompanyAnalysisWorkspace() {
         exchange: match?.exchange,
         company: match?.name,
       };
-      const response = await api.analyse(body, { token });
+      const response = await api.analyse(body, {
+        token,
+        signal: controller.signal,
+      });
       return { body, response, generation, requestedSymbol };
     },
     onSuccess: ({ body, response, generation, requestedSymbol }) => {
+      analyseAbortRef.current = null;
       // Drop stale responses after navigation / newer analyse.
       if (generation !== analyseGeneration.current) return;
       if (body.ticker.toUpperCase() !== requestedSymbol.toUpperCase()) return;
@@ -313,7 +347,21 @@ export function CompanyAnalysisWorkspace() {
         success(`Analysis loaded for ${body.ticker.toUpperCase()}`, "Analyse");
       }
     },
+    onError: () => {
+      analyseAbortRef.current = null;
+      if (analyseUserCancelledRef.current) {
+        setAnalyseCancelled(true);
+      }
+    },
   });
+
+  const handleCancelAnalysis = useCallback(() => {
+    analyseUserCancelledRef.current = true;
+    analyseGeneration.current += 1;
+    analyseAbortRef.current?.abort();
+    analyseAbortRef.current = null;
+    setAnalyseCancelled(true);
+  }, []);
 
   const runAnalyse = useCallback(() => {
     const normalized = (query.trim() || symbol).toUpperCase();
@@ -449,23 +497,62 @@ export function CompanyAnalysisWorkspace() {
     </Suspense>
   ) : null;
 
+  const analyseErrorKind: "error" | "timeout" | "cancelled" | null = analyseCancelled
+    ? "cancelled"
+    : analyseMutation.isError
+      ? analyseMutation.error instanceof ApiClientError &&
+        (analyseMutation.error.status === 408 ||
+          analyseMutation.error.status === 504)
+        ? "timeout"
+        : "error"
+      : null;
+
   return (
     <ModernAnalysisResult
       symbol={symbol}
       query={query}
       setQuery={setQuery}
       onAnalyze={runAnalyse}
+      onCancelAnalysis={handleCancelAnalysis}
+      onSelectSymbol={selectSymbol}
+      onNewResearch={() => {
+        analyseAbortRef.current?.abort();
+        analyseGeneration.current += 1;
+        setAnalyseCancelled(false);
+        setSymbol("");
+        setQuery("");
+        setView(null);
+        setLastAnalyseRequest(null);
+        setLastAnalyseResponse(null);
+        setAnalysedAt(null);
+        router.replace("/analysis");
+      }}
       analyzing={analyseMutation.isPending}
+      analyseStartedAt={analyseStartedAt}
+      analyseErrorKind={analyseErrorKind}
+      companyName={catalogue?.name ?? null}
+      exchange={catalogue?.exchange ?? null}
+      sector={catalogue?.sector ?? null}
       view={view}
-      error={analyseMutation.isError ? describeAnalyseError(analyseMutation.error) : null}
+      error={
+        analyseMutation.isError && !analyseCancelled
+          ? describeAnalyseError(analyseMutation.error)
+          : null
+      }
       disclaimerGate={disclaimerGate}
       activeSection={section}
       navigation={<AnalysisNavigation active={section} onSelect={setActiveSection} />}
       detail={detail}
-      simpleMode={searchParams.get("mode") === "simple"}
+      marketQuote={marketQuery.data ?? null}
+      financialStatements={financialStatementsQuery.data ?? null}
+      analyseRequest={lastAnalyseRequest}
+      analyseResponse={lastAnalyseResponse}
+      simpleMode={currentMode === "simple"}
       onModeChange={() => {
+        const nextMode = currentMode === "simple" ? "full" : "simple";
         const params = new URLSearchParams(searchParams.toString());
-        params.set("mode", searchParams.get("mode") === "simple" ? "full" : "simple");
+        params.set("mode", nextMode);
+        params.set("intent", getIntentForMode(nextMode));
         router.replace(`/analysis?${params}`);
       }}
     />

@@ -698,6 +698,14 @@ export const INVESTOR_NAV_SECTIONS: readonly InvestorNavSection[] = [
         icon: "research",
         access: { anyOfPermissions: ["read_research"] },
       },
+      {
+        id: "blog",
+        href: "/blog",
+        label: "Research Blog",
+        description: "Approved public DSP research publications",
+        section: "research",
+        icon: "reports",
+      },
     ],
   },
   {

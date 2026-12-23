@@ -141,33 +141,9 @@ export function CompanyResearchPage({ ticker }: { ticker: string }) {
   }
 
   return (
-    <div className="space-y-4">
-      {analyseMutation.data?.cached ? (
-        <Alert tone="info" title="Loaded from session">
-          Showing the latest analyse result for {normalized}.
-        </Alert>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Link href="/research">
-          <Button variant="ghost" size="sm">
-            ← Research Home
-          </Button>
-        </Link>
-        <Link href="/intelligence">
-          <Button variant="ghost" size="sm">
-            Intelligence Workspace
-          </Button>
-        </Link>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => analyseMutation.mutate(true)}
-          disabled={analyseMutation.isPending}
-        >
-          Refresh Analysis
-        </Button>
-      </div>
-      <CompanyResearchLayout view={view} />
-    </div>
+    <CompanyResearchLayout
+      view={view}
+      onRefresh={() => analyseMutation.mutate(true)}
+    />
   );
 }

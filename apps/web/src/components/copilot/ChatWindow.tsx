@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useRef } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, RotateCcw, Send, X } from "lucide-react";
 
+import { ResearchProgress } from "@/components/research/ResearchProgress";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import type { CopilotMessage } from "@/lib/copilot/types";
@@ -13,6 +14,7 @@ import {
   type ResearchModeId,
   type ResolvedResearchMode,
 } from "@/lib/copilot/researchModes";
+import { buildSimpleSearchStages } from "@/lib/research/researchProgress";
 import { MessageBubble } from "./MessageBubble";
 import { ResearchPromptLibrary } from "./ResearchPromptLibrary";
 
@@ -30,6 +32,7 @@ export function ChatWindow({
   onClearContext,
   errorMessage,
   onRetry,
+  progressSlot,
 }: {
   messages: CopilotMessage[];
   typing: boolean;
@@ -44,6 +47,7 @@ export function ChatWindow({
   onClearContext?: () => void;
   errorMessage?: string | null;
   onRetry?: () => void;
+  progressSlot?: ReactNode;
 }) {
   const endRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
@@ -106,13 +110,20 @@ export function ChatWindow({
           {messages.map((message) => (
             <MessageBubble key={message.id} message={message} ticker={ticker} />
           ))}
-          {typing ? (
-            <div
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/60 px-3 py-2 text-sm text-[var(--muted)]"
-              role="status"
-            >
-              Copilot is preparing an answer…
-            </div>
+          {progressSlot ? (
+            progressSlot
+          ) : typing ? (
+            <ResearchProgress
+              mode="simple"
+              status="running"
+              currentActivity="Retrieving grounded evidence from DSP research engines…"
+              subjectLabel={ticker}
+              stages={buildSimpleSearchStages({
+                status: "running",
+                hasSymbol: Boolean(ticker),
+              })}
+              testId="copilot-research-progress"
+            />
           ) : null}
           {errorMessage ? (
             <div
@@ -142,73 +153,95 @@ export function ChatWindow({
           data-testid="research-composer-form"
           className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
         >
-          {/* Capability-aware research mode toolbar */}
+          {/* Strict two-mode execution bar (G05D) + collapsible specialized lenses */}
           {modes && modes.length > 0 ? (
-            <div className="space-y-1.5">
-              <div
-                role="group"
-                aria-label="Research modes"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {modes.map((mode) => {
-                  if (mode.kind === "navigate_analysis") {
-                    return (
-                      <Link
-                        key={mode.id}
-                        href={completeDspHref}
-                        data-testid="composer-mode-complete-dsp"
-                        title={mode.description}
-                        className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-md border border-[#c8a24a]/60 bg-[#0f172a] px-2.5 py-1 text-xs font-medium text-[#f8fafc] transition-colors hover:border-[#c8a24a] hover:bg-[#1e293b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#c8a24a]"
-                      >
-                        <span>{mode.label}</span>
-                        <ArrowRight className="size-3 text-[#c8a24a]" aria-hidden="true" />
-                      </Link>
-                    );
-                  }
-
-                  const isSelected = selectedMode === mode.id;
-                  const isDisabled = disabled || typing || !mode.available;
-
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      data-testid={`composer-mode-${mode.id}`}
-                      aria-pressed={mode.available ? isSelected : undefined}
-                      aria-disabled={!mode.available ? "true" : undefined}
-                      disabled={isDisabled}
-                      title={mode.available ? mode.description : mode.unavailableReason}
-                      onClick={() => {
-                        if (mode.available && onSelectMode) {
-                          onSelectMode(mode.id);
-                        }
-                      }}
-                      className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 ${
-                        !mode.available
-                          ? "cursor-not-allowed border-[var(--border)]/60 bg-transparent text-[var(--muted)]/60"
-                          : isSelected
-                            ? "border-[#c8a24a]/70 bg-[var(--surface-2)] text-[var(--fg)]"
-                            : "border-[var(--border)] bg-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
-                      }`}
-                    >
-                      <span>{mode.shortLabel}</span>
-                      {mode.statusLabel ? (
-                        <span className="text-[10px] font-normal text-[var(--muted)]">
-                          · {mode.statusLabel}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-              {activeModeObj ? (
-                <p
-                  data-testid="active-mode-description"
-                  className="text-[11px] text-[var(--muted)]"
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div
+                  role="group"
+                  aria-label="Research execution mode"
+                  className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-1"
                 >
-                  Active mode: {activeModeObj.label} — {activeModeObj.description}
-                </p>
-              ) : null}
+                  <button
+                    type="button"
+                    data-testid="copilot-mode-simple-search"
+                    aria-pressed={selectedMode !== "complete_dsp"}
+                    onClick={() => {
+                      if (onSelectMode) onSelectMode("custom");
+                    }}
+                    className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--accent)] px-3 py-1 text-xs font-semibold text-[var(--accent-fg)] shadow-[var(--shadow-sm)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    <span>Simple Search</span>
+                  </button>
+                  <Link
+                    href={completeDspHref}
+                    data-testid="composer-mode-complete-dsp"
+                    title="Authoritative full DSP AI Indicator Analysis Protocol across all pillars."
+                    className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold text-[var(--fg)] transition-colors hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    <span>Detailed DSP AI Analysis</span>
+                    <ArrowRight className="size-3 text-[var(--dsp-gold)]" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                {activeModeObj && activeModeObj.id !== "custom" ? (
+                  <span
+                    data-testid="active-mode-description"
+                    className="text-[11px] text-[var(--muted)]"
+                  >
+                    Focus lens: {activeModeObj.label}
+                  </span>
+                ) : null}
+              </div>
+
+              <details className="rounded-lg border border-[var(--border)]/70 bg-[var(--surface-2)]/40 px-2.5 py-1.5">
+                <summary className="cursor-pointer select-none text-[11px] font-medium text-[var(--muted)] hover:text-[var(--fg)]">
+                  Specialized analytical lenses (optional)
+                </summary>
+                <div
+                  role="group"
+                  aria-label="Research modes"
+                  className="mt-2 flex flex-wrap items-center gap-1.5"
+                >
+                  {modes
+                    .filter((m) => m.kind !== "navigate_analysis")
+                    .map((mode) => {
+                      const isSelected = selectedMode === mode.id;
+                      const isDisabled = disabled || typing || !mode.available;
+
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          data-testid={`composer-mode-${mode.id}`}
+                          aria-pressed={mode.available ? isSelected : undefined}
+                          aria-disabled={!mode.available ? "true" : undefined}
+                          disabled={isDisabled}
+                          title={mode.available ? mode.description : mode.unavailableReason}
+                          onClick={() => {
+                            if (mode.available && onSelectMode) {
+                              onSelectMode(mode.id);
+                            }
+                          }}
+                          className={`inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 ${
+                            !mode.available
+                              ? "cursor-not-allowed border-[var(--border)]/60 bg-transparent text-[var(--muted)]/60"
+                              : isSelected
+                                ? "border-[#c8a24a]/70 bg-[var(--surface-2)] text-[var(--fg)]"
+                                : "border-[var(--border)] bg-transparent text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
+                          }`}
+                        >
+                          <span>{mode.shortLabel}</span>
+                          {mode.statusLabel ? (
+                            <span className="text-[10px] font-normal text-[var(--muted)]">
+                              · {mode.statusLabel}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                </div>
+              </details>
             </div>
           ) : null}
 

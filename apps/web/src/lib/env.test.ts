@@ -69,3 +69,50 @@ describe("buildApiUrl", () => {
     expect(url).toBe("/api/v1/auth/enterprise/login");
   });
 });
+
+describe("isolated development preview and port-8000 conflict isolation", () => {
+  it("detects only loopback port-8000 URLs", async () => {
+    const { isLoopbackPort8000Url } = await import("./env");
+    expect(isLoopbackPort8000Url("http://127.0.0.1:8000/api/v1")).toBe(true);
+    expect(isLoopbackPort8000Url("http://localhost:8000/api/v1/")).toBe(true);
+    expect(isLoopbackPort8000Url("http://127.0.0.1:8000")).toBe(true);
+    expect(isLoopbackPort8000Url("http://127.0.0.1:8001/api/v1")).toBe(false);
+    expect(isLoopbackPort8000Url("https://dspaiindicator.com/api/v1")).toBe(false);
+    expect(isLoopbackPort8000Url("/api/v1")).toBe(false);
+  });
+
+  it("enables isolated dev preview override only outside production and never over explicit external backends", async () => {
+    const { isIsolatedDevPreviewOverride, LOCAL_PREVIEW_API_BASE_URL } = await import("./env");
+
+    // Colliding loopback port 8000 in dev preview → isolated
+    expect(
+      isIsolatedDevPreviewOverride("http://127.0.0.1:8000/api/v1", "true", "development", ""),
+    ).toBe(true);
+    expect(
+      resolveApiBaseUrl("http://127.0.0.1:8000/api/v1", true, { isolatedPreview: true }),
+    ).toBe(SAME_ORIGIN_API_BASE_URL);
+    expect(
+      resolveApiBaseUrl("http://127.0.0.1:8000/api/v1", false, { isolatedPreview: true }),
+    ).toBe(LOCAL_PREVIEW_API_BASE_URL);
+
+    // Production builds must never activate isolated preview override
+    expect(
+      isIsolatedDevPreviewOverride("http://127.0.0.1:8000/api/v1", "true", "production", ""),
+    ).toBe(false);
+
+    // Non-8000 local FastAPI or staging/production backend always takes precedence
+    expect(
+      isIsolatedDevPreviewOverride("http://127.0.0.1:8001/api/v1", "true", "development", ""),
+    ).toBe(false);
+    expect(
+      isIsolatedDevPreviewOverride("https://staging.dspaiindicator.com/api/v1", "true", "development", ""),
+    ).toBe(false);
+    expect(
+      isIsolatedDevPreviewOverride("http://127.0.0.1:8000/api/v1", "true", "development", "http://127.0.0.1:8001"),
+    ).toBe(false);
+    expect(
+      resolveApiBaseUrl("https://staging.dspaiindicator.com/api/v1", true, { isolatedPreview: true }),
+    ).toBe("https://staging.dspaiindicator.com/api/v1");
+  });
+});
+

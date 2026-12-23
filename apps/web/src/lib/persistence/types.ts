@@ -48,11 +48,31 @@ export type SavedConversation = {
   questionHistory: string[];
 };
 
+export type DefaultResearchMode = "simple" | "detailed";
+
+export type FiscalYearConvention =
+  | "security_applicable"
+  | "india_fy"
+  | "calendar_year";
+
+export type FilingAlertPreferences = {
+  earningsAndFilings: boolean;
+  governanceRedFlags: boolean;
+  weeklyDigest: boolean;
+};
+
 export type UserPreference = {
   theme: ThemeMode;
   defaultLandingPage: string;
   /** Placeholder until watchlist epic. */
   preferredWatchlistView: string | null;
+  defaultResearchMode?: DefaultResearchMode;
+  primaryMarket?: string;
+  reportingCurrency?: string;
+  fiscalYearConvention?: FiscalYearConvention;
+  /** Mandatory DSP policy: always true regardless of user preference. */
+  strictPrimaryCitations?: true;
+  alerts?: FilingAlertPreferences;
 };
 
 export type UserDataBundle = {
@@ -69,6 +89,16 @@ export const DEFAULT_PREFERENCES: UserPreference = {
   theme: "system",
   defaultLandingPage: "/dashboard",
   preferredWatchlistView: null,
+  defaultResearchMode: "detailed",
+  primaryMarket: "all_markets_inr",
+  reportingCurrency: "INR",
+  fiscalYearConvention: "security_applicable",
+  strictPrimaryCitations: true,
+  alerts: {
+    earningsAndFilings: true,
+    governanceRedFlags: true,
+    weeklyDigest: false,
+  },
 };
 
 export function createEmptyUserPortfolio(): UserPortfolio {

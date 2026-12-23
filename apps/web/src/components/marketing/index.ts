@@ -1,6 +1,10 @@
+export { BlogDirectory } from "./BlogDirectory";
+export { ContactDeskForm } from "./ContactDeskForm";
+export { FaqAccordion } from "./FaqAccordion";
 export { MarketingFooter } from "./MarketingFooter";
 export { MarketingHeader } from "./MarketingHeader";
 export { MarketingLanding } from "./MarketingLanding";
 export { MarketingShell } from "./MarketingShell";
+export { PricingShowcase } from "./PricingShowcase";
 export { Section } from "./Section";
 export * from "./content";

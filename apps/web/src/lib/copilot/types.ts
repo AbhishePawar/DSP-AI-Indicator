@@ -40,6 +40,7 @@ export type CopilotConversation = {
   title: string;
   createdAt: string;
   updatedAt: string;
+  pinned?: boolean;
   messages: CopilotMessage[];
   context: ConversationContextState;
 };

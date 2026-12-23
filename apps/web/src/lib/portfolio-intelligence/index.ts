@@ -22,6 +22,7 @@ export {
   portfolioSnapshotToCsv,
   portfolioSnapshotToHtml,
   portfolioSnapshotToJson,
+  printHtmlDocument,
   type PortfolioExportSnapshot,
 } from "./exportSnapshot";
 

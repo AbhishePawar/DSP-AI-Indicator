@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import { Crimson_Pro, PT_Sans, Source_Code_Pro } from "next/font/google";
 import { headers } from "next/headers";
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { GlobalErrorBoundary } from "@/components/reliability/GlobalErrorBoundary";
-import { OfflineBanner } from "@/components/reliability/OfflineBanner";
-import { SessionRecoveryProvider } from "@/components/reliability/OfflineBanner";
+import { OfflineBanner, SessionRecoveryProvider } from "@/components/reliability/OfflineBanner";
+import { AppearanceApplicator } from "@/components/settings-workspace/AppearanceApplicator";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { env } from "@/lib/env";
 import { PortfolioProvider } from "@/lib/portfolio/PortfolioProvider";
-import { MarketDataProvider } from "@/providers/MarketDataProvider";
 import { AIProviderContextProvider } from "@/providers/AIProviderContext";
+import { MarketDataProvider } from "@/providers/MarketDataProvider";
 import { NotificationProvider } from "@/providers/NotificationProvider";
 import { PersistenceProvider } from "@/providers/PersistenceProvider";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
-import { AppearanceApplicator } from "@/components/settings-workspace/AppearanceApplicator";
 
 import "./globals.css";
 
@@ -24,27 +23,47 @@ const marketConfig = {
   autoRefreshMs: env.marketRefreshMs,
 } as const;
 
-const display = Fraunces({
+const display = Crimson_Pro({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
 
-const body = Inter({
+const body = PT_Sans({
   subsets: ["latin"],
+  weight: ["400", "700"],
   variable: "--font-body",
   display: "swap",
 });
 
-const mono = JetBrains_Mono({
+const mono = Source_Code_Pro({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-data",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: env.appName,
-  description: "DSP AI Indicator web client — backend-driven analysis only",
+  title: {
+    default: `${env.appName} — Complex Analysis. Made Simple.`,
+    template: `%s | ${env.appName}`,
+  },
+  description:
+    "Institutional-grade fundamental equity research, forensic accounting checks, Buffett-quality scoring, DCF valuation, and multi-asset screening powered by DSP AI Indicator.",
+  openGraph: {
+    title: `${env.appName} — Complex Analysis. Made Simple.`,
+    description:
+      "Evidence-backed financial research across equities, banks, mutual funds, ETFs, and macro regimes.",
+    siteName: env.appName,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${env.appName} — Complex Analysis. Made Simple.`,
+    description:
+      "Evidence-backed financial research, forensic accounting checks, and structured investment briefs.",
+  },
 };
 
 export default async function RootLayout({
@@ -55,7 +74,7 @@ export default async function RootLayout({
   // EPIC-019A — propagate CSP nonce from middleware for Next inline scripts.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <body
         className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}
         data-csp-nonce={nonce ? "present" : "absent"}
@@ -93,4 +112,3 @@ export default async function RootLayout({
     </html>
   );
 }
-

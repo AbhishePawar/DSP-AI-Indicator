@@ -7,7 +7,6 @@ import { FeedbackProvider } from "@/components/beta/FeedbackContext";
 import { BetaShellWidgets } from "@/components/beta/BetaShellWidgets";
 import { ClosedBetaGate } from "@/components/beta/ClosedBetaGate";
 import { LoadingLayout } from "@/components/layout/ContentArea";
-
 import { useRouteTransitionTiming } from "@/hooks/usePerformanceTiming";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import {
@@ -17,6 +16,7 @@ import {
   requiresAuth,
 } from "@/lib/auth/routeGuards";
 import { useUiStore } from "@/lib/shell";
+
 import { ContentArea } from "./ContentArea";
 import { ShellCommandPalette } from "./ShellCommandPalette";
 import { Sidebar } from "./Sidebar";
@@ -173,7 +173,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           <div className="fixed inset-0 z-50 md:hidden" role="presentation">
             <button
               type="button"
-              className="absolute inset-0 bg-black/40"
+              className="absolute inset-0 bg-[#031427]/60 backdrop-blur-[2px]"
               data-testid="navigation-overlay"
               aria-label="Close navigation menu"
               onClick={() => setDrawerOpen(false)}

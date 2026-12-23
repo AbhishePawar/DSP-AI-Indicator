@@ -42,6 +42,9 @@ export default function OAuthCallbackPage() {
       redirect_uri: string;
       remember_me?: boolean;
       next?: string;
+      plan?: string;
+      billing?: "monthly" | "annual";
+      coupon?: string;
     };
     try {
       pending = JSON.parse(pendingRaw) as typeof pending;
@@ -50,6 +53,21 @@ export default function OAuthCallbackPage() {
       return;
     }
     sessionStorage.removeItem("dsp.oauth.pending");
+    if (pending.plan && typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem(
+          "dsp.commercial.intent.v1",
+          JSON.stringify({
+            planId: pending.plan,
+            billing: pending.billing === "monthly" ? "monthly" : "annual",
+            couponCode: pending.coupon,
+            createdAt: new Date().toISOString(),
+          }),
+        );
+      } catch {
+        // Ignore storage failure
+      }
+    }
     setNextPath(pending.next || "/dashboard");
 
     enterpriseAuthApi

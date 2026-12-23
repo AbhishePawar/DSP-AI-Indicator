@@ -3,6 +3,13 @@
  * No portfolio value / return / risk calculations.
  */
 
+import {
+  EXPORT_HTML_CSP_META,
+  escapeCsvCell,
+  escapeHtml,
+  printHtmlDocument,
+  safeDownloadFilename,
+} from "@/lib/launch/safeText";
 import type { PortfolioActivity, PortfolioHolding } from "@/lib/portfolio/model";
 
 export type PortfolioExportSnapshot = {
@@ -55,11 +62,6 @@ export function portfolioSnapshotToJson(snapshot: PortfolioExportSnapshot): stri
   return JSON.stringify(snapshot, null, 2);
 }
 
-function csvEscape(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
-
 export function portfolioSnapshotToCsv(snapshot: PortfolioExportSnapshot): string {
   const rows: string[][] = [
     ["ticker", "company", "sector", "recommendation", "researchAvailable"],
@@ -71,38 +73,52 @@ export function portfolioSnapshotToCsv(snapshot: PortfolioExportSnapshot): strin
       String(h.researchAvailable),
     ]),
   ];
-  return rows.map((r) => r.map(csvEscape).join(",")).join("\n");
+  return rows.map((r) => r.map(escapeCsvCell).join(",")).join("\n");
 }
 
 export function portfolioSnapshotToHtml(snapshot: PortfolioExportSnapshot): string {
   const rows = snapshot.holdings
     .map(
       (h) =>
-        `<tr><td>${h.ticker}</td><td>${h.company}</td><td>${h.sector}</td><td>${h.recommendation}</td><td>${h.researchAvailable}</td></tr>`,
+        `<tr><td>${escapeHtml(h.ticker)}</td><td>${escapeHtml(h.company)}</td><td>${escapeHtml(h.sector)}</td><td>${escapeHtml(h.recommendation)}</td><td>${escapeHtml(String(h.researchAvailable))}</td></tr>`,
     )
     .join("");
-  return `<!doctype html><html><head><meta charset="utf-8"/><title>${snapshot.portfolioName}</title>
-<style>body{font-family:system-ui,sans-serif;padding:24px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;text-align:left}</style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"/>${EXPORT_HTML_CSP_META}<title>${escapeHtml(snapshot.portfolioName)}</title>
+<style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cbd5e1;padding:6px;text-align:left}</style>
 </head><body>
-<h1>${snapshot.portfolioName}</h1>
-<p>${snapshot.note}</p>
-<p>Holdings: ${snapshot.holdingsCount} · Watchlist: ${snapshot.watchlistCount}</p>
+<h1>${escapeHtml(snapshot.portfolioName)}</h1>
+<p>${escapeHtml(snapshot.note)}</p>
+<p>Holdings: ${escapeHtml(String(snapshot.holdingsCount))} · Watchlist: ${escapeHtml(String(snapshot.watchlistCount))}</p>
 <table><thead><tr><th>Ticker</th><th>Company</th><th>Sector</th><th>Recommendation</th><th>Research</th></tr></thead>
-<tbody>${rows || "<tr><td colspan=5>Data unavailable.</td></tr>"}</tbody></table>
+<tbody>${rows || "<tr><td colspan=\"5\">Data unavailable.</td></tr>"}</tbody></table>
+<p><em>Exported ${escapeHtml(snapshot.exportedAt)}.</em></p>
 </body></html>`;
 }
+
+export { printHtmlDocument };
+
+const ACTIVE_MIME_RE = /^(?:text\/html|image\/svg\+xml|application\/xhtml\+xml)\b/i;
 
 export function downloadText(
   filename: string,
   content: string,
   mime: string,
 ): void {
-  if (typeof window === "undefined") return;
-  const blob = new Blob([content], { type: mime });
+  if (typeof document === "undefined" || typeof URL === "undefined") return;
+  const safeName = safeDownloadFilename(filename, "portfolio-export.txt");
+  const normalizedMime = ACTIVE_MIME_RE.test(mime.trim())
+    ? "text/plain;charset=utf-8"
+    : mime.startsWith("text/") && !mime.includes("charset=")
+      ? `${mime};charset=utf-8`
+      : mime;
+  const blob = new Blob([content], { type: normalizedMime });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeName;
+    a.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }

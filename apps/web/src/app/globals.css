@@ -1,75 +1,88 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* ── Figma design system fonts (authoritative visual target) ── */
-  --font-display: "Fraunces", Georgia, serif;
+  /* ── Authoritative DSP AI Indicator Typography ── */
+  --font-display: "Crimson Pro", Georgia, "Times New Roman", serif;
   --font-heading: var(--font-display);
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-data: "JetBrains Mono", ui-monospace, monospace;
-  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+  --font-body: "PT Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-data: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-data);
 
-  /* ── Figma dark palette, exposed via existing semantic names ── */
-  --bg: #080b12;
-  --fg: #dde2ed;
-  --muted: #6b7a99;
-  --surface: #111520;
-  --surface-1: #111520;
-  --surface2: #181e2e;
-  --surface-2: #181e2e;
-  --border: #1e2538;
-  --accent: #7c6af7;
-  --accent-strong: #6a58e8;
+  /* ── Authoritative Light Surface Scale (DSP Design System) ── */
+  --bg: #f8f9ff;
+  --fg: #0b1c30;
+  --muted: #44474d;
+  --surface: #ffffff;
+  --surface-lowest: #ffffff;
+  --surface-low: #eff4ff;
+  --surface-1: #ffffff;
+  --surface-2: #eff4ff;
+  --surface2: #eff4ff;
+  --surface-3: #e5eeff;
+  --surface-high: #dce9ff;
+  --surface-highest: #d3e4fe;
+  --border: #c5c6ce;
+  --border-subtle: #dce3f0;
+
+  /* ── Brand Core ── */
+  --dsp-navy: #14243b;
+  --dsp-teal: #116c70;
+  --dsp-gold: #c8a24a;
+  --dsp-gold-soft: rgba(200, 162, 74, 0.14);
+  --accent: #116c70;
+  --accent-strong: #0d5558;
   --accent-fg: #ffffff;
-  --accent-soft: rgba(124, 106, 247, 0.14);
-  --glow: rgba(124, 106, 247, 0.28);
-  --text: #dde2ed;
-  --ink: #dde2ed;
-  --danger-bg: #2a1215;
-  --danger-fg: #f87171;
-  --danger-border: #4c1d1d;
-  --warning-bg: #2a2412;
-  --warning-fg: #fbbf24;
-  --warning-border: #4c3d12;
-  --success-bg: #10261f;
-  --success-fg: #34d399;
-  --success-border: #1f4a38;
-  --info-bg: #0f1a24;
-  --info-fg: #38bdf8;
-  --info-border: #1b3a4a;
-  --header-bg: #080b0f;
-  --status-bg: #06080d;
+  --accent-soft: rgba(17, 108, 112, 0.1);
+  --glow: rgba(17, 108, 112, 0.18);
 
-  /* ── shadcn / Figma component token names (aliases to palette) ── */
-  --background: #080b12;
-  --foreground: #dde2ed;
-  --card: #111520;
-  --card-foreground: #dde2ed;
-  --primary: #7c6af7;
+  --text: #0b1c30;
+  --ink: #0b1c30;
+  --danger-bg: #ffdad6;
+  --danger-fg: #b91c1c;
+  --danger-border: #fca5a5;
+  --warning-bg: #fffbeb;
+  --warning-fg: #b45309;
+  --warning-border: #fde68a;
+  --success-bg: #ecfdf5;
+  --success-fg: #0f766e;
+  --success-border: #99f6e4;
+  --info-bg: #eff4ff;
+  --info-fg: #14243b;
+  --info-border: #c5c6ce;
+  --header-bg: #ffffff;
+  --status-bg: #eff4ff;
+
+  /* ── Component Token Aliases ── */
+  --background: #f8f9ff;
+  --foreground: #0b1c30;
+  --card: #ffffff;
+  --card-foreground: #0b1c30;
+  --primary: #14243b;
   --primary-foreground: #ffffff;
-  --secondary: #181e2e;
-  --secondary-foreground: #a0aec0;
-  --muted-foreground: #6b7a99;
+  --secondary: #eff4ff;
+  --secondary-foreground: #0b1c30;
+  --muted-foreground: #44474d;
   --accent-foreground: #ffffff;
-  --ring: #7c6af7;
+  --ring: #116c70;
 
-  /* ── Figma extended tokens: dsp-* aliases ── */
-  --dsp-surface: #111520;
-  --dsp-border: #1e2538;
-  --dsp-text: #dde2ed;
-  --dsp-text-muted: #6b7a99;
-  --dsp-accent: #7c6af7;
-  --dsp-danger: #f87171;
+  --dsp-surface: #ffffff;
+  --dsp-border: #c5c6ce;
+  --dsp-text: #0b1c30;
+  --dsp-text-muted: #44474d;
+  --dsp-accent: #116c70;
+  --dsp-danger: #b91c1c;
 
-  /* ── Semantic financial colors (Figma) ── */
-  --c-revenue: #38bdf8;
-  --c-profit: #34d399;
-  --c-risk: #fbbf24;
-  --c-valuation: #a78bfa;
-  --c-cashflow: #2dd4bf;
-  --c-debt: #94a3b8;
-  --c-dsp: #7c6af7;
+  /* ── Semantic Financial Colors ── */
+  --c-revenue: #14243b;
+  --c-profit: #0f766e;
+  --c-risk: #b45309;
+  --c-valuation: #116c70;
+  --c-cashflow: #0f766e;
+  --c-debt: #44474d;
+  --c-dsp: #116c70;
 
-  /* ── Spacing scale (4px base) ── */
+  /* ── Spacing Scale (4px base) ── */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -80,85 +93,104 @@
   --sp-8: 32px;
   --sp-10: 40px;
 
-  /* ── Component sizing (Figma) ── */
-  --card-radius: 14px;
+  /* ── Layout & Radii (DSP Design System) ── */
+  --card-radius: 12px;
   --card-padding: 20px;
   --card-gap: 16px;
   --input-height: 40px;
   --btn-height: 40px;
-  --sidebar-width: 220px;
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 72px;
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
 
-  --shadow-sm: 0 1px 2px rgba(28, 36, 33, 0.06);
-  --shadow-md: 0 4px 12px rgba(28, 36, 33, 0.08);
-  --shadow-lg: 0 12px 32px rgba(28, 36, 33, 0.12);
+  --shadow-sm: 0 1px 2px rgba(20, 36, 59, 0.05);
+  --shadow-md: 0 4px 12px rgba(20, 36, 59, 0.07);
+  --shadow-lg: 0 12px 32px rgba(20, 36, 59, 0.12);
 
   --elevation-0: none;
   --elevation-1: var(--shadow-sm);
   --elevation-2: var(--shadow-md);
   --elevation-3: var(--shadow-lg);
 
+  /* ── Motion Tokens (120ms / 220ms) ── */
   --motion-fast: 120ms;
-  --motion-normal: 180ms;
+  --motion-normal: 220ms;
   --motion-slow: 280ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-:root[data-theme="dark"] {
-  --bg: #080b12;
-  --fg: #dde2ed;
-  --muted: #6b7a99;
-  --surface: #111520;
-  --surface-1: #111520;
-  --surface2: #181e2e;
-  --surface-2: #181e2e;
-  --border: #1e2538;
-  --accent: #7c6af7;
-  --accent-strong: #6a58e8;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(124, 106, 247, 0.14);
-  --glow: rgba(124, 106, 247, 0.28);
-  --text: #dde2ed;
-  --ink: #dde2ed;
-  --danger-bg: #2a1215;
-  --danger-fg: #f87171;
-  --danger-border: #4c1d1d;
-  --warning-bg: #2a2412;
-  --warning-fg: #fbbf24;
-  --warning-border: #4c3d12;
-  --success-bg: #10261f;
-  --success-fg: #34d399;
-  --success-border: #1f4a38;
-  --info-bg: #0f1a24;
-  --info-fg: #38bdf8;
-  --info-border: #1b3a4a;
-  --header-bg: #080b0f;
-  --status-bg: #06080d;
-  --background: #080b12;
-  --foreground: #dde2ed;
-  --card: #111520;
-  --card-foreground: #dde2ed;
-  --primary: #7c6af7;
-  --primary-foreground: #ffffff;
-  --secondary: #181e2e;
-  --secondary-foreground: #a0aec0;
-  --muted-foreground: #6b7a99;
-  --accent-foreground: #ffffff;
-  --ring: #7c6af7;
-  --dsp-surface: #111520;
-  --dsp-border: #1e2538;
-  --dsp-text: #dde2ed;
-  --dsp-text-muted: #6b7a99;
-  --dsp-accent: #7c6af7;
-  --dsp-danger: #f87171;
+:root[data-theme="dark"],
+:root.dark {
+  /* ── Authoritative Dark Surface Scale (DSP Design System — never #000000) ── */
+  --bg: #031427;
+  --fg: #d3e4fe;
+  --muted: #c5c6ce;
+  --surface: #0b1c30;
+  --surface-lowest: #000f21;
+  --surface-low: #0b1c30;
+  --surface-1: #0b1c30;
+  --surface-2: #102034;
+  --surface2: #102034;
+  --surface-3: #1b2b3f;
+  --surface-high: #1b2b3f;
+  --surface-highest: #26364a;
+  --border: #38485d;
+  --border-subtle: #1b2b3f;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --dsp-navy: #b7c7e5;
+  --dsp-teal: #2dd4bf;
+  --dsp-gold: #eac166;
+  --dsp-gold-soft: rgba(234, 193, 102, 0.16);
+  --accent: #2dd4bf;
+  --accent-strong: #14b8a6;
+  --accent-fg: #031427;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --glow: rgba(45, 212, 191, 0.26);
+
+  --text: #d3e4fe;
+  --ink: #d3e4fe;
+  --danger-bg: #93000b;
+  --danger-fg: #ffb4ab;
+  --danger-border: #7f1d1d;
+  --warning-bg: #2a2110;
+  --warning-fg: #eac166;
+  --warning-border: #5c4619;
+  --success-bg: #062b2a;
+  --success-fg: #2dd4bf;
+  --success-border: #134e4a;
+  --info-bg: #102034;
+  --info-fg: #b7c7e5;
+  --info-border: #38485d;
+  --header-bg: #000f21;
+  --status-bg: #000f21;
+
+  --background: #031427;
+  --foreground: #d3e4fe;
+  --card: #0b1c30;
+  --card-foreground: #d3e4fe;
+  --primary: #b7c7e5;
+  --primary-foreground: #031427;
+  --secondary: #102034;
+  --secondary-foreground: #d3e4fe;
+  --muted-foreground: #c5c6ce;
+  --accent-foreground: #031427;
+  --ring: #2dd4bf;
+
+  --dsp-surface: #0b1c30;
+  --dsp-border: #38485d;
+  --dsp-text: #d3e4fe;
+  --dsp-text-muted: #c5c6ce;
+  --dsp-accent: #2dd4bf;
+  --dsp-danger: #ffb4ab;
+
+  --shadow-sm: 0 1px 2px rgba(0, 10, 24, 0.45);
+  --shadow-md: 0 4px 12px rgba(0, 10, 24, 0.55);
+  --shadow-lg: 0 12px 32px rgba(0, 10, 24, 0.65);
 }
 
 html,
@@ -214,14 +246,14 @@ textarea {
 
 .dsp-interactive {
   transition:
-    background-color var(--motion-normal) var(--ease-standard),
-    border-color var(--motion-normal) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-normal) var(--ease-standard),
-    opacity var(--motion-normal) var(--ease-standard);
+    opacity var(--motion-fast) var(--ease-standard);
 }
 
 .dsp-interactive:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
 }
 
 .dsp-interactive:focus-visible {
@@ -244,6 +276,24 @@ textarea {
   animation: dsp-page-enter var(--motion-normal) var(--ease-standard);
 }
 
+@keyframes dsp-progress-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(40%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(220%) scaleX(0.35);
+  }
+}
+
+.dsp-progress-indeterminate {
+  width: 48%;
+  transform-origin: left center;
+  animation: dsp-progress-indeterminate 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -257,21 +307,28 @@ textarea {
   .dsp-page-enter {
     animation: none;
   }
+
+  .dsp-progress-indeterminate {
+    animation: none;
+    width: 100%;
+    transform: none;
+    opacity: 0.72;
+  }
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --border: #1c2421;
-    --muted: #3a4743;
+    --border: #14243b;
+    --muted: #1e293b;
   }
 
   :root[data-theme="dark"] {
-    --border: #d4dce4;
-    --muted: #b7c4d0;
+    --border: #d3e4fe;
+    --muted: #e2e8f0;
   }
 }
 
-/* EPIC-F009 — Local appearance preferences (UI only) */
+/* Local appearance preferences */
 :root[data-density="compact"] {
   --settings-density-scale: 0.92;
 }
@@ -301,18 +358,14 @@ textarea {
   scroll-behavior: auto !important;
 }
 
-:root[data-motion="reduce"] .dsp-page-enter {
-  animation: none;
-}
-
 :root[data-contrast="more"] {
-  --border: #1c2421;
-  --muted: #3a4743;
+  --border: #14243b;
+  --muted: #1e293b;
 }
 
 :root[data-theme="dark"][data-contrast="more"] {
-  --border: #d4dce4;
-  --muted: #b7c4d0;
+  --border: #d3e4fe;
+  --muted: #e2e8f0;
 }
 
 :root[data-focus-visible="on"] *:focus-visible {
@@ -329,30 +382,31 @@ textarea {
   box-shadow: 0 0 4px var(--accent);
 }
 .terminal-dot--warn {
-  background: var(--warning-fg, #fbbf24);
-  box-shadow: 0 0 4px var(--warning-fg, #fbbf24);
+  background: var(--warning-fg);
+  box-shadow: 0 0 4px var(--warning-fg);
 }
 .terminal-dot--danger {
   background: var(--danger-fg);
   box-shadow: 0 0 4px var(--danger-fg);
 }
 
-/* P9.6 / EPIC-007 — Institutional research report print / PDF layout */
+/* Institutional research report print / PDF layout */
 @media print {
   .print\:hidden,
+  aside[aria-label="Primary"],
   aside[aria-label="Report navigation"],
   aside[aria-label="Report context panel"],
-  .institutional-report-reading [class*="sticky"] {
+  header[aria-label="Application header"] {
     display: none !important;
   }
 
+  body,
   .institutional-report-print,
   .institutional-report-reading,
   #institutional-reports-main {
     overflow: visible !important;
-    background: white !important;
-    color: black !important;
-    /* WebKit/Blink honor forced print backgrounds only with print-color-adjust */
+    background: #ffffff !important;
+    color: #0b1c30 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -362,20 +416,21 @@ textarea {
     page-break-inside: avoid;
     margin-bottom: 1.25rem;
   }
-
-  .institutional-report-print header {
-    break-after: avoid;
-  }
 }
 
-/* ───────────────────────────────────────────────────────────────────────── */
-/* Figma frontend integration — shared utility classes (authoritative target) */
-/* ───────────────────────────────────────────────────────────────────────── */
+/* Shared DSP Typography & Financial Data Utilities */
+.font-display {
+  font-family: var(--font-display);
+}
+.font-mono,
+.font-data {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
-.font-display { font-family: var(--font-heading); }
-.font-mono { font-family: var(--font-data); }
-
-/* Uniform card shell — every surface card */
 .dsp-card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -383,44 +438,78 @@ textarea {
   padding: var(--card-padding);
 }
 
-/* Section label above / inside cards */
 .section-label {
-  font-size: var(--text-xs, 10px);
+  font-size: 11px;
   font-family: var(--font-data);
   color: var(--muted-foreground);
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: var(--sp-2);
 }
 
-/* Consistent stat number */
 .stat-value {
-  font-size: var(--text-2xl, 22px);
+  font-size: 22px;
   font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
 }
 
-/* Custom scrollbar behavior (Figma) */
 .scroll-container {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.2s;
+  transition: scrollbar-color var(--motion-normal);
 }
-.scroll-container:hover { scrollbar-color: var(--border) transparent; }
+.scroll-container:hover {
+  scrollbar-color: var(--border) transparent;
+}
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
 
-.nav-label { display: inline; }
+.nav-label {
+  display: inline;
+}
 
-/* Responsive helpers used by ported Figma screens */
-.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.scorecard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); }
-@media (max-width: 640px) { .scorecard-grid { grid-template-columns: repeat(2, 1fr); } }
-.metric-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.score-sticky { position: sticky; top: 24px; align-self: start; }
-@media (max-width: 900px) { .score-sticky { position: static; } }
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.scorecard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+}
+@media (max-width: 640px) {
+  .scorecard-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.metric-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.score-sticky {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+}
+@media (max-width: 900px) {
+  .score-sticky {
+    position: static;
+  }
+}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { featureFlags } from "@/lib/featureFlags";
 import { env } from "@/lib/env";
 
-/** P5.1 — Closed beta version banner. */
+/** P5.1 — Closed beta version banner using G05D V4.0 semantic tokens. */
 export function BetaBanner({
   text,
   expiryAt,
@@ -16,8 +16,7 @@ export function BetaBanner({
   if (!featureFlags.betaBanner && !featureFlags.closedBeta) return null;
 
   const campaign = text?.trim() || null;
-  const immutableDisclaimer =
-    "Research tools only — not investment advice.";
+  const immutableDisclaimer = "Research tools only — not investment advice.";
 
   return (
     <div
@@ -25,7 +24,9 @@ export function BetaBanner({
       className="border-b border-[var(--border)] bg-[var(--surface-2)] px-3 py-1.5 text-center text-xs text-[var(--muted)]"
       data-testid="beta-banner"
     >
-      <span className="font-medium text-[var(--fg)]">Beta v{env.frontendVersion}</span>
+      <span className="font-semibold text-[var(--accent)]">
+        Beta v{env.frontendVersion}
+      </span>
       {" · "}
       {campaign ? (
         <>
@@ -48,7 +49,7 @@ export function BetaBanner({
         </>
       ) : null}
       {" · "}
-      <Link className="text-[var(--accent)] underline" href="/beta">
+      <Link className="font-semibold text-[var(--accent)] underline" href="/beta">
         Beta hub
       </Link>
     </div>

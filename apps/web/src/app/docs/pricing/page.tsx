@@ -3,38 +3,57 @@ import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import {
+  COMMERCIAL_PRICING_DISCLOSURE,
   FEATURE_MATRIX_ROWS,
   PRODUCT_EDITIONS,
   SUPPORT_CONTACT,
 } from "@/lib/commercial";
 import { env } from "@/lib/env";
 
-function formatPrice(edition: (typeof PRODUCT_EDITIONS)[number]): string {
-  if (edition.monthlyPriceUsd === null) return "Contact sales";
-  if (edition.monthlyPriceUsd === 0) return "Free";
-  return `$${edition.monthlyPriceUsd}/mo · $${edition.annualPriceUsd}/yr`;
+function formatPriceInr(edition: (typeof PRODUCT_EDITIONS)[number]): string {
+  if (edition.monthlyPriceInr === null) return "Custom (Contact programme desk)";
+  if (edition.monthlyPriceInr === 0) return "₹0 (Free)";
+  const monthly = edition.monthlyPriceInr.toLocaleString("en-IN");
+  const annual =
+    edition.annualPriceInr !== null
+      ? ` · ₹${edition.annualPriceInr.toLocaleString("en-IN")}/yr`
+      : "";
+  return `₹${monthly}/mo${annual} (illustrative)`;
 }
 
 export default function PricingPage() {
   return (
     <div>
       <PageHeader
-        title="Product editions & pricing"
-        description={`${env.appName} commercial packaging (P6.1) — research use; not investment advice.`}
+        title="Product editions & pricing (INR)"
+        description={`${env.appName} illustrative commercial packaging — research and education only; not investment advice.`}
       />
+      <p
+        role="note"
+        className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-sm text-[var(--muted)]"
+      >
+        {COMMERCIAL_PRICING_DISCLOSURE}
+      </p>
       <p className="mb-4 text-sm text-[var(--muted)]">
-        Trial, refund, and subscription terms are summarised in{" "}
+        Trial, refund, and subscription policies are summarised in{" "}
         <Link className="text-[var(--accent)] underline" href="/docs/faq">
           FAQ
         </Link>
-        . Sales:{" "}
-        <a
-          className="text-[var(--accent)] underline"
-          href={`mailto:${SUPPORT_CONTACT.salesEmail}`}
-        >
-          {SUPPORT_CONTACT.salesEmail}
-        </a>
-        .
+        .{" "}
+        {SUPPORT_CONTACT.channelsPublished ? (
+          <>
+            Sales:{" "}
+            <a
+              className="text-[var(--accent)] underline"
+              href={`mailto:${SUPPORT_CONTACT.salesEmail}`}
+            >
+              {SUPPORT_CONTACT.salesEmail}
+            </a>
+            .
+          </>
+        ) : (
+          SUPPORT_CONTACT.unpublishedNote
+        )}
       </p>
       <div className="grid gap-3 lg:grid-cols-3">
         {PRODUCT_EDITIONS.map((edition) => (
@@ -42,7 +61,7 @@ export default function PricingPage() {
             <CardHeader title={edition.name} description={edition.tagline} />
             <CardBody className="space-y-2 text-sm">
               <p className="font-[family-name:var(--font-display)] text-lg">
-                {formatPrice(edition)}
+                {formatPriceInr(edition)}
               </p>
               <p className="text-[var(--muted)]">{edition.audience}</p>
               <p>

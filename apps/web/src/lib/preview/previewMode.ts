@@ -34,6 +34,8 @@ import { composeCopilotAnswer } from "@/lib/copilot/placeholderAnswers";
 import { SAMPLE_ANALYSE_REQUEST } from "@/lib/intelligence/sampleRequest";
 import { seedQuoteForTicker } from "@/lib/market/quoteService";
 
+import { isLoopbackPort8000Url } from "@/lib/env";
+
 export const PREVIEW_LIMITATION =
   "Synthetic preview fixture — test data only. Not live market data, financial filings, investment advice, or production authentication.";
 
@@ -44,15 +46,23 @@ export function isPreviewMode(): boolean {
 /**
  * Server-side guard for the preview `/api/v1/[...path]` route handler.
  * Active ONLY when `NEXT_PUBLIC_PREVIEW_MODE=true` and no external backend
- * URL (`NEXT_PUBLIC_API_BASE_URL` or `BACKEND`) is configured.
+ * URL (`BACKEND` or non-preview `NEXT_PUBLIC_API_BASE_URL`) is configured.
+ *
+ * In non-production dev containers where a colliding loopback port-8000 URL
+ * is injected into the environment, isolated dev preview safely takes precedence
+ * so requests do not collide with container control-plane services or route
+ * dev traffic to production. Production builds remain strictly fail-closed.
  */
 export function isServerPreviewApiEnabled(): boolean {
   if (!isPreviewMode()) return false;
-  const publicBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "").trim();
-  if (publicBase && !publicBase.startsWith("/")) return false;
   const rewriteBackend = (process.env.BACKEND || "").trim();
   if (rewriteBackend) return false;
-  return true;
+  const publicBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "").trim();
+  if (!publicBase || publicBase.startsWith("/")) return true;
+  if (process.env.NODE_ENV !== "production" && isLoopbackPort8000Url(publicBase)) {
+    return true;
+  }
+  return false;
 }
 
 export function createPreviewSession(): Session {
@@ -104,7 +114,7 @@ function findCatalogueCompany(symbolRaw: string) {
 
 export function buildPreviewHealth(): HealthResponse {
   return {
-    status: "alive",
+    status: "preview",
     ready: true,
     api_version: "v1",
     platform_version: "2.0.0-rc.1 (synthetic preview)",
@@ -115,6 +125,12 @@ export function buildPreviewHealth(): HealthResponse {
         name: "preview_mode",
         status: "ok",
         message: "Isolated frontend preview active using synthetic fixtures.",
+      },
+      {
+        name: "live_fastapi_backend",
+        status: "skipped",
+        message:
+          "Isolated development preview active; FastAPI traffic is not routed to production.",
       },
     ],
     limitations: [PREVIEW_LIMITATION],
@@ -471,7 +487,7 @@ export function buildPreviewCopilotComplete(
     intent: composed.intent,
     unavailable: composed.unavailable,
     provider_id: "deterministic-preview",
-    limitations: [PREVIEW_LIMITATION, ...(composed.limitations ?? [])],
+    limitations: [PREVIEW_LIMITATION],
   };
 }
 

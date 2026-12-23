@@ -15,33 +15,39 @@ export default function SupportPage() {
         <Card>
           <CardHeader title="Contact" />
           <CardBody className="space-y-2 text-sm text-[var(--muted)]">
-            <p>
-              Support:{" "}
-              <a
-                className="text-[var(--accent)] underline"
-                href={`mailto:${SUPPORT_CONTACT.email}`}
-              >
-                {SUPPORT_CONTACT.email}
-              </a>
-            </p>
-            <p>
-              Security:{" "}
-              <a
-                className="text-[var(--accent)] underline"
-                href={`mailto:${SUPPORT_CONTACT.securityEmail}`}
-              >
-                {SUPPORT_CONTACT.securityEmail}
-              </a>
-            </p>
-            <p>
-              Sales:{" "}
-              <a
-                className="text-[var(--accent)] underline"
-                href={`mailto:${SUPPORT_CONTACT.salesEmail}`}
-              >
-                {SUPPORT_CONTACT.salesEmail}
-              </a>
-            </p>
+            {SUPPORT_CONTACT.channelsPublished ? (
+              <>
+                <p>
+                  Support:{" "}
+                  <a
+                    className="text-[var(--accent)] underline"
+                    href={`mailto:${SUPPORT_CONTACT.email}`}
+                  >
+                    {SUPPORT_CONTACT.email}
+                  </a>
+                </p>
+                <p>
+                  Security:{" "}
+                  <a
+                    className="text-[var(--accent)] underline"
+                    href={`mailto:${SUPPORT_CONTACT.securityEmail}`}
+                  >
+                    {SUPPORT_CONTACT.securityEmail}
+                  </a>
+                </p>
+                <p>
+                  Sales:{" "}
+                  <a
+                    className="text-[var(--accent)] underline"
+                    href={`mailto:${SUPPORT_CONTACT.salesEmail}`}
+                  >
+                    {SUPPORT_CONTACT.salesEmail}
+                  </a>
+                </p>
+              </>
+            ) : (
+              <p>{SUPPORT_CONTACT.unpublishedNote}</p>
+            )}
             <p>Hours: {SUPPORT_CONTACT.hours}</p>
           </CardBody>
         </Card>

@@ -1,28 +1,17 @@
-"use client";
+import type { Metadata } from "next";
+import { Suspense } from "react";
 
-/**
- * Legacy /compare stub — redirects to institutional comparison workspace.
- */
+import { StitchCompanyComparisonView } from "@/components/stitch/StitchCompanyComparisonView";
 
-import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+export const metadata: Metadata = {
+  title: "Compare Securities",
+  description: "Compare up to four securities side-by-side in DSP AI Indicator.",
+};
 
-import { WorkspaceSkeleton } from "@/components/company-comparison";
-
-export default function CompareRedirectPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    const symbols =
-      searchParams.get("symbols") ||
-      searchParams.get("symbol") ||
-      "";
-    const qs = symbols
-      ? `?symbols=${encodeURIComponent(symbols)}`
-      : "";
-    router.replace(`/analysis/compare${qs}`);
-  }, [router, searchParams]);
-
-  return <WorkspaceSkeleton />;
+export default function ComparePage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-sm text-[var(--muted)]">Loading comparison matrix…</div>}>
+      <StitchCompanyComparisonView />
+    </Suspense>
+  );
 }

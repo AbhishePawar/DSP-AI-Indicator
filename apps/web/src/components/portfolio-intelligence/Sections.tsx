@@ -20,6 +20,7 @@ import {
   portfolioSnapshotToCsv,
   portfolioSnapshotToHtml,
   portfolioSnapshotToJson,
+  printHtmlDocument,
   usePortfolioIntelPrefsStore,
 } from "@/lib/portfolio-intelligence";
 import { featureFlags } from "@/lib/featureFlags";
@@ -539,12 +540,9 @@ export function ExportSection({
           <Button
             variant="secondary"
             onClick={() => {
-              downloadText(
-                "portfolio.html",
-                portfolioSnapshotToHtml(snapshot),
-                "text/html",
-              );
-              window.print();
+              printHtmlDocument(portfolioSnapshotToHtml(snapshot), {
+                fallbackFilename: "portfolio-snapshot.html",
+              });
             }}
           >
             Portfolio PDF (print)

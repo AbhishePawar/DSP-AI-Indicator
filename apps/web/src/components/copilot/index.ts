@@ -1,4 +1,5 @@
 export { CopilotLayout } from "./CopilotLayout";
+export { StitchCopilotWorkspace } from "./StitchCopilotWorkspace";
 export { ConversationHistory } from "./ConversationHistory";
 export { ChatWindow } from "./ChatWindow";
 export { MessageBubble } from "./MessageBubble";

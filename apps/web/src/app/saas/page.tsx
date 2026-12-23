@@ -1,30 +1,10 @@
-"use client";
+import { AdminGuard } from "@/components/auth/AdminGuard";
+import { SaasPlatform } from "@/components/saas-platform";
 
-import { Suspense, lazy } from "react";
-
-import { Skeleton } from "@/components/ds";
-import { PageHeader } from "@/components/layout/PageHeader";
-
-const SaasPlatform = lazy(() =>
-  import("@/components/saas-platform").then((m) => ({
-    default: m.SaasPlatform,
-  })),
-);
-
-export default function SaasPlatformPage() {
+export default function SaasPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-4 p-6">
-          <PageHeader
-            title="Commercial SaaS Platform"
-            description="Loading…"
-          />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      }
-    >
+    <AdminGuard>
       <SaasPlatform />
-    </Suspense>
+    </AdminGuard>
   );
 }

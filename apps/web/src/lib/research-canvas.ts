@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { COMPANY_CATALOGUE } from "@/lib/companies/catalogue";
+import {
+  escapeHtml,
+  EXPORT_HTML_CSP_META,
+  safeDownloadFilename,
+} from "@/lib/launch/safeText";
 
 export type CanvasTabId =
   | "overview"
@@ -472,10 +477,10 @@ export function canvasPackageToHtml(pkg: CanvasExportPackage): string {
   const entryRows = pkg.entries
     .map(
       (e) =>
-        `<li><strong>[${NOTEBOOK_KIND_LABELS[e.kind]}]</strong> ${e.symbol ?? "Global"} — ${e.text}</li>`,
+        `<li><strong>[${escapeHtml(NOTEBOOK_KIND_LABELS[e.kind])}]</strong> ${escapeHtml(e.symbol ?? "Global")} — ${escapeHtml(e.text)}</li>`,
     )
     .join("");
-  return `<!doctype html><html><head><meta charset="utf-8"/><title>Research Canvas Export</title></head><body><h1>Research Canvas (${pkg.symbol ?? "All symbols"})</h1><p>Exported: ${pkg.exportedAt}</p><ul>${entryRows || "<li>Data unavailable.</li>"}</ul></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"/>${EXPORT_HTML_CSP_META}<title>Research Canvas Export</title></head><body><h1>Research Canvas (${escapeHtml(pkg.symbol ?? "All symbols")})</h1><p>Exported: ${escapeHtml(pkg.exportedAt)}</p><ul>${entryRows || "<li>Data unavailable.</li>"}</ul></body></html>`;
 }
 
 export function downloadText(
@@ -484,13 +489,22 @@ export function downloadText(
   mime: string,
 ): void {
   if (typeof window === "undefined") return;
-  const blob = new Blob([content], { type: mime });
+  const safeMime =
+    /^text\/html\b|^image\/svg\+xml\b|^application\/xhtml\+xml\b/i.test(
+      mime.trim(),
+    )
+      ? "text/plain;charset=utf-8"
+      : mime;
+  const blob = new Blob([content], { type: safeMime });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeDownloadFilename(filename, "dsp-canvas-export.txt");
+    a.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export type ResearchQuickAction = {

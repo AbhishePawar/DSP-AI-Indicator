@@ -83,6 +83,9 @@ const LIB_ALLOWLIST = new Set([
   "dashboards",
   "ops",
   "control-center",
+  "gemini",
+  "preview",
+  "security",
   "trust",
 ]);
 

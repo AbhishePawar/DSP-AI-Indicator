@@ -1,10 +1,12 @@
-/** Route protection rules — EPIC-008 auth model + F002 auth screens. */
+/** Route protection rules — EPIC-008 auth model + unified DSP Stitch routes. */
 
 export const PUBLIC_ROUTE_PREFIXES = [
   "/dashboard",
   "/companies",
   "/research",
   "/analysis",
+  "/screening",
+  "/compare",
 ] as const;
 
 export const PROTECTED_ROUTE_PREFIXES = [
@@ -12,7 +14,13 @@ export const PROTECTED_ROUTE_PREFIXES = [
   "/copilot",
   "/diagnostics",
   "/profile",
+  "/settings",
+  "/reports",
   "/admin",
+  "/saas",
+  "/control-center",
+  "/ops",
+  "/portal",
 ] as const;
 
 export const AUTH_PUBLIC_PATHS = [
@@ -33,25 +41,17 @@ export const AUTH_PUBLIC_PATHS = [
   "/logout",
 ] as const;
 
-/** P9.1 public marketing website — no app shell sidebar. */
+/** Public website & read-only shared report routes — no authenticated workspace sidebar. */
 export const MARKETING_PUBLIC_PATHS = [
   "/",
   "/about",
   "/contact",
   "/pricing",
   "/faq",
+  "/blog",
+  "/r",
 ] as const;
 
-/**
- * True when `path` is safe to hand to the router / `window.location` as a
- * post-login redirect target — i.e. a same-origin, absolute path.
- *
- * Rejects anything that a browser could interpret as leaving the app:
- * absolute URLs (`https://evil.com`), protocol-relative URLs
- * (`//evil.com`, inherits the current scheme), and backslash variants
- * (`/\evil.com`, normalised to `//evil.com` by some browsers). This is the
- * standard open-redirect guard for a `?next=` query parameter.
- */
 function isSafeRedirectPath(path: string): boolean {
   if (!path.startsWith("/")) return false;
   const rest = path.slice(1);
@@ -68,7 +68,7 @@ export function normalizePath(pathname: string): string {
     : trimmed;
 }
 
-/** Strip trailing slash without remapping `/` to dashboard (marketing home). */
+/** Strip trailing slash without remapping `/` to dashboard (public homepage). */
 export function canonicalizePath(pathname: string): string {
   if (!pathname) return "/";
   if (pathname === "/") return "/";
@@ -114,7 +114,5 @@ export function requiresAuth(pathname: string): boolean {
 
 export function loginRedirectUrl(nextPath: string, expired = false): string {
   const next = encodeURIComponent(normalizePath(nextPath));
-  return expired
-    ? `/login?expired=1&next=${next}`
-    : `/login?next=${next}`;
+  return expired ? `/login?expired=1&next=${next}` : `/login?next=${next}`;
 }

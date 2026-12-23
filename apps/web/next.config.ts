@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   output: "standalone",
   // The v0 preview iframe serves the app from a separate origin during development.
-  allowedDevOrigins: ["identify-gaps-list.v0.build"],
+  allowedDevOrigins: ["identify-gaps-list.v0.build", "*.run.app"],
   // Keep preview and production resolution rooted at this app instead of
   // inferring a parent monorepo root from unrelated lockfiles.
   turbopack: {
@@ -38,24 +38,52 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: appRoot,
   // P7.3 — tree-shake heavy UI kits without changing product behaviour
   async rewrites() {
-    const configuredBackend = (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.BACKEND || "").trim();
+    const explicitBackend = (process.env.BACKEND || "").trim();
+    const publicApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL || "").trim();
+    const isLoopbackPort8000 =
+      /^https?:\/\/(?:127\.0\.0\.1|localhost):8000(?:\/api(?:\/v1)?)?\/?$/i.test(
+        publicApiBase,
+      );
+    const isIsolatedDevPreview =
+      process.env.NEXT_PUBLIC_PREVIEW_MODE === "true" &&
+      process.env.NODE_ENV !== "production" &&
+      !explicitBackend &&
+      (!publicApiBase || publicApiBase.startsWith("/") || isLoopbackPort8000);
+
+    if (isIsolatedDevPreview) return [];
+
+    const configuredBackend = explicitBackend || publicApiBase;
     if (!configuredBackend || configuredBackend.startsWith("/")) return [];
-    const backendBase = `${/^https?:\/\//i.test(configuredBackend) ? "" : "https://"}${configuredBackend}`.replace(/\/$/, "");
+
+    const withProtocol = `${/^https?:\/\//i.test(configuredBackend) ? "" : "https://"}${configuredBackend}`.replace(/\/+$/, "");
+    let backendBase = withProtocol;
+    while (backendBase.endsWith("/api/v1/api/v1")) {
+      backendBase = backendBase.slice(0, -"/api/v1".length);
+    }
+    if (!backendBase.endsWith("/api/v1")) {
+      backendBase = backendBase.endsWith("/api")
+        ? `${backendBase}/v1`
+        : `${backendBase}/api/v1`;
+    }
     return [{ source: "/api/v1/:path*", destination: `${backendBase}/:path*` }];
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
   headers: async () => [
-    {
-      source: "/_next/static/:path*",
-      headers: [
-        {
-          key: "Cache-Control",
-          value: "public, max-age=31536000, immutable",
-        },
-      ],
-    },
+    ...(process.env.NODE_ENV === "production"
+      ? [
+          {
+            source: "/_next/static/:path*",
+            headers: [
+              {
+                key: "Cache-Control",
+                value: "public, max-age=31536000, immutable",
+              },
+            ],
+          },
+        ]
+      : []),
     {
       source: "/:path*",
       headers: [

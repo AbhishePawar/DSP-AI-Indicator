@@ -28,21 +28,73 @@ export function normalizeApiBaseUrl(candidate: string): string {
   return `${trimmed}/api/v1`;
 }
 
+/** Local Next.js preview origin when isolated dev preview is active off-browser. */
+export const LOCAL_PREVIEW_API_BASE_URL = "http://127.0.0.1:3000/api/v1";
+
+const LOOPBACK_PORT_8000_RE =
+  /^https?:\/\/(?:127\.0\.0\.1|localhost):8000(?:\/api(?:\/v1)?)?\/?$/i;
+
+/**
+ * True when a URL points specifically at the default local port-8000 loopback
+ * address, which collides with platform control-plane services inside hosted
+ * dev containers. Non-8000 local ports (e.g. 8001) and remote URLs return false.
+ */
+export function isLoopbackPort8000Url(rawUrl: string | undefined): boolean {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return false;
+  return LOOPBACK_PORT_8000_RE.test(trimmed);
+}
+
+/**
+ * True ONLY when isolated frontend development preview mode is explicitly
+ * enabled (`NEXT_PUBLIC_PREVIEW_MODE=true`), we are NOT in production, no
+ * explicit `BACKEND` rewrite target is set, and `NEXT_PUBLIC_API_BASE_URL` is
+ * either unset, relative, or pointing at the colliding loopback port 8000.
+ */
+export function isIsolatedDevPreviewOverride(
+  rawUrl: string | undefined,
+  previewFlag: string | undefined = process.env.NEXT_PUBLIC_PREVIEW_MODE,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+  backendOverride: string | undefined = process.env.BACKEND,
+): boolean {
+  if (previewFlag !== "true") return false;
+  if (nodeEnv === "production") return false;
+  if ((backendOverride || "").trim()) return false;
+  const configured = rawUrl?.trim();
+  if (!configured || configured.startsWith("/")) return true;
+  return isLoopbackPort8000Url(configured);
+}
+
 export function resolveApiBaseUrl(
   rawUrl: string | undefined,
   isBrowser: boolean,
+  options?: { isolatedPreview?: boolean },
 ): string {
   const configured = rawUrl?.trim();
+  if (
+    options?.isolatedPreview &&
+    (!configured || configured.startsWith("/") || isLoopbackPort8000Url(configured))
+  ) {
+    return isBrowser ? SAME_ORIGIN_API_BASE_URL : LOCAL_PREVIEW_API_BASE_URL;
+  }
   if (configured) {
     return normalizeApiBaseUrl(configured);
   }
   return isBrowser ? SAME_ORIGIN_API_BASE_URL : LOCAL_API_BASE_URL;
 }
 
+const isolatedDevPreviewActive = isIsolatedDevPreviewOverride(
+  process.env.NEXT_PUBLIC_API_BASE_URL,
+  process.env.NEXT_PUBLIC_PREVIEW_MODE,
+  process.env.NODE_ENV,
+  process.env.BACKEND,
+);
+
 export const env = {
   apiBaseUrl: resolveApiBaseUrl(
     process.env.NEXT_PUBLIC_API_BASE_URL,
     typeof window !== "undefined",
+    { isolatedPreview: isolatedDevPreviewActive },
   ),
   appName: process.env.NEXT_PUBLIC_APP_NAME || "DSP AI Indicator",
   tagline: "Complex Analysis. Simple Decisions.",

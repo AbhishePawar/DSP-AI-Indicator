@@ -241,6 +241,9 @@ export default function LoginForm() {
           redirect_uri: redirectUri,
           remember_me: rememberMe,
           next: nextPath,
+          plan: searchParams.get("plan") || undefined,
+          billing: searchParams.get("billing") || undefined,
+          coupon: searchParams.get("coupon") || undefined,
         }),
       );
       window.location.assign(result.authorization_url);

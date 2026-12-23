@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ResearchProgress } from "@/components/research/ResearchProgress";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ds";
 import { ChatWindow } from "@/components/copilot/ChatWindow";
@@ -18,6 +19,12 @@ import type {
   CapabilitiesResponse,
 } from "@/lib/api/compositionTypes";
 import { api } from "@/lib/api/client";
+import { ApiClientError } from "@/lib/api/types";
+import {
+  buildDetailedDspStages,
+  buildSimpleSearchStages,
+  type ResearchProgressStatus,
+} from "@/lib/research/researchProgress";
 import {
   appendExchange,
   conversationToMarkdown,
@@ -95,11 +102,21 @@ export function CopilotLayout() {
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const [streamingHint, setStreamingHint] = useState<string | null>(null);
+  const [progressStatus, setProgressStatus] =
+    useState<ResearchProgressStatus | null>(null);
+  const [progressStartedAt, setProgressStartedAt] = useState<number | null>(
+    null,
+  );
+  const [progressPartialNote, setProgressPartialNote] = useState<string | null>(
+    null,
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedAttempt, setLastFailedAttempt] = useState<{
     text: string;
     questionId: SuggestedQuestion["id"] | "freeform";
   } | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const userCancelledRef = useRef(false);
   const [selectedMode, setSelectedMode] = useState<ResearchModeId>("custom");
   const [capabilities, setCapabilities] = useState<CapabilitiesResponse | null>(null);
   const [context, setContext] = useState<CopilotResearchContext>({
@@ -160,6 +177,34 @@ export function CopilotLayout() {
     }
 
     setActiveId((current) => current ?? conversations[0]?.id ?? null);
+
+    try {
+      const pendingRaw = window.sessionStorage.getItem(
+        "dsp.pendingFrontPagePrompt",
+      );
+      if (pendingRaw) {
+        window.sessionStorage.removeItem("dsp.pendingFrontPagePrompt");
+        const parsed = JSON.parse(pendingRaw) as {
+          prompt?: unknown;
+          mode?: unknown;
+        };
+        if (typeof parsed.prompt === "string" && parsed.prompt.trim()) {
+          setDraft(parsed.prompt.trim());
+        }
+        if (
+          parsed.mode === "quick" ||
+          parsed.mode === "deep" ||
+          parsed.mode === "buffett" ||
+          parsed.mode === "dcf" ||
+          parsed.mode === "compare" ||
+          parsed.mode === "custom"
+        ) {
+          setSelectedMode(parsed.mode);
+        }
+      }
+    } catch {
+      // Ignore storage parsing errors in restricted browsing modes.
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bootstrap once
   }, []);
 
@@ -227,10 +272,27 @@ export function CopilotLayout() {
 
   const completeDspHref = resolveCompleteDspUrl(context.ticker);
 
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const handleCancelRequest = useCallback(() => {
+    if (!abortControllerRef.current) return;
+    userCancelledRef.current = true;
+    abortControllerRef.current.abort();
+  }, []);
+
   const respond = useCallback(
     (userText: string, questionId: SuggestedQuestion["id"] | "freeform") => {
       const displayQuestion = userText.trim();
       if (!active || busy || !displayQuestion) return;
+
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      userCancelledRef.current = false;
 
       const modeConfig = getResearchMode(selectedMode);
       const resolvedMode =
@@ -244,7 +306,10 @@ export function CopilotLayout() {
       setTyping(true);
       setDraft("");
       setErrorMessage(null);
+      setProgressPartialNote(null);
       setLastFailedAttempt(null);
+      setProgressStatus("running");
+      setProgressStartedAt(Date.now());
       setStreamingHint(`Running ${modeConfig.label} via DSP engines…`);
 
       const analysePayload =
@@ -283,9 +348,12 @@ export function CopilotLayout() {
             workspace: "company_workspace",
             buffett_mode: useBuffettMode,
           },
-          { token: session?.accessToken },
+          { token: session?.accessToken, signal: controller.signal },
         )
         .then((payload) => {
+          if (abortControllerRef.current === controller) {
+            abortControllerRef.current = null;
+          }
           const result = payload.result;
           const answer = result?.answer || "Data unavailable.";
           setStreamingHint(null);
@@ -310,14 +378,41 @@ export function CopilotLayout() {
           if (result?.conversation_id) {
             setActiveId((id) => (id === active.id ? result.conversation_id! : id));
           }
+          if (result?.unavailable) {
+            setProgressStatus("partial");
+            setProgressPartialNote(
+              "Some DSP evidence engines were unavailable for this query. Missing metrics were not fabricated.",
+            );
+            setLastFailedAttempt({ text: displayQuestion, questionId });
+          } else {
+            setProgressStatus("completed");
+          }
           setTyping(false);
         })
-        .catch(() => {
+        .catch((err) => {
+          if (abortControllerRef.current === controller) {
+            abortControllerRef.current = null;
+          }
           setStreamingHint(null);
-          setErrorMessage(
-            "Unable to reach the DSP research service. Your question was preserved — retry when ready.",
-          );
           setLastFailedAttempt({ text: displayQuestion, questionId });
+
+          if (userCancelledRef.current) {
+            setProgressStatus("cancelled");
+            setErrorMessage(null);
+            setTyping(false);
+            return;
+          }
+
+          const isTimeout =
+            err instanceof ApiClientError &&
+            (err.status === 408 || err.status === 504);
+
+          setProgressStatus(isTimeout ? "timeout" : "error");
+          setErrorMessage(
+            isTimeout
+              ? "The DSP research request timed out before returning a response. Your question was preserved — retry when ready."
+              : "Unable to reach the DSP research service. Your question was preserved — retry when ready.",
+          );
           setConversations((current) =>
             current.map((conversation) =>
               conversation.id === active.id
@@ -371,16 +466,33 @@ export function CopilotLayout() {
     setActiveId(next.id);
     setDraft("");
     setErrorMessage(null);
+    setProgressStatus(null);
+    setProgressPartialNote(null);
     setLastFailedAttempt(null);
     setLatestCitations(undefined);
   }
 
-  async function handleDeleteActive() {
-    if (!active || busy) return;
+  function handlePinConversation(id: string) {
+    setConversations((current) =>
+      current.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)),
+    );
+  }
+
+  function handleRenameConversation(id: string, title: string) {
+    const cleaned = title.trim();
+    if (!cleaned) return;
+    setConversations((current) =>
+      current.map((c) => (c.id === id ? { ...c, title: cleaned } : c)),
+    );
+  }
+
+  async function handleDeleteById(id: string) {
+    if (busy) return;
     setDeleting(true);
-    if (serverConversationId) {
+    const srvId = serverIds[id];
+    if (srvId) {
       try {
-        await api.copilotHistoryDelete(serverConversationId, {
+        await api.copilotHistoryDelete(srvId, {
           token: session?.accessToken,
         });
       } catch {
@@ -388,15 +500,24 @@ export function CopilotLayout() {
       }
     }
     setConversations((current) => {
-      const next = current.filter((c) => c.id !== active.id);
+      const next = current.filter((c) => c.id !== id);
       return next.length ? next : [createConversation()];
     });
-    setActiveId(null);
-    setDraft("");
-    setErrorMessage(null);
-    setLastFailedAttempt(null);
-    setLatestCitations(undefined);
+    if (active?.id === id) {
+      setActiveId(null);
+      setDraft("");
+      setErrorMessage(null);
+      setProgressStatus(null);
+      setProgressPartialNote(null);
+      setLastFailedAttempt(null);
+      setLatestCitations(undefined);
+    }
     setDeleting(false);
+  }
+
+  async function handleDeleteActive() {
+    if (!active || busy) return;
+    await handleDeleteById(active.id);
   }
 
   function clearResearchContext() {
@@ -485,10 +606,15 @@ export function CopilotLayout() {
               setActiveId(id);
               setDraft("");
               setErrorMessage(null);
+              setProgressStatus(null);
+              setProgressPartialNote(null);
               setLastFailedAttempt(null);
               setLatestCitations(undefined);
             }}
             onNew={handleNew}
+            onPin={handlePinConversation}
+            onRename={handleRenameConversation}
+            onDelete={(id) => void handleDeleteById(id)}
           />
           <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
             <summary className="cursor-pointer text-sm font-medium text-[var(--fg)]">
@@ -537,12 +663,6 @@ export function CopilotLayout() {
             </Alert>
           ) : null}
 
-          {streamingHint ? (
-            <p role="status" className="text-xs text-[var(--muted)]">
-              {streamingHint}
-            </p>
-          ) : null}
-
           <ChatWindow
             messages={active?.messages ?? []}
             typing={typing}
@@ -557,6 +677,58 @@ export function CopilotLayout() {
             onClearContext={context.hasSession ? clearResearchContext : undefined}
             errorMessage={errorMessage}
             onRetry={lastFailedAttempt ? handleRetry : undefined}
+            progressSlot={
+              typing ||
+              progressStatus === "cancelled" ||
+              progressStatus === "partial" ? (
+                <ResearchProgress
+                  mode={
+                    selectedMode === "deep" ||
+                    selectedMode === "buffett" ||
+                    selectedMode === "dcf"
+                      ? "detailed"
+                      : "simple"
+                  }
+                  status={progressStatus ?? "running"}
+                  currentActivity={
+                    progressStatus === "cancelled"
+                      ? "Stopped waiting for DSP Copilot response"
+                      : progressStatus === "partial"
+                        ? "Partial DSP evidence returned"
+                        : streamingHint ?? "Retrieving evidence from DSP engines…"
+                  }
+                  subjectLabel={context.ticker}
+                  startedAt={progressStartedAt}
+                  completedSteps={null}
+                  totalSteps={null}
+                  stages={
+                    selectedMode === "deep" ||
+                    selectedMode === "buffett" ||
+                    selectedMode === "dcf"
+                      ? buildDetailedDspStages({
+                          status: progressStatus ?? "running",
+                          symbol: context.ticker,
+                          companyName: context.company,
+                          exchange: context.exchange,
+                        })
+                      : buildSimpleSearchStages({
+                          status: progressStatus ?? "running",
+                          hasSymbol: Boolean(context.ticker),
+                        })
+                  }
+                  onCancel={typing ? handleCancelRequest : undefined}
+                  cancelLabel="Stop waiting"
+                  cancellationNote={
+                    progressStatus === "cancelled"
+                      ? "Stopped waiting and aborted the browser request. Any backend compute already queued may still finish server-side."
+                      : "Stops waiting and aborts the browser request."
+                  }
+                  partialDataNote={progressPartialNote}
+                  onRetry={lastFailedAttempt ? handleRetry : undefined}
+                  testId="copilot-research-progress"
+                />
+              ) : null
+            }
           />
 
           <details className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">

@@ -2,6 +2,11 @@ import {
   downloadText,
   type ExportFormatId,
 } from "@/lib/analysis/sprint7Reports";
+import {
+  escapeCsvCell,
+  escapeHtml,
+  EXPORT_HTML_CSP_META,
+} from "@/lib/launch/safeText";
 import type { PortfolioWorkspaceView } from "./portfolioWorkspace";
 
 export type PortfolioReportKind =
@@ -9,11 +14,6 @@ export type PortfolioReportKind =
   | "allocation_report"
   | "risk_report"
   | "watchlist_report";
-
-function csvEscape(value: string): string {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
-}
 
 function buildMarkdown(
   view: PortfolioWorkspaceView,
@@ -62,13 +62,14 @@ function buildHtml(
   view: PortfolioWorkspaceView,
   kind: PortfolioReportKind,
 ): string {
+  const safeKind = escapeHtml(kind);
   const rows = view.holdings
     .map(
       (h) =>
-        `<tr><td>${h.symbol}</td><td>${h.name}</td><td>${h.sector}</td><td>${h.weight ?? "Unavailable"}</td><td>${h.marginOfSafety ?? "Unavailable"}</td></tr>`,
+        `<tr><td>${escapeHtml(h.symbol)}</td><td>${escapeHtml(h.name)}</td><td>${escapeHtml(h.sector)}</td><td>${escapeHtml(h.weight ?? "Unavailable")}</td><td>${escapeHtml(h.marginOfSafety ?? "Unavailable")}</td></tr>`,
     )
     .join("");
-  return `<!doctype html><html><head><meta charset="utf-8"/><title>${kind}</title></head><body><h1>Portfolio Report: ${kind}</h1><table><thead><tr><th>Symbol</th><th>Name</th><th>Sector</th><th>Weight %</th><th>MOS %</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"/>${EXPORT_HTML_CSP_META}<title>${safeKind}</title></head><body><h1>Portfolio Report: ${safeKind}</h1><table><thead><tr><th>Symbol</th><th>Name</th><th>Sector</th><th>Weight %</th><th>MOS %</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
 }
 
 function buildCsv(view: PortfolioWorkspaceView): string {
@@ -82,7 +83,7 @@ function buildCsv(view: PortfolioWorkspaceView): string {
       String(h.marginOfSafety ?? "Unavailable"),
     ]),
   ];
-  return rows.map((r) => r.map(csvEscape).join(",")).join("\n");
+  return rows.map((r) => r.map((cell) => escapeCsvCell(cell)).join(",")).join("\n");
 }
 
 export function exportPortfolioReport(

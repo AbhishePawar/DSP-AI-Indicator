@@ -1,30 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { AuthCard, AuthShell } from "@/components/auth";
-import { WorkspaceLoading } from "@/components/loading/WorkspaceLoading";
-
-import LoginForm from "./LoginForm";
-
-export const dynamic = "force-dynamic";
+import { StitchPricingAuthPage } from "@/components/stitch/StitchPricingAuthPage";
 
 export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in securely with Google",
+  title: "Sign In",
+  description: "Sign in to DSP AI Indicator via Google OAuth or verified account credentials.",
 };
 
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <AuthShell>
-          <AuthCard title="Sign in" description="Loading sign-in form…">
-            <WorkspaceLoading label="Loading sign in…" />
-          </AuthCard>
-        </AuthShell>
-      }
-    >
-      <LoginForm />
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg)]" />}>
+      <StitchPricingAuthPage initialSection="login" />
     </Suspense>
   );
 }

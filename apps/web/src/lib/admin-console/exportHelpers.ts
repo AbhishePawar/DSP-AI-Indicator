@@ -3,19 +3,30 @@
  * No client-side aggregation or invented metrics.
  */
 
+import { escapeCsvCell, safeDownloadFilename } from "@/lib/launch/safeText";
+
 export function downloadText(
   filename: string,
   content: string,
   mime = "text/plain;charset=utf-8",
 ): void {
   if (typeof document === "undefined") return;
-  const blob = new Blob([content], { type: mime });
+  const safeMime =
+    /^text\/html\b|^image\/svg\+xml\b|^application\/xhtml\+xml\b/i.test(
+      mime.trim(),
+    )
+      ? "text/plain;charset=utf-8"
+      : mime;
+  const blob = new Blob([content], { type: safeMime });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeDownloadFilename(filename, "dsp-admin-export.txt");
+    a.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function toJsonSnapshot(payload: unknown): string {
@@ -47,11 +58,10 @@ export function recordsToCsv(records: unknown[]): string {
         : typeof value === "object"
           ? JSON.stringify(value)
           : String(value);
-    if (/[",\n]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
-    return text;
+    return escapeCsvCell(text);
   };
   const lines = [
-    keys.join(","),
+    keys.map((k) => escapeCsvCell(k)).join(","),
     ...rows.map((row) => keys.map((k) => escape(row[k])).join(",")),
   ];
   return `${lines.join("\n")}\n`;

@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const ReviewTemplatesWorkspace = dynamic(
   () =>
-    import("@/components/advisor/ClientReview").then((m) => m.ReviewTemplatesWorkspace),
+    import("@/components/advisor/ClientReview").then((m) => ({ default: m.ReviewTemplatesWorkspace })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

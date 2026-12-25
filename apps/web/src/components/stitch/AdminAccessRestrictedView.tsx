@@ -44,7 +44,7 @@ export function AdminAccessRestrictedView({
           </div>
         </div>
 
-        <div className="mt-6 grid gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4 text-xs sm:grid-cols-2">
+        <div className="mt-6 grid gap-3 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-4 text-xs sm:grid-cols-2">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
               Active Account
@@ -84,7 +84,7 @@ export function AdminAccessRestrictedView({
           <Link
             href="/dashboard"
             data-testid="restricted-return-dashboard"
-            className="inline-flex min-h-10 items-center gap-2 rounded-[8px] bg-[#14243B] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1e3352]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
           >
             <Home className="size-4" aria-hidden />
             <span>Return to Research Home</span>
@@ -92,7 +92,7 @@ export function AdminAccessRestrictedView({
           <button
             type="button"
             onClick={() => router.back()}
-            className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
           >
             <ArrowLeft className="size-4" aria-hidden />
             <span>Go Back</span>

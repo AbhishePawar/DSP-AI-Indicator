@@ -1264,7 +1264,7 @@ export function StockResearchReport({
               ))}
             </ul>
           ) : (
-            <p className="rounded-2xl border border-[#e2e8f0] bg-white px-5 py-4 text-sm text-[#64748b] dark:border-[#1e2538] dark:bg-[#111520]">
+            <p className="rounded-2xl border border-[#e2e8f0] bg-white px-5 py-4 text-sm text-[#526174] dark:border-[#1e2538] dark:bg-[#111520] dark:text-[#94a3b8]">
               Supporting evidence unavailable.
             </p>
           )}
@@ -1288,7 +1288,7 @@ export function StockResearchReport({
               ))}
             </ul>
           ) : (
-            <p className="rounded-2xl border border-[#e2e8f0] bg-white px-5 py-4 text-sm text-[#64748b] dark:border-[#1e2538] dark:bg-[#111520]">
+            <p className="rounded-2xl border border-[#e2e8f0] bg-white px-5 py-4 text-sm text-[#526174] dark:border-[#1e2538] dark:bg-[#111520] dark:text-[#94a3b8]">
               Opposing points unavailable.
             </p>
           )}
@@ -1367,7 +1367,7 @@ export function StockResearchReport({
               <div className="mt-4 space-y-4">
                 <Suspense
                   fallback={
-                    <p className="text-xs text-[#64748b]">
+                    <p className="text-xs text-[#526174] dark:text-[#94a3b8]">
                       Loading detailed breakdown…
                     </p>
                   }
@@ -1459,7 +1459,7 @@ export function StockResearchReport({
             />
             <Suspense
               fallback={
-                <p className="text-xs text-[#64748b]">Loading peers…</p>
+                <p className="text-xs text-[#526174] dark:text-[#94a3b8]">Loading peers…</p>
               }
             >
               <PeersSection view={view} />
@@ -1475,7 +1475,7 @@ export function StockResearchReport({
             />
             <Suspense
               fallback={
-                <p className="text-xs text-[#64748b]">Loading ownership…</p>
+                <p className="text-xs text-[#526174] dark:text-[#94a3b8]">Loading ownership…</p>
               }
             >
               <OwnershipSection view={view} />
@@ -1490,7 +1490,7 @@ export function StockResearchReport({
               subtitle="Verified company news and market updates"
             />
             <Suspense
-              fallback={<p className="text-xs text-[#64748b]">Loading news…</p>}
+              fallback={<p className="text-xs text-[#526174] dark:text-[#94a3b8]">Loading news…</p>}
             >
               <NewsSection view={view} />
             </Suspense>

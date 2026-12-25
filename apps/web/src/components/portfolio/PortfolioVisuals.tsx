@@ -152,13 +152,13 @@ export function PortfolioRiskHeatmap({
         >
           {symbols.map((sym, i) => {
             const score = scores[i] ?? 0;
-            const opacity = Math.min(0.15 + score / 100, 0.85);
+            const tintPct = Math.round(10 + Math.min(Math.max(score, 0), 100) * 0.16);
             return (
               <div
                 key={sym}
                 role="listitem"
-                className="flex min-h-16 flex-col justify-center rounded-md border border-[var(--border)] p-2 text-center text-sm"
-                style={{ backgroundColor: `color-mix(in srgb, var(--accent) ${opacity * 100}%, transparent)` }}
+                className="flex min-h-16 flex-col justify-center rounded-md border border-[var(--border)] p-2 text-center text-sm text-[var(--fg)]"
+                style={{ backgroundColor: `color-mix(in srgb, var(--accent) ${tintPct}%, var(--surface))` }}
               >
                 <span className="font-medium">{sym}</span>
                 <span className="text-xs text-[var(--muted)]">{score.toFixed(0)}</span>

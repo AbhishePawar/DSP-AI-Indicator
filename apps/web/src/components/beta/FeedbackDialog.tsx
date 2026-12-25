@@ -32,7 +32,7 @@ export function FeedbackButton() {
   return (
     <button
       type="button"
-      className="fixed bottom-5 left-5 z-40 min-h-11 rounded-md border border-[var(--accent)] bg-[var(--surface)] px-4 py-2 text-sm font-medium shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] md:left-auto md:right-28"
+      className="fixed bottom-2 right-3 z-40 min-h-8 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]/95 px-3 py-1 text-xs font-medium text-[var(--on-surface)] shadow-[var(--shadow-sm)] backdrop-blur-sm transition-colors duration-[120ms] ease-out hover:border-[var(--secondary-brand)] hover:text-[var(--secondary-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-brand)]"
       aria-haspopup="dialog"
       onClick={() => openFeedback()}
     >

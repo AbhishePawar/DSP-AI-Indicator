@@ -94,7 +94,7 @@ export function StitchMultiAssetScreener() {
               onClick={() =>
                 router.push(`/analysis/compare?tickers=${encodeURIComponent(selectedTickers.join(","))}`)
               }
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#116C70] px-3.5 text-xs font-semibold text-white"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--secondary-brand)] px-3.5 text-xs font-semibold text-[var(--on-secondary)] hover:opacity-90"
             >
               <GitCompareArrows className="size-3.5" aria-hidden />
               <span>Compare Selected ({selectedTickers.length})</span>
@@ -130,9 +130,9 @@ export function StitchMultiAssetScreener() {
               role="tab"
               aria-selected={filters.assetClass === tab.id}
               onClick={() => setFilters((f) => ({ ...f, assetClass: tab.id }))}
-              className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                 filters.assetClass === tab.id
-                  ? "bg-[#14243B] text-white"
+                  ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
@@ -342,7 +342,7 @@ export function StitchMultiAssetScreener() {
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={buildAnalysisUrl({ symbol: row.ticker, mode: "full" })}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-semibold text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                       >
                         <span>Analyze</span>
                         <ArrowRight className="size-3" aria-hidden />

@@ -226,9 +226,9 @@ export function StitchPricingAuthPage({
                   setAuthMode("login");
                   setAuthError(null);
                 }}
-                className={`rounded-[6px] px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-[8px] px-4 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                   authMode === "login"
-                    ? "bg-[#14243B] text-white"
+                    ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                     : "text-[var(--muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -243,9 +243,9 @@ export function StitchPricingAuthPage({
                   setAuthMode("register");
                   setAuthError(null);
                 }}
-                className={`rounded-[6px] px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-[8px] px-4 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                   authMode === "register"
-                    ? "bg-[#14243B] text-white"
+                    ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                     : "text-[var(--muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -268,7 +268,7 @@ export function StitchPricingAuthPage({
               data-testid="google-oauth-button"
               disabled={oauthLoading}
               onClick={() => void handleGoogleOAuth()}
-              className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] disabled:opacity-60"
+              className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-4 text-sm font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)] disabled:opacity-60"
             >
               <Globe className="size-4 text-[var(--accent)]" aria-hidden />
               <span>{oauthLoading ? "Connecting to Google…" : "Continue with Google"}</span>
@@ -369,12 +369,12 @@ export function StitchPricingAuthPage({
                 type="submit"
                 data-testid="auth-submit-button"
                 disabled={submitting}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-[#14243B] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1e3352] disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 disabled:opacity-60"
               >
                 {authMode === "register" ? (
                   <UserPlus className="size-4" aria-hidden />
                 ) : (
-                  <ShieldCheck className="size-4 text-[#C8A24A]" aria-hidden />
+                  <ShieldCheck className="size-4" aria-hidden />
                 )}
                 <span>
                   {submitting
@@ -407,9 +407,9 @@ export function StitchPricingAuthPage({
                   type="button"
                   data-testid="billing-monthly"
                   onClick={() => setCycle("monthly")}
-                  className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                     cycle === "monthly"
-                      ? "bg-[#14243B] text-white"
+                      ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                       : "text-[var(--muted)] hover:text-[var(--fg)]"
                   }`}
                 >
@@ -419,14 +419,20 @@ export function StitchPricingAuthPage({
                   type="button"
                   data-testid="billing-annual"
                   onClick={() => setCycle("annual")}
-                  className={`inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                     cycle === "annual"
-                      ? "bg-[#116C70] text-white"
+                      ? "bg-[var(--secondary-brand)] text-[var(--on-secondary)] hover:opacity-90"
                       : "text-[var(--muted)] hover:text-[var(--fg)]"
                   }`}
                 >
                   <span>Annual</span>
-                  <span className="rounded-full bg-[#C8A24A]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#C8A24A]">
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                      cycle === "annual"
+                        ? "bg-[var(--on-secondary)]/15 text-[var(--on-secondary)]"
+                        : "bg-[var(--dsp-gold-soft)] text-[var(--dsp-gold-text)]"
+                    }`}
+                  >
                     Save ~17%
                   </span>
                 </button>
@@ -442,9 +448,9 @@ export function StitchPricingAuthPage({
                     type="button"
                     data-testid={`currency-${curr}`}
                     onClick={() => setCurrency(curr)}
-                    className={`rounded-[6px] px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
+                    className={`rounded-[8px] px-3 py-1.5 font-mono text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                       currency === curr
-                        ? "bg-[#14243B] text-white"
+                        ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                         : "text-[var(--muted)] hover:text-[var(--fg)]"
                     }`}
                   >
@@ -553,9 +559,9 @@ export function StitchPricingAuthPage({
                       setAuthMode("register");
                       document.getElementById("account-access")?.scrollIntoView({ behavior: "smooth" });
                     }}
-                    className={`mt-6 inline-flex min-h-10 w-full items-center justify-center rounded-[8px] px-4 text-xs font-semibold transition-colors ${
+                    className={`mt-6 inline-flex min-h-10 w-full items-center justify-center rounded-[8px] px-4 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                       isHighlighted
-                        ? "bg-[#116C70] text-white hover:bg-[#0d5558]"
+                        ? "bg-[var(--secondary-brand)] text-[var(--on-secondary)] hover:opacity-90"
                         : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg)] hover:border-[var(--accent)]"
                     }`}
                   >
@@ -576,7 +582,7 @@ export function StitchPricingAuthPage({
             className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] px-5 py-4"
           >
             <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-              <Tag className="size-4 text-[var(--dsp-gold)]" aria-hidden />
+              <Tag className="size-4 text-[var(--dsp-gold-text)]" aria-hidden />
               <span>Have an institutional or research promo code? Validate via billing API:</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -586,12 +592,12 @@ export function StitchPricingAuthPage({
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 placeholder="Enter promo code"
                 aria-label="Promo code"
-                className="min-h-9 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--fg)] outline-none focus:border-[var(--accent)]"
+                className="min-h-9 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-xs text-[var(--fg)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="submit"
                 disabled={promoChecking || !promoCode.trim()}
-                className="inline-flex min-h-9 items-center rounded-[8px] bg-[#14243B] px-3.5 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex min-h-9 items-center rounded-[8px] bg-[var(--primary)] px-3.5 text-xs font-semibold text-[var(--on-primary)] hover:opacity-90 disabled:opacity-50"
               >
                 {promoChecking ? "Checking…" : "Validate"}
               </button>
@@ -634,7 +640,7 @@ export function StitchPricingAuthPage({
             </table>
           </div>
 
-          <p className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-[11px] leading-relaxed text-[var(--muted)]">
+          <p className="rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-[11px] leading-relaxed text-[var(--muted)]">
             {COMMERCIAL_PRICING_DISCLOSURE}
           </p>
         </section>

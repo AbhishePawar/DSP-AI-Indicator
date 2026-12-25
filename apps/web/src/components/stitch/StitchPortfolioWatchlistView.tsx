@@ -137,7 +137,7 @@ export function StitchPortfolioWatchlistView() {
             onClick={() =>
               router.push(`/analysis/compare?tickers=${encodeURIComponent(compareTickers.join(","))}`)
             }
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#116C70] px-3.5 text-xs font-semibold text-white"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--secondary-brand)] px-3.5 text-xs font-semibold text-[var(--on-secondary)] hover:opacity-90"
           >
             <GitCompareArrows className="size-3.5" aria-hidden />
             <span>Compare Top {compareTickers.length}</span>
@@ -173,8 +173,8 @@ export function StitchPortfolioWatchlistView() {
           role="tab"
           aria-selected={tab === "portfolio"}
           onClick={() => setTab("portfolio")}
-          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-4 text-xs font-semibold transition-colors ${
-            tab === "portfolio" ? "bg-[#14243B] text-white" : "text-[var(--muted)] hover:text-[var(--fg)]"
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-4 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
+            tab === "portfolio" ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90" : "text-[var(--muted)] hover:text-[var(--fg)]"
           }`}
         >
           <Briefcase className="size-3.5" aria-hidden />
@@ -185,8 +185,8 @@ export function StitchPortfolioWatchlistView() {
           role="tab"
           aria-selected={tab === "watchlist"}
           onClick={() => setTab("watchlist")}
-          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-4 text-xs font-semibold transition-colors ${
-            tab === "watchlist" ? "bg-[#14243B] text-white" : "text-[var(--muted)] hover:text-[var(--fg)]"
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-4 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
+            tab === "watchlist" ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90" : "text-[var(--muted)] hover:text-[var(--fg)]"
           }`}
         >
           <Bookmark className="size-3.5" aria-hidden />
@@ -231,7 +231,7 @@ export function StitchPortfolioWatchlistView() {
               <button
                 type="submit"
                 data-testid="portfolio-add-button"
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 text-xs font-semibold text-white hover:bg-[#1e3352]"
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
               >
                 <Plus className="size-3.5" aria-hidden />
                 <span>Add Holding</span>
@@ -239,41 +239,41 @@ export function StitchPortfolioWatchlistView() {
             </form>
 
             {/* Holdings Table */}
-            <div className="overflow-x-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
-              <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+            <div className="overflow-x-auto rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)]">
+              <table className="w-full min-w-[520px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                    <th className="px-4 py-3">Security</th>
-                    <th className="px-4 py-3">Sector</th>
-                    <th className="px-4 py-3 text-right">Qty</th>
-                    <th className="px-4 py-3 text-right">Avg Cost</th>
-                    <th className="px-4 py-3 text-right">Cost Basis</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
+                  <tr className="border-b border-[var(--outline-variant)] bg-[var(--surface-container-low)] font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--on-surface-variant)]">
+                    <th className="px-3 py-2.5">Security</th>
+                    <th className="px-3 py-2.5">Sector</th>
+                    <th className="px-3 py-2.5 text-right">Qty</th>
+                    <th className="px-3 py-2.5 text-right">Avg Cost</th>
+                    <th className="px-3 py-2.5 text-right">Cost Basis</th>
+                    <th className="px-3 py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[var(--border)]">
+                <tbody className="divide-y divide-[var(--outline-variant)]/70">
                   {holdings.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-[var(--muted)]">
+                      <td colSpan={6} className="px-3 py-10 text-center text-xs text-[var(--muted)]">
                         Your portfolio is currently empty. Add your holdings above to inspect sector weights and run DSP research on each position.
                       </td>
                     </tr>
                   ) : (
                     holdings.map((h) => (
-                      <tr key={h.id}>
-                        <td className="px-4 py-3">
+                      <tr key={h.id} className="transition-colors duration-[120ms] ease-out hover:bg-[var(--surface-container-low)]/60">
+                        <td className="px-3 py-2.5">
                           <div className="font-semibold text-[var(--fg)]">{h.name}</div>
                           <div className="font-mono text-[11px] text-[var(--muted)]">{h.ticker}</div>
                         </td>
-                        <td className="px-4 py-3 text-[var(--muted)]">{h.sector}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums">{h.quantity}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        <td className="px-3 py-2.5 text-[var(--muted)]">{h.sector}</td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums">{h.quantity}</td>
+                        <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
                           ₹{h.avgCost.toLocaleString("en-IN")}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums">
+                        <td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
                           ₹{Math.round(h.quantity * h.avgCost).toLocaleString("en-IN")}
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-2">
                             <Link
                               href={buildAnalysisUrl({ symbol: h.ticker, mode: "full" })}
@@ -351,7 +351,7 @@ export function StitchPortfolioWatchlistView() {
             />
             <button
               type="submit"
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 text-xs font-semibold text-white hover:bg-[#1e3352]"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
             >
               <Plus className="size-3.5" aria-hidden />
               <span>Add to Watchlist</span>

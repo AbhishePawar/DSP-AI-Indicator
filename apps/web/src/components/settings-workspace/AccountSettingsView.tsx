@@ -172,7 +172,7 @@ export function AccountSettingsView() {
             onClick={() => void handleSave()}
             disabled={saving}
             data-testid="save-settings-btn"
-            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#1e3454] disabled:opacity-60 dark:bg-[#B7C7E5] dark:text-[#031427]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-bold text-[var(--on-primary)] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             <Save className="size-3.5" aria-hidden />
             {saving ? "Saving…" : "Save Preferences"}

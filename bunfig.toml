@@ -1,0 +1,5 @@
+[install]
+# Prefer cached package manifests and tarballs on startup to avoid unnecessary
+# registry round-trips during container boot.
+prefer = "offline"
+auto = "disable"

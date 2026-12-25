@@ -188,7 +188,7 @@ export function ResultConversation({
   return (
     <div className="flex min-h-screen flex-col overflow-hidden bg-[var(--surface)]">
       {exampleMode && !view ? (
-        <div className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-center text-xs font-medium text-amber-800">
+        <div className="border-b border-[var(--warning-border)] bg-[var(--warning-bg)] px-5 py-2 text-center text-xs font-medium text-[var(--warning-fg)]">
           Example data shown for layout preview. Live analysis data will replace this automatically.
         </div>
       ) : null}
@@ -267,13 +267,13 @@ export function ResultConversation({
                     DSP AI is researching…
                   </p>
                 ) : turn.status === "error" ? (
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-3">
-                    <p className="text-sm text-red-700">{turn.errorMessage}</p>
+                  <div className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3">
+                    <p className="text-sm text-[var(--danger-fg)]">{turn.errorMessage}</p>
                     {canAskBackend ? (
                       <button
                         type="button"
                         onClick={() => retry(turn)}
-                        className="mt-2 text-xs font-medium text-red-700 hover:underline"
+                        className="mt-2 text-xs font-medium text-[var(--danger-fg)] hover:underline"
                       >
                         Retry
                       </button>
@@ -339,7 +339,7 @@ export function ResultConversation({
             type="submit"
             disabled={!draft.trim() || askMutation.isPending}
             aria-label="Send follow-up"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white hover:opacity-90 disabled:opacity-40"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90 disabled:opacity-40"
           >
             <ArrowUp className="size-4" />
           </button>
@@ -370,7 +370,7 @@ function UserBubble({ text, caption }: { text: string; caption?: string }) {
 function AssistantBubble({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-semibold text-white">
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-semibold text-[var(--accent-fg)]">
         D
       </div>
       <div className="min-w-0 flex-1">{children}</div>

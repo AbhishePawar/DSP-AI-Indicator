@@ -62,7 +62,7 @@ export function IssueCard({
           <Badge tone="neutral">{issue.component}</Badge>
         </div>
         <p className="text-xs text-[var(--muted)]">
-          Updated {new Date(issue.updatedAt).toLocaleString()}
+          Updated {new Date(issue.updatedAt).toLocaleString("en-IN", { timeZone: "UTC" })}
         </p>
         <label className="block text-xs">
           Status
@@ -97,7 +97,7 @@ export function FeedbackListCard({ item }: { item: FeedbackRecord }) {
         <p>{item.description}</p>
         <p className="text-xs text-[var(--muted)]">{item.trustNote}</p>
         <p className="text-xs text-[var(--muted)]">
-          v{item.appVersion} · {new Date(item.createdAt).toLocaleString()}
+          v{item.appVersion} · {new Date(item.createdAt).toLocaleString("en-IN", { timeZone: "UTC" })}
         </p>
       </CardBody>
     </Card>

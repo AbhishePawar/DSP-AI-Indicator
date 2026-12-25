@@ -184,7 +184,7 @@ export function StitchDetailedDspReport({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#14243B] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#C8A24A]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--on-primary)]">
                 <ShieldCheck className="size-3" aria-hidden />
                 {simpleMode ? "Simple Search Brief" : "17-Section Detailed DSP AI Report"}
               </span>
@@ -193,7 +193,13 @@ export function StitchDetailedDspReport({
               </span>
               {view.analysedAt ? (
                 <span className="font-mono text-[11px] text-[var(--muted)]">
-                  As of {new Date(view.analysedAt).toLocaleDateString()}
+                  As of{" "}
+                  {new Date(view.analysedAt).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
                 </span>
               ) : null}
             </div>
@@ -228,12 +234,12 @@ export function StitchDetailedDspReport({
             type="button"
             data-testid="report-save-button"
             onClick={() => handleSaveToLibrary()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#14243B] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e3352]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-3.5 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
           >
             {saved ? (
-              <BookmarkCheck className="size-3.5 text-[#2DD4BF]" aria-hidden />
+              <BookmarkCheck className="size-3.5" aria-hidden />
             ) : (
-              <BookmarkPlus className="size-3.5 text-[#C8A24A]" aria-hidden />
+              <BookmarkPlus className="size-3.5" aria-hidden />
             )}
             <span>{saved ? "Saved to Library" : "Save Report"}</span>
           </button>
@@ -242,7 +248,7 @@ export function StitchDetailedDspReport({
             type="button"
             data-testid="report-share-button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
           >
             <Share2 className="size-3.5 text-[var(--accent)]" aria-hidden />
             <span>Share Report</span>
@@ -250,7 +256,7 @@ export function StitchDetailedDspReport({
 
           <Link
             href={`/analysis/compare?tickers=${encodeURIComponent(view.ticker)}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
           >
             <GitCompareArrows className="size-3.5 text-[var(--accent)]" aria-hidden />
             <span>Compare Peers</span>
@@ -259,7 +265,7 @@ export function StitchDetailedDspReport({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
           >
             <Printer className="size-3.5" aria-hidden />
             <span>Print / PDF</span>
@@ -269,7 +275,7 @@ export function StitchDetailedDspReport({
             type="button"
             disabled={analyzing}
             onClick={onRefresh}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--muted)] transition-colors hover:text-[var(--fg)] disabled:opacity-50"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--muted)] transition-colors duration-[120ms] ease-out hover:text-[var(--fg)] disabled:opacity-50"
           >
             <RefreshCw className={`size-3.5 ${analyzing ? "animate-spin" : ""}`} aria-hidden />
             <span>Refresh</span>
@@ -314,7 +320,7 @@ export function StitchDetailedDspReport({
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className="flex items-start gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
+                className="flex items-start gap-2 rounded-[8px] px-2 py-1.5 text-xs text-[var(--muted)] transition-colors duration-[120ms] ease-out hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
               >
                 <span className="font-mono text-[10px] text-[var(--accent)]">{sec.number}</span>
                 <span className="line-clamp-1">{sec.title}</span>
@@ -365,7 +371,7 @@ export function StitchDetailedDspReport({
 
               {/* Interactive DCF Sensitivity Sliders embedded inside Section 12 */}
               {sec.id === "valuation-dcf" ? (
-                <div className="mt-5 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                <div className="mt-5 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-[var(--fg)]">
                     <Sliders className="size-3.5 text-[var(--accent)]" aria-hidden />
                     <span>Interactive DCF Sensitivity Explorer (Illustrative Scenario Model)</span>
@@ -453,7 +459,7 @@ export function StitchDetailedDspReport({
                   key={prompt}
                   type="button"
                   onClick={() => onFollowUpPrompt(prompt)}
-                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 >
                   {prompt}
                 </button>
@@ -480,7 +486,7 @@ export function StitchDetailedDspReport({
                 type="button"
                 onClick={() => setShareOpen(false)}
                 aria-label="Close share dialog"
-                className="rounded-[6px] p-1 text-[var(--muted)] hover:text-[var(--fg)]"
+                className="rounded-[8px] p-1 text-[var(--muted)] hover:text-[var(--fg)]"
               >
                 <X className="size-4" />
               </button>
@@ -494,9 +500,7 @@ export function StitchDetailedDspReport({
                 </p>
                 <div className="flex items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2">
                   <code className="flex-1 truncate font-mono text-xs text-[var(--fg)]">
-                    {typeof window !== "undefined"
-                      ? `${window.location.origin}${shareResult.shareUrl}`
-                      : shareResult.shareUrl}
+                    {shareResult.shareUrl}
                   </code>
                   <button
                     type="button"
@@ -506,7 +510,7 @@ export function StitchDetailedDspReport({
                       setCopiedUrl(true);
                       window.setTimeout(() => setCopiedUrl(false), 1600);
                     }}
-                    className="inline-flex items-center gap-1 rounded-[6px] bg-[#14243B] px-2.5 py-1.5 text-xs font-semibold text-white"
+                    className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--on-primary)] hover:opacity-90"
                   >
                     {copiedUrl ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                     <span>{copiedUrl ? "Copied" : "Copy"}</span>
@@ -515,7 +519,7 @@ export function StitchDetailedDspReport({
                 <div className="flex justify-end gap-2">
                   <Link
                     href={shareResult.shareUrl}
-                    className="inline-flex min-h-9 items-center rounded-[8px] bg-[#116C70] px-4 text-xs font-semibold text-white"
+                    className="inline-flex min-h-9 items-center rounded-[8px] bg-[var(--secondary-brand)] px-4 text-xs font-semibold text-[var(--on-secondary)] hover:opacity-90"
                   >
                     Open Public Link
                   </Link>
@@ -587,7 +591,7 @@ export function StitchDetailedDspReport({
                     data-testid="share-confirm-publish"
                     disabled={sharing || !shareConsent}
                     onClick={() => void handlePublishShare()}
-                    className="min-h-9 rounded-[8px] bg-[#14243B] px-4 font-semibold text-white disabled:opacity-50"
+                    className="min-h-9 rounded-[8px] bg-[var(--primary)] px-4 font-semibold text-[var(--on-primary)] hover:opacity-90 disabled:opacity-50"
                   >
                     {sharing ? "Publishing…" : "Create Public Link"}
                   </button>

@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const TeamReviewProgressPage = dynamic(
   () =>
-    import("@/components/advisor/SharedTeamReview").then(
-      (m) => m.TeamReviewProgressPage,
-    ),
+    import("@/components/advisor/SharedTeamReview").then((m) => ({ default: m.TeamReviewProgressPage })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

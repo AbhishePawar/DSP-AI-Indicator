@@ -344,7 +344,10 @@ export function extractVerifiedResponseMetrics(
     });
   }
 
-  const stages = Array.isArray(analyseResponse.stages) ? analyseResponse.stages : [];
+  const rawStages = (
+    analyseResponse as { stages?: Array<{ stage?: string; score?: number }> }
+  ).stages;
+  const stages = Array.isArray(rawStages) ? rawStages : [];
   const compositeStage =
     stages.find((s) => s.stage === "investment_committee") ??
     stages.find((s) => s.stage === "business_quality") ??

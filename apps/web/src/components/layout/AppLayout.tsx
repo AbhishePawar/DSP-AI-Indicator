@@ -15,6 +15,7 @@ import {
   loginRedirectUrl,
   requiresAuth,
 } from "@/lib/auth/routeGuards";
+import { useDashboardPrefsStore } from "@/lib/dashboard";
 import { useUiStore } from "@/lib/shell";
 
 import { ContentArea } from "./ContentArea";
@@ -47,6 +48,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useRouteTransitionTiming();
+
+  useEffect(() => {
+    void useUiStore.persist?.rehydrate();
+    void useDashboardPrefsStore.persist?.rehydrate();
+  }, []);
 
   useEffect(() => {
     if (status === "restoring" || status === "loading" || status === "refreshing")
@@ -105,9 +111,21 @@ export function AppLayout({ children }: { children: ReactNode }) {
     };
   }, [drawerOpen, setDrawerOpen]);
 
+  if (isMarketingPath(pathname) || isAuthPublicPath(pathname)) {
+    return (
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className="min-h-screen bg-[var(--background)] text-[var(--on-background)]"
+      >
+        {children}
+      </div>
+    );
+  }
+
   if (status === "restoring" || status === "loading" || status === "refreshing") {
     return (
-      <div className="grid min-h-screen place-items-center bg-[var(--bg)]">
+      <div className="grid min-h-screen place-items-center bg-[var(--background)]">
         <LoadingLayout
           label={
             status === "restoring"
@@ -118,18 +136,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
           }
         />
       </div>
-    );
-  }
-
-  if (isMarketingPath(pathname) || isAuthPublicPath(pathname)) {
-    return (
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="min-h-screen bg-[var(--bg)] text-[var(--fg)]"
-      >
-        {children}
-      </main>
     );
   }
 
@@ -184,7 +190,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               role="dialog"
               aria-modal="true"
               aria-label="Navigation"
-              className="absolute inset-y-0 left-0 max-w-[min(100vw,20rem)] overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] shadow-xl"
+              className="dsp-drawer-enter absolute inset-y-0 left-0 max-w-[min(100vw,20rem)] overflow-y-auto border-r border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] shadow-xl"
             >
               <Sidebar
                 collapsed={false}

@@ -105,7 +105,7 @@ export function StitchAdminDashboard() {
           type="button"
           onClick={() => void loadHealth()}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] disabled:opacity-60"
+          className="inline-flex min-h-10 items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)] disabled:opacity-60"
         >
           <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden />
           <span>Refresh Telemetry</span>
@@ -152,9 +152,9 @@ export function StitchAdminDashboard() {
             role="tab"
             aria-selected={activeTab === id}
             onClick={() => setActiveTab(id)}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition-colors ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
               activeTab === id
-                ? "bg-[#14243B] text-white"
+                ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                 : "border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--fg)]"
             }`}
           >
@@ -165,7 +165,7 @@ export function StitchAdminDashboard() {
       </div>
 
       {error ? (
-        <div role="alert" className="rounded-[10px] border border-[var(--danger-border)] bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger-fg)]">
+        <div role="alert" className="rounded-[8px] border border-[var(--danger-border)] bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger-fg)]">
           {error}
         </div>
       ) : null}

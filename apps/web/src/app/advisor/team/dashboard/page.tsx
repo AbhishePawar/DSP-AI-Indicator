@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const CollaborationDashboard = dynamic(
   () =>
-    import("@/components/advisor/CollaborationDashboard").then(
-      (m) => m.CollaborationDashboard,
-    ),
+    import("@/components/advisor/CollaborationDashboard").then((m) => ({ default: m.CollaborationDashboard })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

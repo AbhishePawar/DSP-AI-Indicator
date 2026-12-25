@@ -398,7 +398,7 @@ export function ConversationalWorkspaceShell({
                                     title={conv.pinned ? "Unpin" : "Pin"}
                                     className={`inline-flex size-6 items-center justify-center rounded hover:bg-[var(--surface-2)] ${
                                       conv.pinned
-                                        ? "text-[var(--dsp-gold)]"
+                                        ? "text-[var(--dsp-gold-text)]"
                                         : "text-[var(--muted)] hover:text-[var(--fg)]"
                                     }`}
                                   >
@@ -582,7 +582,7 @@ export function ConversationalWorkspaceShell({
             <span className="font-semibold text-[var(--fg)]">
               DSP Protocol
             </span>
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--dsp-gold)]">
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--dsp-gold-text)]">
               Evidence-first
             </span>
           </div>

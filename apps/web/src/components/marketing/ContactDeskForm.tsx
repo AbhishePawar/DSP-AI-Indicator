@@ -94,7 +94,7 @@ export function ContactDeskForm() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Enter your name"
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#526174] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white dark:placeholder:text-[#94a3b8]"
               />
             </div>
 
@@ -111,7 +111,7 @@ export function ContactDeskForm() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="Enter your phone number"
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#526174] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white dark:placeholder:text-[#94a3b8]"
               />
             </div>
 
@@ -129,7 +129,7 @@ export function ContactDeskForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#526174] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white dark:placeholder:text-[#94a3b8]"
               />
             </div>
 
@@ -147,7 +147,7 @@ export function ContactDeskForm() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Write your message here..."
-                className="mt-1.5 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 py-3 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white"
+                className="mt-1.5 w-full rounded-xl border border-[#e2e8f0] bg-white px-4 py-3 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#526174] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white dark:placeholder:text-[#94a3b8]"
               />
             </div>
 

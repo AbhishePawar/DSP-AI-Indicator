@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AuthCard, AuthShell } from "@/components/auth";
+import { AuthCard, AuthShell } from "@/components/auth/AuthShell";
 import { Alert, Button, EmptyState, Stack } from "@/components/ds";
 import { SUPPORT_CONTACT } from "@/lib/commercial";
 

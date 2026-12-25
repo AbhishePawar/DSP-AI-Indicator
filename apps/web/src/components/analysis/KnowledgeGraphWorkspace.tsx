@@ -40,10 +40,12 @@ import { useCopilotOptional } from "@/components/analysis/copilot/CopilotContext
 const TABS = Object.keys(KG_TAB_LABELS) as KnowledgeGraphTab[];
 
 const CONFIDENCE_COLORS: Record<ConfidenceLevel, string> = {
-  very_high: "border-emerald-600 bg-emerald-50 text-emerald-900",
-  high: "border-teal-600 bg-teal-50 text-teal-900",
-  moderate: "border-amber-600 bg-amber-50 text-amber-950",
-  low: "border-orange-600 bg-orange-50 text-orange-950",
+  very_high:
+    "border-emerald-600 bg-emerald-50 text-emerald-900 dark:border-emerald-500/60 dark:bg-emerald-950/50 dark:text-emerald-200",
+  high: "border-teal-600 bg-teal-50 text-teal-900 dark:border-teal-500/60 dark:bg-teal-950/50 dark:text-teal-200",
+  moderate:
+    "border-amber-600 bg-amber-50 text-amber-950 dark:border-amber-500/60 dark:bg-amber-950/50 dark:text-amber-200",
+  low: "border-orange-600 bg-orange-50 text-orange-950 dark:border-orange-500/60 dark:bg-orange-950/50 dark:text-orange-200",
   insufficient_evidence: "border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]",
 };
 

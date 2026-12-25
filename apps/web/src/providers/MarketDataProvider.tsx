@@ -60,16 +60,8 @@ export function useMarketQuote(ticker: string): {
 } {
   const { config } = useContext(MarketDataContext);
   const normalized = ticker.trim().toUpperCase();
-  const [quote, setQuote] = useState<MarketQuote | null>(() => {
-    if (!normalized) return null;
-    return readCachedQuote(normalized, config.cacheTtlMs)?.quote ?? null;
-  });
-  const [status, setStatus] = useState<MarketDataStatus>(() => {
-    if (!normalized) return "idle";
-    const cached = readCachedQuote(normalized, config.cacheTtlMs);
-    if (!cached) return "idle";
-    return cached.stale ? "stale" : "success";
-  });
+  const [quote, setQuote] = useState<MarketQuote | null>(null);
+  const [status, setStatus] = useState<MarketDataStatus>("idle");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {

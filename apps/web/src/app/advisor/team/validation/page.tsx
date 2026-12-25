@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const CollaborationValidationPage = dynamic(
   () =>
-    import("@/components/advisor/CollaborationDashboard").then(
-      (m) => m.CollaborationValidationPage,
-    ),
+    import("@/components/advisor/CollaborationDashboard").then((m) => ({ default: m.CollaborationValidationPage })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

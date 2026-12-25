@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import { buildAnalysisUrl } from "@/lib/analysis/intents";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { COMPANY_CATALOGUE } from "@/lib/companies/catalogue";
@@ -98,9 +98,9 @@ export function StitchResearchHomepage() {
               data-testid="dashboard-mode-simple"
               aria-pressed={mode === "simple"}
               onClick={() => setMode("simple")}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-3.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                 mode === "simple"
-                  ? "bg-[#116C70] text-white"
+                  ? "bg-[var(--secondary-brand)] text-[var(--on-secondary)] hover:opacity-90"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
@@ -112,13 +112,16 @@ export function StitchResearchHomepage() {
               data-testid="dashboard-mode-detailed"
               aria-pressed={mode === "detailed"}
               onClick={() => setMode("detailed")}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-3.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                 mode === "detailed"
-                  ? "bg-[#14243B] text-white"
+                  ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
-              <ShieldCheck className="size-3.5 text-[#C8A24A]" aria-hidden />
+              <ShieldCheck
+                className={`size-3.5 ${mode === "detailed" ? "" : "text-[var(--dsp-gold-text)]"}`}
+                aria-hidden
+              />
               <span>Detailed DSP AI Analysis</span>
             </button>
           </div>
@@ -140,10 +143,10 @@ export function StitchResearchHomepage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search ticker (e.g. TCS, INFY, HDFCBANK) or ask an investment question…"
-              className="min-h-12 w-full rounded-[10px] border border-[var(--border)] bg-[var(--bg)] pl-10 pr-4 text-sm text-[var(--fg)] outline-none focus:border-[var(--accent)]"
+              className="min-h-12 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] pl-10 pr-4 text-sm text-[var(--fg)] placeholder:text-[var(--muted)] outline-none focus:border-[var(--accent)]"
             />
             {suggestions.length > 0 ? (
-              <ul className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--surface)] shadow-lg">
+              <ul className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-[8px] border border-[var(--border)] bg-[var(--surface)] shadow-lg">
                 {suggestions.map((c) => (
                   <li key={c.ticker}>
                     <button
@@ -171,7 +174,7 @@ export function StitchResearchHomepage() {
           <button
             type="submit"
             data-testid="dashboard-search-submit"
-            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#14243B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1e3352]"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
           >
             <span>Analyze</span>
             <ArrowRight className="size-4" aria-hidden />
@@ -186,7 +189,7 @@ export function StitchResearchHomepage() {
             <Link
               key={ticker}
               href={buildAnalysisUrl({ symbol: ticker, mode: mode === "simple" ? "simple" : "full" })}
-              className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-mono text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)] hover:text-[var(--accent)]"
             >
               {ticker}
             </Link>
@@ -241,7 +244,7 @@ export function StitchResearchHomepage() {
       <section className="dsp-card space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <FileText className="size-4 text-[var(--dsp-gold)]" aria-hidden />
+            <FileText className="size-4 text-[var(--dsp-gold-text)]" aria-hidden />
             <h2 className="font-display text-[20px] font-semibold text-[var(--fg)]">
               Recent Saved Research Briefs
             </h2>
@@ -257,7 +260,7 @@ export function StitchResearchHomepage() {
               <Link
                 key={report.id}
                 href={buildAnalysisUrl({ symbol: report.ticker, mode: report.mode === "simple" ? "simple" : "full" })}
-                className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors hover:border-[var(--accent)]"
+                className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-xs font-bold text-[var(--accent)]">{report.ticker}</span>

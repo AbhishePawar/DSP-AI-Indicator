@@ -65,3 +65,7 @@ export function isRestrictedAdminPath(pathname: string): boolean {
     (prefix) => clean === prefix || clean.startsWith(`${prefix}/`),
   );
 }
+
+export const isAdminRestrictedPath = isRestrictedAdminPath;
+export const hasVerifiedAdminAccess = hasPlatformAdminAccess;
+

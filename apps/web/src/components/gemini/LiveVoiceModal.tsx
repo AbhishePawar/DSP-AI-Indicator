@@ -371,7 +371,7 @@ export function LiveVoiceModal({ open, onClose, symbol }: LiveVoiceModalProps) {
               onClose();
             }}
             aria-label="Close voice analyst"
-            className="grid size-9 place-items-center rounded-full text-[#64748b] transition-colors hover:bg-[#f1f7f4] hover:text-[#0f172a] dark:hover:bg-[#181e2e] dark:hover:text-white"
+            className="grid size-9 place-items-center rounded-full text-[#526174] transition-colors hover:bg-[#f1f7f4] hover:text-[#0f172a] dark:text-[#94a3b8] dark:hover:bg-[#181e2e] dark:hover:text-white"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -407,8 +407,8 @@ export function LiveVoiceModal({ open, onClose, symbol }: LiveVoiceModalProps) {
                   onClick={() => setMuted((prev) => !prev)}
                   className={`inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
                     muted
-                      ? "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-                      : "border-[#dce8e3] bg-white text-[#1e293b] hover:border-[#0f6b53]"
+                      ? "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c] dark:border-[#7f1d1d] dark:bg-[#2a1215] dark:text-[#fb7185]"
+                      : "border-[#dce8e3] bg-white text-[#1e293b] hover:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-[#e2e8f0] dark:hover:border-[#2dd4bf]"
                   }`}
                 >
                   {muted ? (

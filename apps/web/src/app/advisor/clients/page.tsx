@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const ClientsWorkspace = dynamic(
   () =>
-    import("@/components/advisor/AdvisorWorkspace").then((m) => m.ClientsWorkspace),
+    import("@/components/advisor/AdvisorWorkspace").then((m) => ({ default: m.ClientsWorkspace })),
   {
     loading: () => <Skeleton className="h-64 w-full" />,
     ssr: false,

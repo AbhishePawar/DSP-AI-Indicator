@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { MarketingShell } from "@/components/marketing";
+import { MarketingShell } from "@/components/marketing/MarketingShell";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {

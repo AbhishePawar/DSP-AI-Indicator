@@ -623,7 +623,7 @@ export function GeminiResearchStudio({
                 className={`inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
                   useGoogleSearch
                     ? "border-[#0f6b53] bg-[#e9f5f0] text-[#0f6b53] dark:bg-[#10261f] dark:text-[#34d399]"
-                    : "border-[#dce8e3] bg-white text-[#64748b] dark:border-[#1e2538] dark:bg-[#111520]"
+                    : "border-[#dce8e3] bg-white text-[#526174] dark:border-[#1e2538] dark:bg-[#111520] dark:text-[#cbd5e1]"
                 }`}
               >
                 <Globe className="size-3.5" aria-hidden="true" />

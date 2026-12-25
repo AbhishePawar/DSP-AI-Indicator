@@ -77,7 +77,7 @@ export function StatusBar() {
         >
           Docs
         </Link>
-        <span>© {new Date().getFullYear()} DSP AI Indicator</span>
+        <span>© {new Date().getUTCFullYear()} DSP AI Indicator</span>
       </div>
     </footer>
   );

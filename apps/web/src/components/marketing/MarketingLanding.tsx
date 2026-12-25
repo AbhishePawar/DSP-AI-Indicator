@@ -61,7 +61,8 @@ import {
   type ResearchProgressStatus,
 } from "@/lib/research/researchProgress";
 
-export const PENDING_FRONT_PAGE_PROMPT_KEY = "dsp.pendingFrontPagePrompt";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
+export { PENDING_FRONT_PAGE_PROMPT_KEY };
 const RESEARCH_TIMEOUT_MS = 45_000;
 
 interface CitationLink {

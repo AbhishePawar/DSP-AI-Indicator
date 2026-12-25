@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const ModelPortfolioLibraryWorkspace = dynamic(
   () =>
-    import("@/components/advisor/ModelPortfolioManager").then(
-      (m) => m.ModelPortfolioLibraryWorkspace,
-    ),
+    import("@/components/advisor/ModelPortfolioManager").then((m) => ({ default: m.ModelPortfolioLibraryWorkspace })),
   {
     loading: () => <Skeleton className="h-64 w-full" />,
     ssr: false,

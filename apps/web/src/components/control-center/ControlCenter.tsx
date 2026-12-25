@@ -378,7 +378,7 @@ export function ControlCenter() {
             aria-selected={tab === t.id}
             className={
               tab === t.id
-                ? "rounded-md bg-[var(--dsp-accent)] px-3 py-1.5 text-sm text-white"
+                ? "rounded-md bg-[var(--dsp-accent)] px-3 py-1.5 text-sm font-medium text-[var(--accent-fg)]"
                 : "rounded-md px-3 py-1.5 text-sm text-[var(--dsp-text-muted)] hover:bg-[var(--dsp-surface)]"
             }
             onClick={() => setTab(t.id)}

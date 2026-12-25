@@ -29,7 +29,12 @@ export function Header({
           {center}
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+      <div
+        className={cn(
+          "flex items-center justify-end gap-2",
+          center ? "min-w-0 flex-1" : "shrink-0",
+        )}
+      >
         {right}
       </div>
       {children}

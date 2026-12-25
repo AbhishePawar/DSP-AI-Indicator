@@ -25,7 +25,7 @@ export function StitchPublicSharedReportView({
     <div data-testid="stitch-public-shared-report" className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--fg)]">
       <StitchPublicHeader />
 
-      <main className="mx-auto w-full max-w-[980px] flex-1 px-4 py-10 sm:px-6">
+      <main className="mx-auto w-full max-w-[1160px] flex-1 px-4 py-10 sm:px-6">
         {status !== "ok" || !report ? (
           <section
             data-testid="shared-report-unavailable"
@@ -55,7 +55,7 @@ export function StitchPublicSharedReportView({
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href="/"
-                className="inline-flex min-h-10 items-center rounded-[8px] bg-[#14243B] px-5 text-xs font-semibold text-white"
+                className="inline-flex min-h-10 items-center rounded-[8px] bg-[var(--primary)] px-5 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
               >
                 Explore DSP AI Indicator
               </Link>
@@ -73,7 +73,7 @@ export function StitchPublicSharedReportView({
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#14243B] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[#C8A24A]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--primary)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--on-primary)]">
                       <ShieldCheck className="size-3" aria-hidden />
                       Read-Only Verified Snapshot
                     </span>
@@ -89,7 +89,13 @@ export function StitchPublicSharedReportView({
                   <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[var(--muted)]">
                     <span className="inline-flex items-center gap-1 font-mono">
                       <Calendar className="size-3.5" aria-hidden />
-                      Research Date: {new Date(report.researchDate).toLocaleDateString()}
+                      Research Date:{" "}
+                      {new Date(report.researchDate).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        timeZone: "UTC",
+                      })}
                     </span>
                     <span className="font-mono">Version: {report.calculationVersion}</span>
                     {report.includeOwnerName && report.ownerDisplayName ? (
@@ -126,7 +132,7 @@ export function StitchPublicSharedReportView({
                   </button>
                   <Link
                     href={`/analysis?symbol=${encodeURIComponent(report.ticker)}&mode=full`}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#116C70] px-4 text-xs font-semibold text-white"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--secondary-brand)] px-4 text-xs font-semibold text-[var(--on-secondary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
                   >
                     <span>Run Live Research on {report.ticker}</span>
                     <ArrowRight className="size-3.5" aria-hidden />

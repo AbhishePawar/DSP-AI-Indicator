@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import { StockResearchReport } from "@/components/company-analysis/StockResearchReport";
 import { ConversationalWorkspaceShell } from "@/components/shell/ConversationalWorkspaceShell";
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type { ResearchView } from "@/lib/research/mapResearchView";
 

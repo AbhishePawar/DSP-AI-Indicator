@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const PresentationPreviewWorkspace = dynamic(
   () =>
-    import("@/components/advisor/AdvisorPresentation").then(
-      (m) => m.PresentationPreviewWorkspace,
-    ),
+    import("@/components/advisor/AdvisorPresentation").then((m) => ({ default: m.PresentationPreviewWorkspace })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

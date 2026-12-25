@@ -44,19 +44,18 @@ export function Topbar({
       className="!h-14 !min-h-14 !gap-2 !border-b !border-[var(--border)] !bg-[var(--header-bg)] !px-4 !py-0 motion-reduce:transition-none"
       left={
         <div className="flex min-w-0 items-center gap-2">
-          <Button
-            variant="ghost"
+          <button
+            type="button"
             data-testid="open-navigation"
-            className="min-h-10 min-w-10 px-0 md:hidden"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[8px] text-[var(--on-surface-variant)] transition-colors duration-[120ms] ease-out hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-brand)] md:hidden"
             onClick={onMenuClick}
             aria-label="Open navigation menu"
           >
-            <Menu className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hidden min-h-9 min-w-9 px-0 md:inline-flex"
+            <Menu className="size-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="hidden min-h-9 min-w-9 shrink-0 items-center justify-center rounded-[8px] text-[var(--on-surface-variant)] transition-colors duration-[120ms] ease-out hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-brand)] md:inline-flex"
             data-testid="toggle-sidebar"
             onClick={onToggleCollapse}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -68,17 +67,17 @@ export function Topbar({
             ) : (
               <ChevronLeft className="size-4" aria-hidden />
             )}
-          </Button>
+          </button>
           <Link
             href="/dashboard"
             data-testid="topbar-home"
-            className="flex shrink-0 items-center gap-2 font-[family-name:var(--font-display)] text-[17px] font-semibold tracking-tight text-[var(--fg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="flex min-w-0 items-center gap-2 font-[family-name:var(--font-display)] text-[17px] font-semibold tracking-tight text-[var(--on-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-brand)]"
             aria-label={`${env.appName} home`}
           >
-            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-[#14243B] font-mono text-[11px] font-bold text-[#C8A24A]">
+            <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-[4px] bg-[#14243B] font-mono text-[11px] font-bold text-[#C8A24A]">
               D
             </span>
-            <span>DSP AI Indicator</span>
+            <span className="truncate">DSP AI Indicator</span>
           </Link>
         </div>
       }
@@ -114,7 +113,7 @@ export function Topbar({
             {resolved === "dark" ? (
               <Sun className="size-4 text-[#EAC166]" aria-hidden />
             ) : (
-              <Moon className="size-4 text-[#14243B]" aria-hidden />
+              <Moon className="size-4 text-[var(--fg)]" aria-hidden />
             )}
           </button>
 
@@ -167,7 +166,7 @@ export function Topbar({
             <Link
               href="/login"
               data-testid="topbar-login"
-              className="rounded-[8px] bg-[#14243B] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e3352]"
+              className="rounded-[8px] bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
             >
               Sign in
             </Link>

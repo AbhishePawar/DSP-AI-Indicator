@@ -48,5 +48,5 @@ export function ForbiddenClientPage() {
     );
   }
 
-  return <AdminAccessRestrictedView requestedPath="/admin" />;
+  return <AdminAccessRestrictedView attemptedPath="/admin" />;
 }

@@ -1,0 +1,7 @@
+5de10d99eaa1f3fb2ef2bd74f44dbffeda3edc2a1b746a8fb01af0fc158bd472  apps/web/next.config.ts
+8df6aeb02b55736e3b21c4e477bef4c1bf2df5f6f3014f7c452c4d922260fb4a  apps/web/src/app/error.tsx
+9bece58896f911e1bd2572645ea7f4701144131e3d27cc69f442ec43402902dc  apps/web/src/app/layout.tsx
+3c3c6ef50884636c02c97af441f387da0202e96b9608cce4a83d3d547ee98475  apps/web/src/components/layout/AppLayout.tsx
+8df724bb6e11f56577f89e3de8604031e580d5258495c3c2a74b21d13a444997  apps/web/src/lib/shell/uiStore.ts
+ec8e2bbd346d7d56f5526bc1803adc210e8091d8de6c1102d397c981178b5ba5  apps/web/src/lib/settings.ts
+a13a465be2757e706dae4b02ae9ea3b93a5f71d0c0a72a0f5ff3da07ed828b1e  apps/web/src/lib/dashboard/dashboardPrefsStore.ts

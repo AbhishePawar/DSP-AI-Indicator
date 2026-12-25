@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const PresentationExportWorkspace = dynamic(
   () =>
-    import("@/components/advisor/AdvisorPresentation").then(
-      (m) => m.PresentationExportWorkspace,
-    ),
+    import("@/components/advisor/AdvisorPresentation").then((m) => ({ default: m.PresentationExportWorkspace })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

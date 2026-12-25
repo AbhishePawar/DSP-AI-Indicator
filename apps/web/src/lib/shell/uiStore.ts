@@ -79,6 +79,7 @@ export const useUiStore = create<UiStoreState>()(
     }),
     {
       name: "dsp.shell.ui.v1",
+      skipHydration: true,
       partialize: (state) => ({
         sidebarCollapsed: state.sidebarCollapsed,
         recentPages: state.recentPages,

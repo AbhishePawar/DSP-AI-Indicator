@@ -180,7 +180,7 @@ export function ChatWindow({
                     className="inline-flex min-h-8 items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold text-[var(--fg)] transition-colors hover:text-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   >
                     <span>Detailed DSP AI Analysis</span>
-                    <ArrowRight className="size-3 text-[var(--dsp-gold)]" aria-hidden="true" />
+                    <ArrowRight className="size-3 text-[var(--dsp-gold-text)]" aria-hidden="true" />
                   </Link>
                 </div>
 

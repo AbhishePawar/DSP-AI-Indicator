@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { AuthCard, AuthShell } from "@/components/auth";
+import { AuthCard, AuthShell } from "@/components/auth/AuthShell";
 import { WorkspaceLoading } from "@/components/loading/WorkspaceLoading";
 
 import EmailLoginForm from "./EmailLoginForm";

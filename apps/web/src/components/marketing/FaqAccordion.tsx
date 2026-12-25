@@ -61,7 +61,7 @@ export function FaqAccordion() {
                   <span
                     className={`grid size-9 shrink-0 place-items-center rounded-full border transition-colors ${
                       isOpen
-                        ? "border-[var(--accent)] bg-[var(--accent)] text-white"
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]"
                         : "border-[var(--accent)] bg-transparent text-[var(--accent)] dark:border-[#34d399] dark:text-[#34d399]"
                     }`}
                   >

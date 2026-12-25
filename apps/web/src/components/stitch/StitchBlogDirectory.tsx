@@ -70,9 +70,9 @@ export function StitchBlogDirectory({
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                   category === cat
-                    ? "bg-[#14243B] text-white"
+                    ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                     : "border border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--fg)]"
                 }`}
               >

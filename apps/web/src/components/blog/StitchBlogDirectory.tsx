@@ -173,7 +173,7 @@ export function StitchBlogDirectory() {
                     <button
                       type="button"
                       onClick={() => handleRunThesis(article)}
-                      className="inline-flex items-center gap-1 rounded-[8px] bg-[#14243B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1e3454] dark:bg-[#B7C7E5] dark:text-[#031427]"
+                      className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--primary)] px-3 py-1.5 text-[11px] font-bold text-[var(--on-primary)] transition-opacity hover:opacity-90"
                     >
                       Run Thesis in DSP AI
                       <ArrowRight className="size-3" aria-hidden />

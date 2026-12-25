@@ -29,7 +29,7 @@ export default function GlobalError({
         }}
       >
         <main style={{ maxWidth: 480, margin: "48px auto" }}>
-          <p style={{ fontSize: 12, opacity: 0.7 }}>Critical error</p>
+          <p style={{ fontSize: 12, color: "#cbd5e1" }}>Critical error</p>
           <h1 style={{ fontSize: 24, marginTop: 8 }}>
             DSP critically failed to load
           </h1>
@@ -57,8 +57,9 @@ export default function GlobalError({
               padding: "10px 16px",
               borderRadius: 6,
               border: "none",
-              background: "#3d8bfd",
-              color: "#fff",
+              background: "#116c70",
+              color: "#ffffff",
+              fontWeight: 600,
               cursor: "pointer",
               fontSize: 14,
             }}

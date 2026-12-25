@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ContactDeskForm } from "@/components/marketing";
+import { ContactDeskForm } from "@/components/marketing/ContactDeskForm";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {

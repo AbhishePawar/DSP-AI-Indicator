@@ -18,7 +18,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import { buildAnalysisUrl } from "@/lib/analysis/intents";
 import { api } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -53,11 +53,24 @@ export function StitchCopilotWorkspace() {
   const [input, setInput] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [loading, setLoading] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const consumedHandoffRef = useRef(false);
+
+  useEffect(() => {
+    if (!loading) {
+      setElapsedMs(0);
+      return;
+    }
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsedMs(Date.now() - started);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [loading]);
 
   const sendMessage = useCallback(
     async (promptText: string, overrideMode?: "simple" | "detailed", overrideSymbol?: string | null) => {
@@ -252,9 +265,9 @@ export function StitchCopilotWorkspace() {
               data-testid="copilot-mode-simple"
               aria-pressed={mode === "simple"}
               onClick={() => setMode("simple")}
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                 mode === "simple"
-                  ? "bg-[#116C70] text-white"
+                  ? "bg-[var(--secondary-brand)] text-[var(--on-secondary)]"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
@@ -266,13 +279,16 @@ export function StitchCopilotWorkspace() {
               data-testid="copilot-mode-detailed"
               aria-pressed={mode === "detailed"}
               onClick={() => setMode("detailed")}
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                 mode === "detailed"
-                  ? "bg-[#14243B] text-white"
+                  ? "bg-[var(--primary)] text-[var(--on-primary)]"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
-              <ShieldCheck className="size-3.5 text-[#C8A24A]" aria-hidden />
+              <ShieldCheck
+                className={`size-3.5 ${mode === "detailed" ? "" : "text-[var(--dsp-gold-text)]"}`}
+                aria-hidden
+              />
               <span>Detailed DSP AI Analysis</span>
             </button>
           </div>
@@ -308,7 +324,7 @@ export function StitchCopilotWorkspace() {
                   key={item.label}
                   type="button"
                   onClick={() => void sendMessage(item.prompt)}
-                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 >
                   {item.label}
                 </button>
@@ -346,7 +362,7 @@ export function StitchCopilotWorkspace() {
                     <button
                       type="button"
                       onClick={() => handleCopy(turn)}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--fg)]"
+                      className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--fg)]"
                     >
                       {copiedId === turn.id ? (
                         <Check className="size-3 text-[var(--success-fg)]" aria-hidden />
@@ -358,7 +374,7 @@ export function StitchCopilotWorkspace() {
                     <button
                       type="button"
                       onClick={() => handleSaveTurn(turn)}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                      className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
                     >
                       {turn.saved ? (
                         <BookmarkCheck className="size-3 text-[var(--success-fg)]" aria-hidden />
@@ -370,7 +386,7 @@ export function StitchCopilotWorkspace() {
                     {turn.symbol ? (
                       <Link
                         href={`/analysis/compare?tickers=${encodeURIComponent(turn.symbol)}`}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
                       >
                         <GitCompareArrows className="size-3" aria-hidden />
                         <span>Compare</span>
@@ -418,21 +434,47 @@ export function StitchCopilotWorkspace() {
         )}
 
         {loading ? (
-          <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 text-xs text-[var(--muted)]">
-            Running {mode === "detailed" ? "Detailed DSP AI Analysis" : "Simple Search"} via backend engine…
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-5 py-4 text-xs text-[var(--on-surface-variant)]"
+          >
+            <div className="flex items-center gap-2.5">
+              <span
+                className="size-2 animate-pulse rounded-full bg-[var(--secondary-brand)]"
+                aria-hidden
+              />
+              <span>
+                Running {mode === "detailed" ? "Detailed DSP AI Analysis" : "Simple Search"} via backend engine…
+              </span>
+              <span
+                data-testid="copilot-elapsed-timer"
+                className="rounded-full bg-[var(--surface-container-high)] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--on-surface)]"
+              >
+                {(elapsedMs / 1000).toFixed(1)}s
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleStop}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-low)] px-3 text-xs font-semibold text-[var(--on-surface)] transition-colors duration-[120ms] ease-out hover:border-[var(--error)] hover:text-[var(--error)]"
+            >
+              <Square className="size-3 fill-current" aria-hidden />
+              <span>Cancel</span>
+            </button>
           </div>
         ) : null}
 
         {error ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-xs text-[var(--danger-fg)]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[var(--danger-border)] bg-[var(--danger-bg)] px-4 py-3 text-xs text-[var(--danger-fg)]"
           >
             <span>{error}</span>
             <button
               type="button"
               onClick={handleRetryLast}
-              className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--danger-border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--fg)]"
+              className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--danger-border)] bg-[var(--surface)] px-2.5 py-1 font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out"
             >
               <RotateCcw className="size-3" aria-hidden />
               <span>Retry</span>
@@ -444,7 +486,7 @@ export function StitchCopilotWorkspace() {
       {/* Sticky Composer */}
       <form
         onSubmit={handleSubmit}
-        className="sticky bottom-3 mt-auto rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow-md)]"
+        className="sticky bottom-3 mt-auto rounded-[16px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] p-3 shadow-[var(--shadow-md)]"
       >
         <div className="flex items-center gap-2">
           <input
@@ -460,7 +502,7 @@ export function StitchCopilotWorkspace() {
               type="button"
               onClick={handleStop}
               aria-label="Stop generation"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--danger-fg)] text-white"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--error)] text-[var(--on-error)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
             >
               <Square className="size-3.5 fill-current" aria-hidden />
             </button>
@@ -470,7 +512,7 @@ export function StitchCopilotWorkspace() {
               data-testid="copilot-submit"
               disabled={!input.trim()}
               aria-label="Send research question"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#14243B] text-white transition-colors hover:bg-[#1e3352] disabled:opacity-40"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 disabled:opacity-40"
             >
               <ArrowUp className="size-4" aria-hidden />
             </button>

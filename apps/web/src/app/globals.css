@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   /* ── Authoritative DSP AI Indicator Typography ── */
@@ -9,80 +9,111 @@
   --font-data: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
   --font-mono: var(--font-data);
 
-  /* ── Authoritative Light Surface Scale (DSP Design System) ── */
-  --bg: #f8f9ff;
-  --fg: #0b1c30;
-  --muted: #44474d;
-  --surface: #ffffff;
-  --surface-lowest: #ffffff;
-  --surface-low: #eff4ff;
-  --surface-1: #ffffff;
-  --surface-2: #eff4ff;
-  --surface2: #eff4ff;
-  --surface-3: #e5eeff;
-  --surface-high: #dce9ff;
-  --surface-highest: #d3e4fe;
-  --border: #c5c6ce;
+  /* ── Authoritative Light Palette (DSP Design System YAML) ── */
+  --primary: #14243b;
+  --on-primary: #ffffff;
+  --primary-container: #d5e3ff;
+  --on-primary-container: #0b1c32;
+  --secondary-brand: #116c70;
+  --on-secondary: #ffffff;
+  --secondary-container: #a3f0f4;
+  --on-secondary-container: #003739;
+  --tertiary: #785a00;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #ffefd3;
+  --on-tertiary-container: #251a00;
+  --error: #b91c1c;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #410002;
+  --success: #047857;
+  --on-success: #ffffff;
+  --warning: #9a4606;
+  --on-warning: #ffffff;
+
+  --background: #f8f9ff;
+  --on-background: #0b1c30;
+  --surface: #f8f9ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #eff4ff;
+  --surface-container: #e5eeff;
+  --surface-container-high: #dce9ff;
+  --surface-container-highest: #d3e4fe;
+  --on-surface: #0b1c30;
+  --on-surface-variant: #44474d;
+  --outline: #75777e;
+  --outline-variant: #c5c6ce;
+
+  /* ── Legacy & Component Token Aliases (mapped 1:1 to YAML tokens) ── */
+  --bg: var(--background);
+  --fg: var(--on-background);
+  --muted: var(--on-surface-variant);
+  --surface-lowest: var(--surface-container-lowest);
+  --surface-low: var(--surface-container-low);
+  --surface-1: var(--surface-container-lowest);
+  --surface-2: var(--surface-container-low);
+  --surface2: var(--surface-container-low);
+  --surface-3: var(--surface-container);
+  --surface-high: var(--surface-container-high);
+  --surface-highest: var(--surface-container-highest);
+  --border: var(--outline-variant);
   --border-subtle: #dce3f0;
 
-  /* ── Brand Core ── */
   --dsp-navy: #14243b;
   --dsp-teal: #116c70;
   --dsp-gold: #c8a24a;
+  --dsp-gold-text: #856514;
   --dsp-gold-soft: rgba(200, 162, 74, 0.14);
-  --accent: #116c70;
+  --accent: var(--secondary-brand);
   --accent-strong: #0d5558;
-  --accent-fg: #ffffff;
+  --accent-fg: var(--on-secondary);
   --accent-soft: rgba(17, 108, 112, 0.1);
   --glow: rgba(17, 108, 112, 0.18);
 
-  --text: #0b1c30;
-  --ink: #0b1c30;
-  --danger-bg: #ffdad6;
-  --danger-fg: #b91c1c;
+  --text: var(--on-surface);
+  --ink: var(--on-surface);
+  --danger-bg: var(--error-container);
+  --danger-fg: var(--error);
   --danger-border: #fca5a5;
-  --warning-bg: #fffbeb;
-  --warning-fg: #b45309;
+  --warning-bg: var(--tertiary-container);
+  --warning-fg: var(--warning);
   --warning-border: #fde68a;
   --success-bg: #ecfdf5;
-  --success-fg: #0f766e;
+  --success-fg: var(--success);
   --success-border: #99f6e4;
-  --info-bg: #eff4ff;
-  --info-fg: #14243b;
-  --info-border: #c5c6ce;
-  --header-bg: #ffffff;
-  --status-bg: #eff4ff;
+  --info-bg: var(--surface-container-low);
+  --info-fg: var(--primary);
+  --info-border: var(--outline-variant);
+  --header-bg: var(--surface-container-lowest);
+  --status-bg: var(--surface-container-low);
 
-  /* ── Component Token Aliases ── */
-  --background: #f8f9ff;
-  --foreground: #0b1c30;
-  --card: #ffffff;
-  --card-foreground: #0b1c30;
-  --primary: #14243b;
-  --primary-foreground: #ffffff;
-  --secondary: #eff4ff;
-  --secondary-foreground: #0b1c30;
-  --muted-foreground: #44474d;
-  --accent-foreground: #ffffff;
-  --ring: #116c70;
+  --foreground: var(--on-background);
+  --card: var(--surface-container-lowest);
+  --card-foreground: var(--on-surface);
+  --primary-foreground: var(--on-primary);
+  --secondary: var(--surface-container-low);
+  --secondary-foreground: var(--on-surface);
+  --muted-foreground: var(--on-surface-variant);
+  --accent-foreground: var(--on-secondary);
+  --ring: var(--secondary-brand);
 
-  --dsp-surface: #ffffff;
-  --dsp-border: #c5c6ce;
-  --dsp-text: #0b1c30;
-  --dsp-text-muted: #44474d;
-  --dsp-accent: #116c70;
-  --dsp-danger: #b91c1c;
+  --dsp-surface: var(--surface-container-lowest);
+  --dsp-border: var(--outline-variant);
+  --dsp-text: var(--on-surface);
+  --dsp-text-muted: var(--on-surface-variant);
+  --dsp-accent: var(--secondary-brand);
+  --dsp-danger: var(--error);
 
   /* ── Semantic Financial Colors ── */
   --c-revenue: #14243b;
-  --c-profit: #0f766e;
-  --c-risk: #b45309;
+  --c-profit: #047857;
+  --c-risk: #9a4606;
   --c-valuation: #116c70;
-  --c-cashflow: #0f766e;
+  --c-cashflow: #047857;
   --c-debt: #44474d;
   --c-dsp: #116c70;
 
-  /* ── Spacing Scale (4px base) ── */
+  /* ── Spacing Scale (4px base / 8px rhythm / 24px page margin) ── */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -92,8 +123,10 @@
   --sp-7: 28px;
   --sp-8: 32px;
   --sp-10: 40px;
+  --sp-section: 48px;
+  --page-margin: 24px;
 
-  /* ── Layout & Radii (DSP Design System) ── */
+  /* ── Layout & Radii (Authoritative Spec: 4 / 8 / 12 / 16 / 24 / 9999px) ── */
   --card-radius: 12px;
   --card-padding: 20px;
   --card-gap: 16px;
@@ -101,11 +134,14 @@
   --btn-height: 40px;
   --sidebar-width: 260px;
   --sidebar-collapsed-width: 72px;
+  --workspace-max-width: 920px;
+  --report-max-width: 1160px;
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 4px;
+  --radius-default: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
   --radius-pill: 9999px;
 
   --shadow-sm: 0 1px 2px rgba(20, 36, 59, 0.05);
@@ -117,108 +153,163 @@
   --elevation-2: var(--shadow-md);
   --elevation-3: var(--shadow-lg);
 
-  /* ── Motion Tokens (120ms / 220ms) ── */
+  /* ── Motion Tokens (120ms interactive / 220ms enter / 150ms exit) ── */
   --motion-fast: 120ms;
   --motion-normal: 220ms;
+  --motion-exit: 150ms;
   --motion-slow: 280ms;
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-interactive: ease-out;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 :root[data-theme="dark"],
 :root.dark {
-  /* ── Authoritative Dark Surface Scale (DSP Design System — never #000000) ── */
-  --bg: #031427;
-  --fg: #d3e4fe;
-  --muted: #c5c6ce;
-  --surface: #0b1c30;
-  --surface-lowest: #000f21;
-  --surface-low: #0b1c30;
-  --surface-1: #0b1c30;
-  --surface-2: #102034;
-  --surface2: #102034;
-  --surface-3: #1b2b3f;
-  --surface-high: #1b2b3f;
-  --surface-highest: #26364a;
-  --border: #38485d;
-  --border-subtle: #1b2b3f;
+  /* ── Authoritative Dark Palette (DSP Design System YAML — never #000000) ── */
+  --primary: #b7c7e5;
+  --on-primary: #0b1c32;
+  --primary-container: #213149;
+  --on-primary-container: #d5e3ff;
+  --secondary-brand: #2dd4bf;
+  --on-secondary: #00201c;
+  --secondary-container: #005047;
+  --on-secondary-container: #b5fff1;
+  --tertiary: #eac166;
+  --on-tertiary: #251a00;
+  --tertiary-container: #3f2e00;
+  --on-tertiary-container: #ffefd3;
+  --error: #ffb4ab;
+  --on-error: #410002;
+  --error-container: #93000b;
+  --on-error-container: #ffdad6;
+  --success: #34d399;
+  --on-success: #00201c;
+  --warning: #eac166;
+  --on-warning: #251a00;
+
+  --background: #031427;
+  --on-background: #d3e4fe;
+  --surface: #031427;
+  --surface-container-lowest: #000f21;
+  --surface-container-low: #0b1c30;
+  --surface-container: #102034;
+  --surface-container-high: #1b2b3f;
+  --surface-container-highest: #26364a;
+  --on-surface: #d3e4fe;
+  --on-surface-variant: #c5c6ce;
+  --outline: #8e9097;
+  --outline-variant: #38485d;
+
+  /* ── Legacy & Component Aliases (Dark) ── */
+  --bg: var(--background);
+  --fg: var(--on-background);
+  --muted: var(--on-surface-variant);
+  --surface-lowest: var(--surface-container-lowest);
+  --surface-low: var(--surface-container-low);
+  --surface-1: var(--surface-container-low);
+  --surface-2: var(--surface-container);
+  --surface2: var(--surface-container);
+  --surface-3: var(--surface-container-high);
+  --surface-high: var(--surface-container-high);
+  --surface-highest: var(--surface-container-highest);
+  --border: var(--outline-variant);
+  --border-subtle: var(--surface-container-high);
 
   --dsp-navy: #b7c7e5;
   --dsp-teal: #2dd4bf;
   --dsp-gold: #eac166;
+  --dsp-gold-text: #e5c36a;
   --dsp-gold-soft: rgba(234, 193, 102, 0.16);
-  --accent: #2dd4bf;
+  --accent: var(--secondary-brand);
   --accent-strong: #14b8a6;
-  --accent-fg: #031427;
+  --accent-fg: var(--on-secondary);
   --accent-soft: rgba(45, 212, 191, 0.14);
   --glow: rgba(45, 212, 191, 0.26);
 
-  --text: #d3e4fe;
-  --ink: #d3e4fe;
-  --danger-bg: #93000b;
-  --danger-fg: #ffb4ab;
+  --text: var(--on-surface);
+  --ink: var(--on-surface);
+  --danger-bg: var(--error-container);
+  --danger-fg: var(--error);
   --danger-border: #7f1d1d;
-  --warning-bg: #2a2110;
-  --warning-fg: #eac166;
+  --warning-bg: var(--tertiary-container);
+  --warning-fg: var(--tertiary);
   --warning-border: #5c4619;
-  --success-bg: #062b2a;
-  --success-fg: #2dd4bf;
+  --success-bg: var(--secondary-container);
+  --success-fg: var(--on-secondary-container);
   --success-border: #134e4a;
-  --info-bg: #102034;
-  --info-fg: #b7c7e5;
-  --info-border: #38485d;
-  --header-bg: #000f21;
-  --status-bg: #000f21;
+  --info-bg: var(--surface-container);
+  --info-fg: var(--primary);
+  --info-border: var(--outline-variant);
+  --header-bg: var(--surface-container-lowest);
+  --status-bg: var(--surface-container-lowest);
 
-  --background: #031427;
-  --foreground: #d3e4fe;
-  --card: #0b1c30;
-  --card-foreground: #d3e4fe;
-  --primary: #b7c7e5;
-  --primary-foreground: #031427;
-  --secondary: #102034;
-  --secondary-foreground: #d3e4fe;
-  --muted-foreground: #c5c6ce;
-  --accent-foreground: #031427;
-  --ring: #2dd4bf;
+  --foreground: var(--on-background);
+  --card: var(--surface-container-low);
+  --card-foreground: var(--on-surface);
+  --primary-foreground: var(--on-primary);
+  --secondary: var(--surface-container);
+  --secondary-foreground: var(--on-surface);
+  --muted-foreground: var(--on-surface-variant);
+  --accent-foreground: var(--on-secondary);
+  --ring: var(--secondary-brand);
 
-  --dsp-surface: #0b1c30;
-  --dsp-border: #38485d;
-  --dsp-text: #d3e4fe;
-  --dsp-text-muted: #c5c6ce;
-  --dsp-accent: #2dd4bf;
-  --dsp-danger: #ffb4ab;
+  --dsp-surface: var(--surface-container-low);
+  --dsp-border: var(--outline-variant);
+  --dsp-text: var(--on-surface);
+  --dsp-text-muted: var(--on-surface-variant);
+  --dsp-accent: var(--secondary-brand);
+  --dsp-danger: var(--error);
+
+  /* ── Semantic Financial Colors (Dark) ── */
+  --c-revenue: #e2e8f0;
+  --c-profit: #34d399;
+  --c-risk: #fbbf24;
+  --c-valuation: #2dd4bf;
+  --c-cashflow: #34d399;
+  --c-debt: #cbd5e1;
+  --c-dsp: #2dd4bf;
 
   --shadow-sm: 0 1px 2px rgba(0, 10, 24, 0.45);
   --shadow-md: 0 4px 12px rgba(0, 10, 24, 0.55);
   --shadow-lg: 0 12px 32px rgba(0, 10, 24, 0.65);
 }
 
-html,
-body {
-  min-height: 100%;
-}
+/* Base element resets MUST live in @layer base so Tailwind v4 @layer utilities
+   (e.g. text-[var(--on-primary)] on <Link>/<a> CTAs) always win cascade specificity. */
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+  }
 
-body {
-  margin: 0;
-  font-family: var(--font-body);
-  background: var(--bg);
-  color: var(--fg);
-}
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    background: var(--background);
+    color: var(--on-background);
+  }
 
-* {
-  box-sizing: border-box;
-}
+  * {
+    box-sizing: border-box;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted);
+    opacity: 0.85;
+  }
 }
 
 .sr-only {
@@ -400,6 +491,38 @@ textarea {
     display: none !important;
   }
 
+  :root,
+  :root.dark,
+  :root[data-theme="dark"] {
+    --background: #ffffff;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-container-lowest: #ffffff;
+    --surface-container-low: #f8fafc;
+    --card: #ffffff;
+    --fg: #0b1c30;
+    --on-background: #0b1c30;
+    --on-surface: #0b1c30;
+    --card-foreground: #0b1c30;
+    --muted: #475569;
+    --on-surface-variant: #475569;
+    --muted-foreground: #475569;
+    --border: #cbd5e1;
+    --outline-variant: #cbd5e1;
+    --primary: #14243b;
+    --on-primary: #ffffff;
+    --accent: #116c70;
+    --secondary-brand: #116c70;
+    --on-secondary: #ffffff;
+    --dsp-gold-text: #856514;
+    --c-revenue: #14243b;
+    --c-profit: #047857;
+    --c-risk: #9a4606;
+    --c-debt: #475569;
+  }
+
   body,
   .institutional-report-print,
   .institutional-report-reading,
@@ -431,9 +554,66 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 
+/* Authoritative Typography Scale (DSP Design System YAML) */
+.dsp-display-lg {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 38px;
+  letter-spacing: -0.4px;
+}
+@media (min-width: 640px) {
+  .dsp-display-lg {
+    font-size: 48px;
+    line-height: 54px;
+    letter-spacing: -0.75px;
+  }
+}
+.dsp-headline-lg {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 38px;
+  letter-spacing: -0.3px;
+}
+.dsp-headline-md {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.2px;
+}
+.dsp-mono-md {
+  font-family: var(--font-data);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.dsp-mono-sm {
+  font-family: var(--font-data);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.1px;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes dsp-drawer-enter {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.dsp-drawer-enter {
+  animation: dsp-drawer-enter 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
 .dsp-card {
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--outline-variant);
   border-radius: var(--card-radius);
   padding: var(--card-padding);
 }

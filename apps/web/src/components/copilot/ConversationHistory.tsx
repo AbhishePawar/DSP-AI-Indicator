@@ -162,7 +162,7 @@ export function ConversationHistory({
                                     }
                                     className={`inline-flex size-6 items-center justify-center rounded transition-colors hover:bg-[var(--surface)] ${
                                       conversation.pinned
-                                        ? "text-[var(--dsp-gold)]"
+                                        ? "text-[var(--dsp-gold-text)]"
                                         : "text-[var(--muted)] hover:text-[var(--fg)]"
                                     }`}
                                   >

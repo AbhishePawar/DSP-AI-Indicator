@@ -158,6 +158,7 @@ export const useDashboardPrefsStore = create<DashboardPrefsState>()(
     }),
     {
       name: "dsp.dashboard.prefs.v2",
+      skipHydration: true,
       partialize: (state) => ({
         widgetOrder: state.widgetOrder,
         hiddenWidgets: state.hiddenWidgets,

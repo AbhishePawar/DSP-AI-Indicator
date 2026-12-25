@@ -19,6 +19,10 @@ export function AppearanceApplicator() {
   const focusVisible = useSettingsPrefsStore((s) => s.focusVisible);
 
   useEffect(() => {
+    void useSettingsPrefsStore.persist?.rehydrate();
+  }, []);
+
+  useEffect(() => {
     applyAppearanceToDocument({
       density,
       fontSize,

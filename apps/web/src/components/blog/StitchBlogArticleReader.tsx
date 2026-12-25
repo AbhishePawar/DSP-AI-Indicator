@@ -113,7 +113,7 @@ export function StitchBlogArticleReader({
                 type="button"
                 onClick={() => launchMode("detailed")}
                 data-testid="blog-run-detailed"
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#14243B] px-3.5 py-2 text-[12px] font-bold text-white hover:bg-[#1e3454] dark:bg-[#B7C7E5] dark:text-[#031427]"
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-3.5 py-2 text-[12px] font-bold text-[var(--on-primary)] transition-opacity hover:opacity-90"
               >
                 <FileSearch className="size-3.5" aria-hidden />
                 Run This Thesis in DSP AI

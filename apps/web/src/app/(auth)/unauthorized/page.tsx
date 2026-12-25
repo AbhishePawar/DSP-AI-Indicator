@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AuthCard, AuthShell } from "@/components/auth";
+import { AuthCard, AuthShell } from "@/components/auth/AuthShell";
 import { Button, ErrorState, Stack } from "@/components/ds";
 
 export const metadata: Metadata = {

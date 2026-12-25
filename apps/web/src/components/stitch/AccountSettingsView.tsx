@@ -106,7 +106,7 @@ export function AccountSettingsView() {
         <div
           role="status"
           data-testid="settings-save-notice"
-          className="flex items-start gap-2.5 rounded-[10px] border border-[var(--success-border)] bg-[var(--success-bg)] px-4 py-3 text-xs text-[var(--success-fg)]"
+          className="flex items-start gap-2.5 rounded-[8px] border border-[var(--success-border)] bg-[var(--success-bg)] px-4 py-3 text-xs text-[var(--success-fg)]"
         >
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{saveNotice}</span>
@@ -146,7 +146,7 @@ export function AccountSettingsView() {
         <section className="dsp-card space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold text-[var(--fg)]">
-              <CreditCard className="size-4 text-[var(--dsp-gold)]" aria-hidden />
+              <CreditCard className="size-4 text-[var(--dsp-gold-text)]" aria-hidden />
               <h2>Active Subscription Plan</h2>
             </div>
             <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--accent)]">
@@ -165,7 +165,7 @@ export function AccountSettingsView() {
           </div>
           <Link
             href="/pricing"
-            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
           >
             Compare Approved Plans &amp; Annual Savings
           </Link>
@@ -280,7 +280,7 @@ export function AccountSettingsView() {
                     type="button"
                     data-testid={`settings-theme-${id}`}
                     onClick={() => setMode(id)}
-                    className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] border px-3 font-semibold transition-colors ${
+                    className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[8px] border px-3 font-semibold transition-colors duration-[120ms] ease-out ${
                       mode === id
                         ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                         : "border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--fg)]"
@@ -345,7 +345,7 @@ export function AccountSettingsView() {
           data-testid="settings-save-button"
           disabled={saving}
           onClick={() => void handleSavePreferences()}
-          className="inline-flex min-h-10 items-center rounded-[8px] bg-[#14243B] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#1e3352] disabled:opacity-60"
+          className="inline-flex min-h-10 items-center rounded-[8px] bg-[var(--primary)] px-5 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 disabled:opacity-60"
         >
           {saving ? "Saving…" : "Save Preferences"}
         </button>

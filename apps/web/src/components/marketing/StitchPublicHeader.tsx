@@ -61,7 +61,7 @@ export function StitchPublicHeader() {
             {resolved === "dark" ? (
               <Sun className="size-4 text-[#EAC166]" aria-hidden />
             ) : (
-              <Moon className="size-4 text-[#14243B]" aria-hidden />
+              <Moon className="size-4 text-[var(--fg)]" aria-hidden />
             )}
           </button>
 
@@ -69,7 +69,7 @@ export function StitchPublicHeader() {
             <Link
               href="/dashboard"
               data-testid="public-nav-open-app"
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#1e3454] dark:bg-[#B7C7E5] dark:text-[#031427]"
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-bold text-[var(--on-primary)] transition-opacity hover:opacity-90"
             >
               Open App
               <ArrowRight className="size-3.5" aria-hidden />
@@ -86,7 +86,7 @@ export function StitchPublicHeader() {
               <Link
                 href="/register"
                 data-testid="public-nav-join"
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#1e3454] dark:bg-[#B7C7E5] dark:text-[#031427]"
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-bold text-[var(--on-primary)] transition-opacity hover:opacity-90"
               >
                 Join Free
               </Link>

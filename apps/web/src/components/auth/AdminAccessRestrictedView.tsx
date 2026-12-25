@@ -134,7 +134,7 @@ export function AdminAccessRestrictedView({
                 Verified Role Claim
               </p>
               <p className="mt-1 flex items-center gap-1.5 text-[13px] font-bold text-[var(--fg)]">
-                <KeyRound className="size-3.5 text-[var(--dsp-gold)]" aria-hidden />
+                <KeyRound className="size-3.5 text-[var(--dsp-gold-text)]" aria-hidden />
                 {currentRoleLabel}
               </p>
               <p className="font-mono text-[11px] text-[var(--muted-foreground)]">
@@ -173,7 +173,7 @@ export function AdminAccessRestrictedView({
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-[#1e3454] dark:bg-[#B7C7E5] dark:text-[#031427]"
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 py-2 text-[13px] font-bold text-[var(--on-primary)] transition-opacity hover:opacity-90"
                 >
                   <ArrowLeft className="size-3.5" aria-hidden />
                   Return to Research Workspace

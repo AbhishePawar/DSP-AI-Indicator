@@ -80,12 +80,12 @@ function SidebarNavLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+        "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 text-[13px] font-medium transition-colors duration-[120ms] ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-brand)]",
         mobile ? "min-h-11" : "min-h-9",
         hideLabel ? "justify-center" : "justify-start",
         active
-          ? "border-l-2 border-[var(--accent)] bg-[var(--surface-2)] text-[var(--fg)] font-semibold"
-          : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+          ? "border-l-2 border-[var(--secondary-brand)] bg-[var(--surface-container-low)] text-[var(--on-surface)] font-semibold"
+          : "text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)]",
       )}
     >
       <Icon className="size-4 shrink-0" aria-hidden />
@@ -134,11 +134,11 @@ export function Sidebar({
     <aside
       data-testid={mobile ? "mobile-sidebar" : "desktop-sidebar"}
       className={cn(
-        "shrink-0 transition-[width] duration-[220ms] motion-reduce:transition-none",
+        "shrink-0 transition-[width] duration-[220ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
         mobile
-          ? "flex h-full w-[260px] flex-col bg-[var(--surface)]"
+          ? "flex h-full w-[260px] flex-col bg-[var(--surface-container-lowest)]"
           : cn(
-              "sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] md:flex",
+              "sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] md:flex",
               collapsed ? "w-[72px]" : "w-[260px]",
             ),
       )}
@@ -172,7 +172,7 @@ export function Sidebar({
             mobile ? "min-h-11" : "min-h-9",
           )}
         >
-          <Plus className="size-4 shrink-0 text-[var(--dsp-gold)]" aria-hidden />
+          <Plus className="size-4 shrink-0 text-[var(--dsp-gold-text)]" aria-hidden />
           {!hideLabels && <span>New Research</span>}
         </Link>
 
@@ -182,18 +182,18 @@ export function Sidebar({
           data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-complete-dsp-cta`}
           title="Detailed DSP AI Analysis"
           className={cn(
-            "flex items-center justify-center gap-2 rounded-[8px] border border-[var(--dsp-gold)]/50 bg-[#14243B] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e3352] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+            "flex items-center justify-center gap-2 rounded-[8px] border border-[var(--dsp-gold)]/50 bg-[var(--primary)] px-2.5 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--secondary-brand)]",
             mobile ? "min-h-11" : "min-h-9",
           )}
         >
-          <ShieldCheck className="size-3.5 shrink-0 text-[#C8A24A]" aria-hidden />
+          <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
           {!hideLabels && <span className="truncate">Detailed DSP AI Analysis</span>}
         </Link>
       </div>
 
       {/* Recent company shortcuts */}
       {!hideLabels && recentSearches.length > 0 && (
-        <div className="border-b border-[var(--border)] px-3.5 py-2.5">
+        <div className="border-b border-[var(--outline-variant)] px-3.5 py-2.5">
           <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
             Recent
           </p>
@@ -204,7 +204,7 @@ export function Sidebar({
                 href={buildAnalysisUrl({ symbol: query, mode: "full" })}
                 onClick={onNavigate}
                 data-testid={`sidebar-${mobile ? "mobile" : "desktop"}-recent-${query}`}
-                className="block truncate rounded-[6px] px-2 py-1 text-xs text-[var(--muted)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--fg)]"
+                className="block truncate rounded-[8px] px-2 py-1 text-xs text-[var(--muted)] transition-colors duration-[120ms] ease-out hover:bg-[var(--surface-container-low)] hover:text-[var(--on-surface)]"
               >
                 {query}
               </Link>

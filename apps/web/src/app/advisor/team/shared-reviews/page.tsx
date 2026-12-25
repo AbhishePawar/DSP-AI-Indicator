@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const SharedReviewWorkspace = dynamic(
   () =>
-    import("@/components/advisor/SharedTeamReview").then(
-      (m) => m.SharedReviewWorkspace,
-    ),
+    import("@/components/advisor/SharedTeamReview").then((m) => ({ default: m.SharedReviewWorkspace })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

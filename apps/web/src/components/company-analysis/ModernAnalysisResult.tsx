@@ -21,7 +21,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import { ResearchProgress } from "@/components/research/ResearchProgress";
 import { StitchDetailedDspReport } from "@/components/stitch/StitchDetailedDspReport";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -98,6 +98,8 @@ export function ModernAnalysisResult({
   onModeChange?: () => void;
   marketQuote?: MarketQuotePayload | null;
   financialStatements?: FinancialStatementsPayload | null;
+  analyseRequest?: unknown;
+  analyseResponse?: unknown;
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -476,7 +478,7 @@ export function ModernAnalysisResult({
                 data-testid="analysis-submit"
                 type="submit"
                 disabled={!query.trim()}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[#14243B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1e3352] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <BarChart2 className="size-4" aria-hidden="true" />
                 <span>Analyze</span>
@@ -585,10 +587,10 @@ export function ModernAnalysisResult({
                       onClick={() => {
                         if (!simpleMode) onModeChange();
                       }}
-                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-[6px] px-3 py-1 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-[8px] px-3 py-1 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                         simpleMode
-                          ? "bg-[#116C70] text-white"
-                          : "text-[var(--muted)] hover:text-[var(--fg)]"
+                          ? "bg-[var(--secondary-brand)] text-[var(--on-secondary)]"
+                          : "text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]"
                       }`}
                     >
                       <Zap className="size-3.5" aria-hidden="true" />
@@ -601,13 +603,16 @@ export function ModernAnalysisResult({
                       onClick={() => {
                         if (simpleMode) onModeChange();
                       }}
-                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-[6px] px-3 py-1 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-8 items-center gap-1.5 rounded-[8px] px-3 py-1 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                         !simpleMode
-                          ? "bg-[#14243B] text-white"
-                          : "text-[var(--muted)] hover:text-[var(--fg)]"
+                          ? "bg-[var(--primary)] text-[var(--on-primary)]"
+                          : "text-[var(--on-surface-variant)] hover:text-[var(--on-surface)]"
                       }`}
                     >
-                      <ShieldCheck className="size-3.5 text-[#C8A24A]" aria-hidden="true" />
+                      <ShieldCheck
+                        className={`size-3.5 ${!simpleMode ? "" : "text-[var(--dsp-gold-text)]"}`}
+                        aria-hidden="true"
+                      />
                       <span>Detailed DSP AI Analysis</span>
                     </button>
                   </div>
@@ -620,7 +625,7 @@ export function ModernAnalysisResult({
                   data-testid="analysis-stop"
                   onClick={onCancelAnalysis}
                   aria-label="Stop waiting for analysis"
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--danger-fg)] text-white"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--error)] text-[var(--on-error)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
                 >
                   <Square className="size-3.5 fill-current" aria-hidden="true" />
                 </button>
@@ -630,7 +635,7 @@ export function ModernAnalysisResult({
                   data-testid="analysis-submit"
                   aria-label="Submit research query"
                   disabled={analyzing || !composerText.trim()}
-                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[#14243B] text-white transition-colors hover:bg-[#1e3352] disabled:opacity-40"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--primary)] text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 disabled:opacity-40"
                 >
                   <ArrowUp className="size-4" aria-hidden="true" />
                 </button>

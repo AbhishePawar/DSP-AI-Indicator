@@ -78,6 +78,7 @@ export default async function RootLayout({
       <body
         className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}
         data-csp-nonce={nonce ? "present" : "absent"}
+        suppressHydrationWarning
       >
         <a
           href="#main-content"

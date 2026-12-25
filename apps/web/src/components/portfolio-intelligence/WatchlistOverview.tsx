@@ -120,7 +120,7 @@ export function WatchlistOverview() {
 
           <div className="relative w-full sm:w-[320px]">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#94a3b8]"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#526174] dark:text-[#94a3b8]"
               aria-hidden="true"
             />
             <input
@@ -129,7 +129,7 @@ export function WatchlistOverview() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search a company to add..."
               aria-label="Search a company to add to watchlist"
-              className="min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white pl-10 pr-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#94a3b8] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white"
+              className="min-h-11 w-full rounded-xl border border-[#e2e8f0] bg-white pl-10 pr-4 text-sm text-[#0f172a] outline-none transition-colors placeholder:text-[#526174] focus:border-[#0f6b53] dark:border-[#1e2538] dark:bg-[#111520] dark:text-white dark:placeholder:text-[#94a3b8]"
             />
 
             {suggestions.length > 0 ? (
@@ -151,7 +151,7 @@ export function WatchlistOverview() {
                         <span className="font-semibold text-[#0f172a] dark:text-white">
                           {company.name}
                         </span>
-                        <span className="ml-2 font-mono text-xs text-[#64748b]">
+                        <span className="ml-2 font-mono text-xs text-[#526174] dark:text-[#94a3b8]">
                           {company.ticker}
                         </span>
                       </span>
@@ -171,33 +171,33 @@ export function WatchlistOverview() {
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 dark:border-[#1e2538] dark:bg-[#111520]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              <BarChart2 className="size-4 text-[#0f6b53]" aria-hidden="true" />
+              <BarChart2 className="size-4 text-[#0f6b53] dark:text-[#34d399]" aria-hidden="true" />
               <span>Overall return</span>
             </div>
             <p className="mt-3 font-mono text-2xl font-bold text-[#0f172a] dark:text-white">
               —
             </p>
-            <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            <p className="mt-2 text-xs text-[#526174] dark:text-[#94a3b8]">
               Awaiting first post-add market close
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 dark:border-[#1e2538] dark:bg-[#111520]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              <Sparkles className="size-4 text-[#0f6b53]" aria-hidden="true" />
+              <Sparkles className="size-4 text-[#0f6b53] dark:text-[#34d399]" aria-hidden="true" />
               <span>Best screener return</span>
             </div>
             <p className="mt-3 font-mono text-2xl font-bold text-[#0f172a] dark:text-white">
               —
             </p>
-            <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            <p className="mt-2 text-xs text-[#526174] dark:text-[#94a3b8]">
               Awaiting verified return series
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 dark:border-[#1e2538] dark:bg-[#111520]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              <Gauge className="size-4 text-[#0f6b53]" aria-hidden="true" />
+              <Gauge className="size-4 text-[#0f6b53] dark:text-[#34d399]" aria-hidden="true" />
               <span>Watchlist capacity</span>
             </div>
             <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-[#0f172a] dark:text-white">
@@ -205,50 +205,50 @@ export function WatchlistOverview() {
             </p>
             <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e5ece9] dark:bg-[#1e2538]">
               <div
-                className="h-full rounded-full bg-[#0f6b53] transition-all"
+                className="h-full rounded-full bg-[#0f6b53] transition-all dark:bg-[#34d399]"
                 style={{ width: `${capacityPct}%` }}
               />
             </div>
-            <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            <p className="mt-2 text-xs text-[#526174] dark:text-[#94a3b8]">
               {remainingSlots} slot{remainingSlots === 1 ? "" : "s"} available
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 dark:border-[#1e2538] dark:bg-[#111520]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              <TrendingUp className="size-4 text-[#0f6b53]" aria-hidden="true" />
+              <TrendingUp className="size-4 text-[#0f6b53] dark:text-[#34d399]" aria-hidden="true" />
               <span>Stocks with gains</span>
             </div>
             <p className="mt-3 font-mono text-2xl font-bold text-[#0f172a] dark:text-white">
               —
             </p>
-            <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            <p className="mt-2 text-xs text-[#526174] dark:text-[#94a3b8]">
               Awaiting first post-add close
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 dark:border-[#1e2538] dark:bg-[#111520]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              <Trophy className="size-4 text-[#0f6b53]" aria-hidden="true" />
+              <Trophy className="size-4 text-[#0f6b53] dark:text-[#34d399]" aria-hidden="true" />
               <span>Beating Nifty 50</span>
             </div>
             <p className="mt-3 font-mono text-2xl font-bold text-[#0f172a] dark:text-white">
               —
             </p>
-            <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            <p className="mt-2 text-xs text-[#526174] dark:text-[#94a3b8]">
               Awaiting index comparison
             </p>
           </div>
 
           <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 dark:border-[#1e2538] dark:bg-[#111520]">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              <Filter className="size-4 text-[#0f6b53]" aria-hidden="true" />
+              <Filter className="size-4 text-[#0f6b53] dark:text-[#34d399]" aria-hidden="true" />
               <span>Screeners tracked</span>
             </div>
             <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-[#0f172a] dark:text-white">
               0
             </p>
-            <p className="mt-2 text-xs text-[#64748b] dark:text-[#94a3b8]">
+            <p className="mt-2 text-xs text-[#526174] dark:text-[#94a3b8]">
               Save a screen from research chat to track
             </p>
           </div>
@@ -355,7 +355,7 @@ export function WatchlistOverview() {
                       type="button"
                       onClick={() => removeCompany(item.ticker)}
                       aria-label={`Remove ${item.name} from watchlist`}
-                      className="grid size-9 place-items-center rounded-xl border border-[#e5e7eb] text-[#64748b] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#dc2626] dark:border-[#1e2538]"
+                      className="grid size-9 place-items-center rounded-xl border border-[#e5e7eb] text-[#526174] hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#dc2626] dark:border-[#1e2538] dark:text-[#94a3b8] dark:hover:border-[#7f1d1d] dark:hover:bg-[#2a1215] dark:hover:text-[#fb7185]"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>

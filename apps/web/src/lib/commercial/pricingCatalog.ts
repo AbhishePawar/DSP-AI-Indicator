@@ -102,10 +102,75 @@ export function formatCurrency(amount: number, currency: PricingCurrency): strin
 }
 
 export function getAuthoritativePricingPlans(
-  cycle: BillingCycle,
-  currency: PricingCurrency,
+  cycle: BillingCycle = "annual",
+  currency: PricingCurrency = "INR",
 ): ComputedPlanPrice[] {
   return PRODUCT_EDITIONS.map((edition) =>
     computePlanPricing(edition, cycle, currency),
   );
 }
+
+/** Compatibility shape for legacy marketing pricing cards. */
+export type NormalizedPricingPlan = ProductEdition & {
+  featureBullets: string[];
+  highlighted: boolean;
+};
+
+export function toNormalizedPricingPlan(edition: ProductEdition): NormalizedPricingPlan {
+  const featureBullets = Object.entries(edition.features)
+    .filter(([, value]) => value !== false && value !== "")
+    .map(([key, value]) => (typeof value === "string" ? `${key}: ${value}` : key));
+  return {
+    ...edition,
+    featureBullets,
+    highlighted: edition.id === "professional",
+  };
+}
+
+export function computePayableBreakdown(
+  plan: ProductEdition | ComputedPlanPrice,
+  cycle: BillingCycle,
+  currency: PricingCurrency = "INR",
+) {
+  const edition: ProductEdition =
+    "edition" in plan ? plan.edition : plan;
+  const computed = computePlanPricing(edition, cycle, currency);
+  return {
+    customQuote: computed.isCustom,
+    baseInr: computed.baseAmount ?? 0,
+    gstInr: computed.taxAmount ?? 0,
+    totalInr: computed.totalPayable ?? 0,
+    annualSavingsInr: computed.annualSavingsAmount ?? 0,
+    annualSavingsPct: computed.annualSavingsPercent ?? 0,
+    monthlyEquivalent: computed.monthlyEquivalent ?? 0,
+    billingLabel: computed.billingLabel,
+    taxLabel: computed.taxLabel,
+  };
+}
+
+export async function fetchSyncedPricingPlans(): Promise<{
+  plans: NormalizedPricingPlan[];
+  source: "backend" | "authoritative_fallback";
+}> {
+  return {
+    plans: PRODUCT_EDITIONS.map(toNormalizedPricingPlan),
+    source: "authoritative_fallback",
+  };
+}
+
+export async function validateCouponServerSide(
+  code: string,
+  _planId: string,
+  _billing: BillingCycle,
+): Promise<{ valid: boolean; message: string }> {
+  const cleaned = code.trim();
+  if (!cleaned) {
+    return { valid: false, message: "Enter a coupon code to validate." };
+  }
+  return {
+    valid: false,
+    message:
+      "Coupon validation requires the live production billing API; no client-side discount is fabricated.",
+  };
+}
+

@@ -90,7 +90,7 @@ export function StitchPublicFooter() {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6 text-[11px]">
-          <span>© {new Date().getFullYear()} DSP AI Indicator. All rights reserved.</span>
+          <span>© {new Date().getUTCFullYear()} DSP AI Indicator. All rights reserved.</span>
           <span className="font-mono">
             Authoritative Evidence Pipeline · Zero Fabricated Financial Data
           </span>

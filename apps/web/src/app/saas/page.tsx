@@ -1,5 +1,5 @@
 import { AdminGuard } from "@/components/auth/AdminGuard";
-import { SaasPlatform } from "@/components/saas-platform";
+import { SaasPlatform } from "@/components/saas-platform/SaasPlatform";
 
 export default function SaasPage() {
   return (

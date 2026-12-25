@@ -68,7 +68,7 @@ export function PricingShowcase() {
 
       <div className="mt-12 grid gap-6 lg:grid-cols-3">
         <div className="relative flex flex-col justify-between rounded-3xl border-2 border-[var(--accent)] bg-white p-7 dark:bg-[#111520]">
-          <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 py-1 text-xs font-semibold text-white">
+          <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 py-1 text-xs font-semibold text-[var(--accent-fg)]">
             Current plan
           </span>
           <div>
@@ -82,9 +82,9 @@ export function PricingShowcase() {
               <span className="font-mono text-4xl font-bold tabular-nums text-[#0f172a] dark:text-white">
                 ₹0
               </span>
-              <span className="text-sm text-[#64748b]">/month</span>
+              <span className="text-sm text-[#526174] dark:text-[#94a3b8]">/month</span>
             </div>
-            <p className="mt-1 text-xs text-[#64748b]">Free forever</p>
+            <p className="mt-1 text-xs text-[#526174] dark:text-[#94a3b8]">Free forever</p>
 
             <ul className="mt-6 space-y-3 border-t border-[#f1f5f9] pt-6 text-sm text-[#334155] dark:border-[#1e2538] dark:text-[#cbd5e1]">
               <li className="flex items-start gap-2.5">
@@ -130,9 +130,9 @@ export function PricingShowcase() {
               <span className="font-mono text-4xl font-bold tabular-nums text-[#0f172a] dark:text-white">
                 {yearly ? "₹417" : "₹499"}
               </span>
-              <span className="text-sm text-[#64748b]">/month</span>
+              <span className="text-sm text-[#526174] dark:text-[#94a3b8]">/month</span>
             </div>
-            <p className="mt-1 text-xs text-[#64748b]">
+            <p className="mt-1 text-xs text-[#526174] dark:text-[#94a3b8]">
               {yearly
                 ? "Illustrative ₹4,999 billed yearly · Save ₹989/yr"
                 : "Illustrative monthly packaging · not live checkout"}
@@ -160,7 +160,7 @@ export function PricingShowcase() {
 
           <Link
             href="/contact"
-            className="mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent)] text-sm font-semibold text-white transition-colors hover:bg-[#0b5340]"
+            className="mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--accent)] text-sm font-semibold text-[var(--accent-fg)] transition-opacity hover:opacity-90"
           >
             Request desk access
           </Link>
@@ -179,7 +179,7 @@ export function PricingShowcase() {
                 Custom
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#64748b]">
+            <p className="mt-1 text-xs text-[#526174] dark:text-[#94a3b8]">
               Contact programme administrator
             </p>
 

@@ -178,6 +178,7 @@ export const useSettingsPrefsStore = create<SettingsPrefsState>()(
     }),
     {
       name: "dsp.settings.prefs.v1",
+      skipHydration: true,
       storage: createJSONStorage(() =>
         typeof window !== "undefined" ? window.localStorage : noopStorage,
       ),

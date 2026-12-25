@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const SharedPortfolioComparePage = dynamic(
   () =>
-    import("@/components/advisor/SharedPortfolio").then(
-      (m) => m.SharedPortfolioComparePage,
-    ),
+    import("@/components/advisor/SharedPortfolio").then((m) => ({ default: m.SharedPortfolioComparePage })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

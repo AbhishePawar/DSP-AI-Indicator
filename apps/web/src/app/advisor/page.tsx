@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const AdvisorWorkspace = dynamic(
   () =>
-    import("@/components/advisor/AdvisorWorkspace").then((m) => m.AdvisorWorkspace),
+    import("@/components/advisor/AdvisorWorkspace").then((m) => ({ default: m.AdvisorWorkspace })),
   {
     loading: () => (
       <div className="space-y-3" aria-busy="true" aria-label="Loading advisor workspace">

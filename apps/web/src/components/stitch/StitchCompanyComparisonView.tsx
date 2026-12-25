@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import {
   filterComparisonRows,
   resolveComparisonSecurity,
@@ -138,7 +138,7 @@ export function StitchCompanyComparisonView() {
             {saved ? (
               <BookmarkCheck className="size-3.5 text-[var(--success-fg)]" aria-hidden />
             ) : (
-              <BookmarkPlus className="size-3.5 text-[var(--dsp-gold)]" aria-hidden />
+              <BookmarkPlus className="size-3.5 text-[var(--dsp-gold-text)]" aria-hidden />
             )}
             <span>{saved ? "Saved to Library" : "Save Comparison"}</span>
           </button>
@@ -147,9 +147,9 @@ export function StitchCompanyComparisonView() {
             type="button"
             data-testid="compare-ask-copilot"
             onClick={handleAskFollowUp}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 text-xs font-semibold text-white hover:bg-[#1e3352]"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--on-primary)] hover:opacity-90"
           >
-            <Sparkles className="size-3.5 text-[#C8A24A]" aria-hidden />
+            <Sparkles className="size-3.5" aria-hidden />
             <span>Ask DSP AI About These {tickers.length}</span>
           </button>
         </div>
@@ -194,7 +194,7 @@ export function StitchCompanyComparisonView() {
               <button
                 type="submit"
                 disabled={!addInput.trim()}
-                className="inline-flex min-h-9 items-center gap-1 rounded-[8px] bg-[#116C70] px-3 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex min-h-9 items-center gap-1 rounded-[8px] bg-[var(--secondary-brand)] px-3 text-xs font-semibold text-[var(--on-secondary)] hover:opacity-90 disabled:opacity-50"
               >
                 <Plus className="size-3.5" aria-hidden />
                 <span>Add</span>
@@ -240,9 +240,9 @@ export function StitchCompanyComparisonView() {
             data-testid={`compare-tab-${tab.id}`}
             aria-selected={activeTab === tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-[6px] px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`rounded-[8px] px-3.5 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
               activeTab === tab.id
-                ? "bg-[#14243B] text-white"
+                ? "bg-[var(--primary)] text-[var(--on-primary)] hover:opacity-90"
                 : "text-[var(--muted)] hover:text-[var(--fg)]"
             }`}
           >

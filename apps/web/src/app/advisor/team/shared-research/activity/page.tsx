@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const SharedResearchActivityPage = dynamic(
   () =>
-    import("@/components/advisor/SharedResearch").then(
-      (m) => m.SharedResearchActivityPage,
-    ),
+    import("@/components/advisor/SharedResearch").then((m) => ({ default: m.SharedResearchActivityPage })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

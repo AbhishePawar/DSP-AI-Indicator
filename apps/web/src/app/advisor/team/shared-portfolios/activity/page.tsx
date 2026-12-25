@@ -6,9 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 const SharedPortfolioActivityPage = dynamic(
   () =>
-    import("@/components/advisor/SharedPortfolio").then(
-      (m) => m.SharedPortfolioActivityPage,
-    ),
+    import("@/components/advisor/SharedPortfolio").then((m) => ({ default: m.SharedPortfolioActivityPage })),
   { loading: () => <Skeleton className="h-64 w-full" />, ssr: false },
 );
 

@@ -2,7 +2,7 @@ import { ArrowUpRight, Check, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { ABOUT_PARAGRAPHS } from "@/components/marketing";
+import { ABOUT_PARAGRAPHS } from "@/components/marketing/content";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { FaqAccordion } from "@/components/marketing";
+import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {

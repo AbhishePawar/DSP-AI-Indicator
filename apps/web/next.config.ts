@@ -4,6 +4,12 @@ import type { NextConfig } from "next";
 import bundleAnalyzer from "@next/bundle-analyzer";
 
 const appRoot = path.dirname(fileURLToPath(import.meta.url));
+// Unique namespace per dev server boot so browsers never reuse stale unhashed
+// dev chunks from prior sessions (even behind aggressive iframe/proxy caches).
+const devChunkNamespace =
+  process.env.NODE_ENV === "production"
+    ? ""
+    : `dev-${Date.now().toString(36)}`;
 
 /**
  * Web 2.0.0-rc.1 — security headers (EPS-003 / EPIC-019A).
@@ -23,8 +29,39 @@ const nextConfig: NextConfig = {
   compress: true,
   productionBrowserSourceMaps: false,
   output: "standalone",
-  // The v0 preview iframe serves the app from a separate origin during development.
-  allowedDevOrigins: ["identify-gaps-list.v0.build", "*.run.app"],
+  // The AI Studio / Cloud Run preview iframe serves the app from multi-level *.region.run.app subdomains.
+  allowedDevOrigins: [
+    "localhost",
+    "127.0.0.1",
+    "identify-gaps-list.v0.build",
+    "*.run.app",
+    "**.run.app",
+    "**.google.com",
+    "**.googleusercontent.com",
+  ],
+  webpack(config, { dev, isServer }) {
+    if (dev && !isServer && devChunkNamespace && config.output) {
+      if (
+        typeof config.output.filename === "string" &&
+        config.output.filename.startsWith("static/chunks/")
+      ) {
+        config.output.filename = config.output.filename.replace(
+          /^static\/chunks\//,
+          `static/chunks/${devChunkNamespace}/`,
+        );
+      }
+      if (
+        typeof config.output.chunkFilename === "string" &&
+        config.output.chunkFilename.startsWith("static/chunks/")
+      ) {
+        config.output.chunkFilename = config.output.chunkFilename.replace(
+          /^static\/chunks\//,
+          `static/chunks/${devChunkNamespace}/`,
+        );
+      }
+    }
+    return config;
+  },
   // Keep preview and production resolution rooted at this app instead of
   // inferring a parent monorepo root from unrelated lockfiles.
   turbopack: {
@@ -69,6 +106,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    reactDebugChannel: false,
+    webpackMemoryOptimizations: true,
   },
   headers: async () => [
     ...(process.env.NODE_ENV === "production"
@@ -83,7 +122,26 @@ const nextConfig: NextConfig = {
             ],
           },
         ]
-      : []),
+      : [
+          {
+            source: "/_next/static/:path*",
+            headers: [
+              {
+                key: "Cache-Control",
+                value: "no-store, no-cache, must-revalidate, max-age=0",
+              },
+            ],
+          },
+          {
+            source: "/((?!_next/|api/).*)",
+            headers: [
+              {
+                key: "Clear-Site-Data",
+                value: '"cache"',
+              },
+            ],
+          },
+        ]),
     {
       source: "/:path*",
       headers: [

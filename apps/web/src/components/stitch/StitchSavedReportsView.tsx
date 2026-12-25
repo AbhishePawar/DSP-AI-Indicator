@@ -161,12 +161,59 @@ export function StitchSavedReportsView() {
 
         <Link
           href="/analysis"
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 text-xs font-semibold text-white hover:bg-[#1e3352]"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
         >
           <span>New Detailed Analysis</span>
           <ArrowRight className="size-3.5" aria-hidden />
         </Link>
       </header>
+
+      {/* Dynamic 12-Column Summary KPI Strip (Screen 12) */}
+      <section
+        aria-label="Saved reports summary metrics"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-12"
+      >
+        <div className="dsp-card sm:col-span-4">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)]">
+            Total Saved Reports
+          </p>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[26px] font-bold tabular-nums text-[var(--fg)]">
+              {reports.length}
+            </span>
+            <span className="font-mono text-[11px] text-[var(--muted)]">
+              {reports.filter((r) => r.mode === "detailed").length} Detailed ·{" "}
+              {reports.filter((r) => r.mode === "simple").length} Simple
+            </span>
+          </div>
+        </div>
+        <div className="dsp-card sm:col-span-4">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)]">
+            Publicly Shared Snapshots
+          </p>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[26px] font-bold tabular-nums text-[var(--accent)]">
+              {reports.filter((r) => Boolean(r.shareUrl && !r.shareRevoked)).length}
+            </span>
+            <span className="font-mono text-[11px] text-[var(--muted)]">
+              Read-only revocable links
+            </span>
+          </div>
+        </div>
+        <div className="dsp-card sm:col-span-4">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--muted)]">
+            Pinned Briefs
+          </p>
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <span className="font-mono text-[26px] font-bold tabular-nums text-[var(--fg)]">
+              {reports.filter((r) => Boolean(r.pinned)).length}
+            </span>
+            <span className="font-mono text-[11px] text-[var(--muted)]">
+              Quick-access workspace memos
+            </span>
+          </div>
+        </div>
+      </section>
 
       {/* Search, Filter & Sort Controls */}
       <div className="dsp-card flex flex-wrap items-center justify-between gap-3">
@@ -195,9 +242,9 @@ export function StitchSavedReportsView() {
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`rounded-[6px] px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                 filter === tab.id
-                  ? "bg-[#14243B] text-white"
+                  ? "bg-[var(--primary)] text-[var(--on-primary)]"
                   : "text-[var(--muted)] hover:text-[var(--fg)]"
               }`}
             >
@@ -238,7 +285,7 @@ export function StitchSavedReportsView() {
             </Link>
             <Link
               href="/analysis"
-              className="inline-flex min-h-9 items-center rounded-[8px] bg-[#116C70] px-4 text-xs font-semibold text-white"
+              className="inline-flex min-h-9 items-center rounded-[8px] bg-[var(--secondary-brand)] px-4 text-xs font-semibold text-[var(--on-secondary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
             >
               Run Detailed Analysis
             </Link>
@@ -283,8 +330,14 @@ export function StitchSavedReportsView() {
                     {report.summary}
                   </p>
                   <p className="mt-2 font-mono text-[10px] text-[var(--muted)]">
-                    Updated {new Date(report.updatedAt).toLocaleDateString()} ·{" "}
-                    {report.calculationVersion}
+                    Updated{" "}
+                    {new Date(report.updatedAt).toLocaleDateString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })}{" "}
+                    · {report.calculationVersion}
                   </p>
                 </div>
 
@@ -295,7 +348,7 @@ export function StitchSavedReportsView() {
                         symbol: report.ticker,
                         mode: report.mode === "simple" ? "simple" : "full",
                       })}
-                      className="inline-flex items-center gap-1 rounded-[6px] bg-[#14243B] px-2.5 py-1.5 font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-[8px] bg-[var(--primary)] px-2.5 py-1.5 font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
                     >
                       <span>Reopen</span>
                       <ArrowRight className="size-3" aria-hidden />
@@ -305,7 +358,7 @@ export function StitchSavedReportsView() {
                       <>
                         <Link
                           href={report.shareUrl}
-                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1.5 font-semibold text-[var(--fg)]"
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] px-2.5 py-1.5 font-semibold text-[var(--fg)]"
                         >
                           <ExternalLink className="size-3" aria-hidden />
                           <span>View Public</span>
@@ -318,7 +371,7 @@ export function StitchSavedReportsView() {
                             setCopiedId(report.id);
                             window.setTimeout(() => setCopiedId(null), 1500);
                           }}
-                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2 py-1.5 text-[var(--muted)] hover:text-[var(--fg)]"
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] px-2 py-1.5 text-[var(--muted)] hover:text-[var(--fg)]"
                         >
                           {copiedId === report.id ? <Check className="size-3" /> : <Copy className="size-3" />}
                           <span>{copiedId === report.id ? "Copied" : "Copy"}</span>
@@ -326,7 +379,7 @@ export function StitchSavedReportsView() {
                         <button
                           type="button"
                           onClick={() => void handleRevokeShare(report)}
-                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--danger-border)] px-2 py-1.5 text-[var(--danger-fg)]"
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--danger-border)] px-2 py-1.5 text-[var(--danger-fg)]"
                         >
                           <ShieldOff className="size-3" aria-hidden />
                           <span>Revoke</span>
@@ -340,7 +393,7 @@ export function StitchSavedReportsView() {
                           setShareConsent(false);
                           setShareError(null);
                         }}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1.5 font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] px-2.5 py-1.5 font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
                       >
                         <Share2 className="size-3 text-[var(--accent)]" aria-hidden />
                         <span>Share</span>
@@ -353,8 +406,8 @@ export function StitchSavedReportsView() {
                       type="button"
                       onClick={() => handleTogglePin(report.id)}
                       aria-label={report.pinned ? "Unpin report" : "Pin report"}
-                      className={`rounded-[6px] p-1.5 ${
-                        report.pinned ? "text-[var(--dsp-gold)]" : "text-[var(--muted)] hover:text-[var(--fg)]"
+                      className={`rounded-[8px] p-1.5 ${
+                        report.pinned ? "text-[var(--dsp-gold-text)]" : "text-[var(--muted)] hover:text-[var(--fg)]"
                       }`}
                     >
                       <Pin className="size-3.5" aria-hidden />
@@ -363,7 +416,7 @@ export function StitchSavedReportsView() {
                       type="button"
                       onClick={() => handleExportJson(report)}
                       aria-label="Export JSON snapshot"
-                      className="rounded-[6px] p-1.5 text-[var(--muted)] hover:text-[var(--fg)]"
+                      className="rounded-[8px] p-1.5 text-[var(--muted)] hover:text-[var(--fg)]"
                     >
                       <Download className="size-3.5" aria-hidden />
                     </button>
@@ -371,7 +424,7 @@ export function StitchSavedReportsView() {
                       type="button"
                       onClick={() => handleDelete(report.id)}
                       aria-label="Delete saved report"
-                      className="rounded-[6px] p-1.5 text-[var(--muted)] hover:text-[var(--danger-fg)]"
+                      className="rounded-[8px] p-1.5 text-[var(--muted)] hover:text-[var(--danger-fg)]"
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
@@ -454,7 +507,7 @@ export function StitchSavedReportsView() {
                   type="button"
                   disabled={!shareConsent || sharing}
                   onClick={() => void handleConfirmShare()}
-                  className="min-h-9 rounded-[8px] bg-[#14243B] px-4 font-semibold text-white disabled:opacity-50"
+                  className="min-h-9 rounded-[8px] bg-[var(--primary)] px-4 font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90 disabled:opacity-50"
                 >
                   {sharing ? "Publishing…" : "Create Link"}
                 </button>

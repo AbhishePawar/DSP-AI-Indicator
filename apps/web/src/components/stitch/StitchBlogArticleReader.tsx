@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import { StitchPublicFooter } from "@/components/stitch/StitchPublicFooter";
 import { StitchPublicHeader } from "@/components/stitch/StitchPublicHeader";
 import { buildAnalysisUrl } from "@/lib/analysis/intents";
@@ -87,9 +87,9 @@ export function StitchBlogArticleReader({
               type="button"
               data-testid="blog-run-thesis-button"
               onClick={handleRunThesisInDsp}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-[#14243B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1e3352]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
             >
-              <Sparkles className="size-4 text-[#C8A24A]" aria-hidden />
+              <Sparkles className="size-4" aria-hidden />
               <span>Run This Thesis in DSP AI</span>
               <ArrowUpRight className="size-4" aria-hidden />
             </button>

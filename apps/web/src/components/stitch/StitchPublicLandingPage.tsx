@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/components/marketing/MarketingLanding";
+import { PENDING_FRONT_PAGE_PROMPT_KEY } from "@/lib/research/frontPagePromptKey";
 import { StitchPublicFooter } from "@/components/stitch/StitchPublicFooter";
 import { StitchPublicHeader } from "@/components/stitch/StitchPublicHeader";
 import { buildAnalysisUrl } from "@/lib/analysis/intents";
@@ -75,10 +75,10 @@ export function StitchPublicLandingPage() {
           <div className="mx-auto max-w-[1160px] px-4 py-14 sm:px-6 lg:py-20">
             <div className="mx-auto max-w-3xl text-center">
               <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
-                <ShieldCheck className="size-3.5 text-[var(--dsp-gold)]" aria-hidden />
+                <ShieldCheck className="size-3.5 text-[var(--dsp-gold-text)]" aria-hidden />
                 <span>Institutional Fundamental Research Platform</span>
               </p>
-              <h1 className="mt-5 font-display text-[42px] font-semibold leading-[1.08] tracking-tight text-[var(--fg)] sm:text-[56px]">
+              <h1 className="dsp-display-lg mt-5 text-[var(--fg)]">
                 Complex Analysis.{" "}
                 <span className="text-[var(--accent)]">Made Simple.</span>
               </h1>
@@ -103,9 +103,9 @@ export function StitchPublicLandingPage() {
                     data-testid="landing-mode-simple"
                     aria-pressed={researchMode === "simple"}
                     onClick={() => setResearchMode("simple")}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-3.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                       researchMode === "simple"
-                        ? "bg-[#116C70] text-white"
+                        ? "bg-[var(--secondary-brand)] text-[var(--on-secondary)]"
                         : "text-[var(--muted)] hover:text-[var(--fg)]"
                     }`}
                   >
@@ -117,13 +117,16 @@ export function StitchPublicLandingPage() {
                     data-testid="landing-mode-detailed"
                     aria-pressed={researchMode === "detailed"}
                     onClick={() => setResearchMode("detailed")}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-[6px] px-3.5 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-xs font-semibold transition-colors duration-[120ms] ease-out ${
                       researchMode === "detailed"
-                        ? "bg-[#14243B] text-white"
+                        ? "bg-[var(--primary)] text-[var(--on-primary)]"
                         : "text-[var(--muted)] hover:text-[var(--fg)]"
                     }`}
                   >
-                    <ShieldCheck className="size-3.5 text-[#C8A24A]" aria-hidden />
+                    <ShieldCheck
+                      className={`size-3.5 ${researchMode === "detailed" ? "" : "text-[var(--dsp-gold-text)]"}`}
+                      aria-hidden
+                    />
                     <span>Detailed DSP AI Analysis</span>
                   </button>
                 </div>
@@ -148,13 +151,13 @@ export function StitchPublicLandingPage() {
                     onChange={(e) => setQueryText(e.target.value)}
                     placeholder="Enter a ticker (TCS, INFY, HDFCBANK) or research question…"
                     aria-label="Search company or financial thesis"
-                    className="min-h-12 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--fg)] outline-none focus:border-[var(--accent)]"
+                    className="min-h-12 w-full rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] pl-10 pr-4 text-sm text-[var(--fg)] placeholder:text-[var(--muted)] outline-none transition-colors duration-[120ms] ease-out focus:border-[var(--secondary-brand)]"
                   />
                 </div>
                 <button
                   type="submit"
                   data-testid="landing-search-submit"
-                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#14243B] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#1e3352]"
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[var(--primary)] px-6 text-sm font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
                 >
                   <span>Run Research</span>
                   <ArrowRight className="size-4" aria-hidden />
@@ -170,7 +173,7 @@ export function StitchPublicLandingPage() {
                     key={item.ticker}
                     type="button"
                     onClick={() => launchResearch(item.prompt, item.ticker)}
-                    className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--fg)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    className="rounded-full border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-3 py-1 text-xs font-medium text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--secondary-brand)] hover:text-[var(--secondary-brand)]"
                   >
                     {item.label}
                   </button>
@@ -181,14 +184,14 @@ export function StitchPublicLandingPage() {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 href={session ? "/dashboard" : "/register"}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-[#116C70] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0d5558]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[8px] bg-[var(--secondary-brand)] px-6 text-sm font-semibold text-[var(--on-secondary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
               >
                 <span>{session ? "Open Research Workspace" : "Join Free — Start Researching"}</span>
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
                 href="/pricing"
-                className="inline-flex min-h-11 items-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-6 text-sm font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex min-h-11 items-center rounded-[8px] border border-[var(--outline-variant)] bg-[var(--surface-container-lowest)] px-6 text-sm font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--secondary-brand)]"
               >
                 View Approved Plans
               </Link>
@@ -254,7 +257,7 @@ export function StitchPublicLandingPage() {
                 className="dsp-card dsp-interactive group flex flex-col justify-between"
               >
                 <div>
-                  <span className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[var(--surface-2)] text-[var(--accent)]">
+                  <span className="inline-flex size-10 items-center justify-center rounded-[8px] bg-[var(--surface-2)] text-[var(--accent)]">
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <h3 className="mt-4 font-display text-[20px] font-semibold text-[var(--fg)] group-hover:text-[var(--accent)]">
@@ -298,25 +301,25 @@ export function StitchPublicLandingPage() {
                 </ul>
               </div>
 
-              <div className="rounded-[12px] border border-[var(--dsp-gold)]/50 bg-[#14243B] p-6 text-white">
-                <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-[#C8A24A]">
+              <div className="rounded-[12px] border border-[var(--dsp-gold)]/60 bg-[var(--bg)] p-6 text-[var(--fg)] shadow-[var(--shadow-sm)]">
+                <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-[var(--dsp-gold-text)]">
                   <ShieldCheck className="size-4" aria-hidden />
                   <span>Mode 02 · Detailed DSP AI Analysis</span>
                 </div>
-                <h3 className="mt-2 font-display text-[24px] font-semibold text-white">
+                <h3 className="mt-2 font-display text-[24px] font-semibold text-[var(--fg)]">
                   Complete 17-Section Financial Research Report
                 </h3>
-                <ul className="mt-4 space-y-2 text-xs text-[#D3E4FE]">
+                <ul className="mt-4 space-y-2 text-xs text-[var(--muted)]">
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="size-3.5 text-[#2DD4BF]" aria-hidden />
+                    <CheckCircle2 className="size-3.5 shrink-0 text-[var(--dsp-gold-text)]" aria-hidden />
                     <span>Financial Health Score (0–100), Buffett Quality &amp; Forensic Ledger</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="size-3.5 text-[#2DD4BF]" aria-hidden />
+                    <CheckCircle2 className="size-3.5 shrink-0 text-[var(--dsp-gold-text)]" aria-hidden />
                     <span>Interactive DCF scenarios, margin of safety &amp; peer benchmarking</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="size-3.5 text-[#2DD4BF]" aria-hidden />
+                    <CheckCircle2 className="size-3.5 shrink-0 text-[var(--dsp-gold-text)]" aria-hidden />
                     <span>Save to Library, print/PDF export, and revocable public share links</span>
                   </li>
                 </ul>

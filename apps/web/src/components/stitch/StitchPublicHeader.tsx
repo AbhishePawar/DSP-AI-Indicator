@@ -35,7 +35,7 @@ export function StitchPublicHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-semibold text-[var(--muted)] transition-colors hover:text-[var(--fg)]"
+              className="text-sm font-semibold text-[var(--muted)] transition-colors duration-[120ms] ease-out hover:text-[var(--fg)]"
             >
               {link.label}
             </Link>
@@ -47,12 +47,12 @@ export function StitchPublicHeader() {
             type="button"
             onClick={() => setMode(resolved === "dark" ? "light" : "dark")}
             aria-label={resolved === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--fg)]"
+            className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)] hover:text-[var(--fg)]"
           >
             {resolved === "dark" ? (
               <Sun className="size-4 text-[#EAC166]" aria-hidden />
             ) : (
-              <Moon className="size-4 text-[#14243B]" aria-hidden />
+              <Moon className="size-4 text-[var(--fg)]" aria-hidden />
             )}
           </button>
 
@@ -60,7 +60,7 @@ export function StitchPublicHeader() {
             <Link
               href="/dashboard"
               data-testid="public-header-open-app"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1e3352]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--on-primary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
             >
               <span>Open App</span>
               <ArrowRight className="size-3.5" aria-hidden />
@@ -70,14 +70,14 @@ export function StitchPublicHeader() {
               <Link
                 href="/login"
                 data-testid="public-header-signin"
-                className="inline-flex min-h-9 items-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors hover:border-[var(--accent)]"
+                className="inline-flex min-h-9 items-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3.5 text-xs font-semibold text-[var(--fg)] transition-colors duration-[120ms] ease-out hover:border-[var(--accent)]"
               >
                 Sign In
               </Link>
               <Link
                 href="/register"
                 data-testid="public-header-join"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[#116C70] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0d5558]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] bg-[var(--secondary-brand)] px-4 text-xs font-semibold text-[var(--on-secondary)] transition-opacity duration-[120ms] ease-out hover:opacity-90"
               >
                 <span>Join Free</span>
                 <ArrowRight className="size-3.5" aria-hidden />
@@ -115,7 +115,7 @@ export function StitchPublicHeader() {
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileOpen(false)}
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#14243B] px-4 text-xs font-semibold text-white"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[var(--primary)] px-4 text-xs font-semibold text-[var(--on-primary)] hover:opacity-90"
                 >
                   Open App
                 </Link>
@@ -131,7 +131,7 @@ export function StitchPublicHeader() {
                   <Link
                     href="/register"
                     onClick={() => setMobileOpen(false)}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[8px] bg-[#116C70] text-xs font-semibold text-white"
+                    className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[8px] bg-[var(--secondary-brand)] text-xs font-semibold text-[var(--on-secondary)] hover:opacity-90"
                   >
                     Join Free
                   </Link>

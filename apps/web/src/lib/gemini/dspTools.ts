@@ -254,10 +254,16 @@ export async function executeDspFunctionTool(
         body.fields && typeof body.fields === "object"
           ? (body.fields as Record<string, unknown>)
           : {};
-      const currency =
-        typeof fields.currency === "string" && fields.currency.trim()
-          ? fields.currency.trim().toUpperCase()
-          : "(currency unverified)";
+      const identity =
+        body.identity && typeof body.identity === "object"
+          ? (body.identity as Record<string, unknown>)
+          : {};
+      const rawCurrency =
+        (typeof body.currency === "string" && body.currency.trim()) ||
+        (typeof identity.currency === "string" && identity.currency.trim()) ||
+        (typeof fields.currency === "string" && fields.currency.trim()) ||
+        "";
+      const currency = rawCurrency ? rawCurrency.toUpperCase() : "(currency unverified)";
       return {
         ok: true,
         tool: toolName,
@@ -318,6 +324,7 @@ export async function executeDspFunctionTool(
       }
       const capability = String(body.capability ?? "");
       const syntheticPreview =
+        Boolean(body.synthetic_preview) ||
         capability.toLowerCase().includes("synthetic preview") ||
         String(body.platform_version ?? "").toLowerCase().includes("preview");
       return {
@@ -328,7 +335,9 @@ export async function executeDspFunctionTool(
         verified: !syntheticPreview && Boolean(body.ok),
         data: {
           symbol,
-          payload: body.payload ?? null,
+          identity: body.identity ?? null,
+          market: body.market ?? null,
+          payload: body.payload ?? body.analysis ?? null,
           limitations: Array.isArray(body.limitations) ? body.limitations : [],
           warning: syntheticPreview
             ? "Isolated synthetic preview fixture — connect live FastAPI backend for verified DSP scoring."

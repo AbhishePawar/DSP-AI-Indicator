@@ -101,7 +101,7 @@ describe("Shell responsive structure: header, sidebar, content width, breadcrumb
     const header = screen.getByRole("banner", { name: "Application header" });
     expect(header).toBeTruthy();
     // Header height and border
-    expect(header.className).toContain("!h-12");
+    expect(header.className).toContain("!h-14");
     expect(header.className).toContain("!border-b");
 
     // Brand home link
@@ -134,7 +134,7 @@ describe("Shell responsive structure: header, sidebar, content width, breadcrumb
     const areaDiv = c1.firstChild as HTMLElement;
     expect(areaDiv.className).toContain("max-w-[1440px]");
     expect(areaDiv.className).toContain("px-4");
-    expect(areaDiv.className).toContain("sm:px-7");
+    expect(areaDiv.className).toContain("sm:px-6");
 
     const { container: c2 } = render(
       <PageContainer>
@@ -142,7 +142,7 @@ describe("Shell responsive structure: header, sidebar, content width, breadcrumb
       </PageContainer>,
     );
     const pageDiv = c2.firstChild as HTMLElement;
-    expect(pageDiv.className).toContain("max-w-6xl");
+    expect(pageDiv.className).toContain("max-w-[1160px]");
     expect(pageDiv.className).toContain("space-y-6");
 
     const { container: c3 } = render(
@@ -151,7 +151,7 @@ describe("Shell responsive structure: header, sidebar, content width, breadcrumb
       </PageContainer>,
     );
     const narrowDiv = c3.firstChild as HTMLElement;
-    expect(narrowDiv.className).toContain("max-w-3xl");
+    expect(narrowDiv.className).toContain("max-w-[920px]");
   });
 
   it("renders breadcrumbs with font-mono text-[11px] and accurate hierarchy", async () => {
@@ -210,7 +210,7 @@ describe("Responsive navigation drawer: keyboard focus and Escape behavior", () 
 
     const dashboardLink = screen.getByTestId("sidebar-desktop-dashboard");
     expect(dashboardLink.className).toContain("focus-visible:ring-2");
-    expect(dashboardLink.className).toContain("focus-visible:ring-[var(--accent)]");
+    expect(dashboardLink.className).toContain("focus-visible:ring-[var(--secondary-brand)]");
   });
 });
 
@@ -227,7 +227,7 @@ describe("Active and nested navigation states with role filtering", () => {
     const activeLink = screen.getByTestId("sidebar-desktop-dashboard");
     expect(activeLink.getAttribute("aria-current")).toBe("page");
     expect(activeLink.className).toContain("border-l-2");
-    expect(activeLink.className).toContain("border-[var(--accent)]");
+    expect(activeLink.className).toContain("border-[var(--secondary-brand)]");
 
     const inactiveLink = screen.getByTestId("sidebar-desktop-portfolio");
     expect(inactiveLink.getAttribute("aria-current")).toBeNull();

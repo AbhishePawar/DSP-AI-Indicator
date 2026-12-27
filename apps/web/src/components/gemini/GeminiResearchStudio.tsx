@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { isPreviewMode } from "@/lib/preview/previewMode";
+
 import { LiveVoiceModal } from "./LiveVoiceModal";
 
 interface Citation {
@@ -97,10 +100,25 @@ export function GeminiResearchStudio({
     };
   }, []);
 
+  const { session } = useAuth();
+
+  const buildGeminiHeaders = (includeJson = false): Record<string, string> => {
+    const h: Record<string, string> = {};
+    if (includeJson) h["Content-Type"] = "application/json";
+    const token = session?.accessToken;
+    if (token && token !== "__cookie__") {
+      h.Authorization = `Bearer ${token}`;
+    } else if (isPreviewMode()) {
+      h.Authorization = "Bearer dsp-preview-session";
+    }
+    return h;
+  };
+
   const pollDeepResearch = async (jobId: string, query: string) => {
     try {
       const res = await fetch(
         `/api/gemini/deep-research/${encodeURIComponent(jobId)}`,
+        { headers: buildGeminiHeaders(false) },
       );
       const data = (await res.json()) as {
         status?: string;
@@ -211,6 +229,7 @@ export function GeminiResearchStudio({
 
         const res = await fetch("/api/gemini/analyze-file", {
           method: "POST",
+          headers: buildGeminiHeaders(false),
           body: formData,
         });
         const data = (await res.json()) as {
@@ -242,7 +261,7 @@ export function GeminiResearchStudio({
       if (deepResearchMode) {
         const res = await fetch("/api/gemini/deep-research", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: buildGeminiHeaders(true),
           body: JSON.stringify({ query: trimmed, symbol }),
         });
         const data = (await res.json()) as {
@@ -281,7 +300,7 @@ export function GeminiResearchStudio({
 
       const res = await fetch("/api/gemini/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: buildGeminiHeaders(true),
         body: JSON.stringify({
           message: trimmed,
           history: historyPayload,

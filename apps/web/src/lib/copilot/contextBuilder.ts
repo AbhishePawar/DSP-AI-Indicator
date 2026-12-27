@@ -51,19 +51,36 @@ export function buildCopilotContext(
 ): CopilotCompanyContext | null {
   if (!response) return null;
   const view = mapAnalyseResponse(response);
+  const payload = response.payload ?? { ok: false };
+  const serverVal =
+    payload.server_valuation && typeof payload.server_valuation === "object"
+      ? (payload.server_valuation as {
+          intrinsic_value_per_share?: number | null;
+          current_market_price?: number | null;
+        })
+      : null;
+  const identityObj =
+    payload.identity && typeof payload.identity === "object"
+      ? (payload.identity as { company_name?: string; exchange?: string })
+      : null;
   const ticker = (request?.ticker || "—").toUpperCase();
   return {
-    company: request?.company || ticker,
+    company: identityObj?.company_name || request?.company || ticker,
     ticker,
-    exchange: request?.exchange ?? null,
+    exchange: identityObj?.exchange ?? request?.exchange ?? null,
     recommendation: view.recommendation,
     recommendationConfidence: view.recommendationConfidence,
     intrinsicValue:
-      request?.valuation_signals?.intrinsic_value_per_share ?? null,
+      request?.valuation_signals?.intrinsic_value_per_share ??
+      (typeof serverVal?.intrinsic_value_per_share === "number"
+        ? serverVal.intrinsic_value_per_share
+        : null),
     currentPrice:
       request?.current_market_price ??
       request?.valuation_signals?.current_market_price ??
-      null,
+      (typeof serverVal?.current_market_price === "number"
+        ? serverVal.current_market_price
+        : null),
     marginOfSafety: view.marginOfSafety,
     economicMoat: stageSummary(view, "economic_moat"),
     managementQuality: stageSummary(view, "management_quality"),

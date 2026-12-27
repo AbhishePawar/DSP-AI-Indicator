@@ -56,6 +56,7 @@ export type StageSummary = {
   confidence?: number | null;
   error?: string | null;
   warnings?: string[];
+  metrics?: Array<{ label: string; value: string }>;
 };
 
 export type DecisionSummary = {
@@ -137,7 +138,7 @@ export type PipelinePayload = {
     execution_order?: string[];
     package_versions?: Record<string, string>;
     evidence_counts?: Record<string, number>;
-    confidence_summary?: Record<string, number | null>;
+    confidence_summary?: Record<string, number | string | null>;
     warnings?: string[];
     total_elapsed_ms?: number;
     ok?: boolean;

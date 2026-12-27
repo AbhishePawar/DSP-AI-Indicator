@@ -125,13 +125,22 @@ function buildFinancial(
       ? `${statements.provenance.provider_name ?? "provider"} (${statements.provenance.provider_id ?? "unknown"})`
       : "Authenticated financial statements";
 
+    const reportingCurrency =
+      statements.reporting_currency ??
+      latest?.reporting_currency ??
+      statements.identity?.currency ??
+      null;
+
     const line = (
       value: number | null | undefined,
       opts?: { money?: boolean; pct?: boolean },
     ) =>
       value == null
         ? unavailableField()
-        : fieldFromUnknown(value, "verified_fact", "verified_financial_statement", opts);
+        : fieldFromUnknown(value, "verified_fact", "verified_financial_statement", {
+            ...opts,
+            currency: reportingCurrency,
+          });
 
     const hist =
       statements.periods.length > 1
@@ -144,7 +153,7 @@ function buildFinancial(
                     p.income_statement.revenue,
                     "verified_fact",
                     "verified_financial_statement",
-                    { money: true },
+                    { money: true, currency: p.reporting_currency ?? reportingCurrency },
                   ),
           }))
         : [{ label: "Multi-period trend", field: unavailableField() }];

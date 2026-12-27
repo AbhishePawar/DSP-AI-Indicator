@@ -520,15 +520,17 @@ export function ModernAnalysisResult({
           </div>
         </section>
       ) : (
-        <StitchDetailedDspReport
-          view={view!}
-          analyzing={analyzing}
-          onRefresh={onAnalyze}
-          onFollowUpPrompt={handleFollowUpToCopilot}
-          marketQuote={marketQuote}
-          financialStatements={financialStatements}
-          simpleMode={simpleMode}
-        />
+        <div role="region" aria-label="Main analysis area">
+          <StitchDetailedDspReport
+            view={view!}
+            analyzing={analyzing}
+            onRefresh={onAnalyze}
+            onFollowUpPrompt={handleFollowUpToCopilot}
+            marketQuote={marketQuote}
+            financialStatements={financialStatements}
+            simpleMode={simpleMode}
+          />
+        </div>
       )}
 
       {hasResult || analyzing ? (

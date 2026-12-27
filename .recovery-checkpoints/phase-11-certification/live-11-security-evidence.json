@@ -1,0 +1,3455 @@
+{
+  "generated_at": "2026-12-27T07:29:47.601Z",
+  "health": {
+    "status": "live_adapter_active",
+    "ready": true,
+    "api_version": "v1",
+    "platform_version": "2.3.0-institutional-pipeline",
+    "pipeline_version": "2.3.0-verified-evidence",
+    "repository_version": "2.0.0-rc.1",
+    "checks": [
+      {
+        "name": "live_financial_adapter",
+        "status": "ok",
+        "message": "Live Next.js financial pipeline active (Screener.in, AMFI MFAPI, SEC EDGAR, Primary Document Analyzer)."
+      },
+      {
+        "name": "live_fastapi_backend",
+        "status": "unavailable",
+        "message": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+      },
+      {
+        "name": "india_api_provider",
+        "status": "not_configured",
+        "message": "INDIANAPI_API_KEY not configured; IndiaAPI implemented but not activated."
+      }
+    ],
+    "limitations": [
+      "Python FastAPI backend not connected; executing Next.js live financial pipeline.",
+      "INDIANAPI_API_KEY not configured; IndiaAPI secondary enrichment inactive."
+    ],
+    "synthetic_preview": false,
+    "execution_layer": "nextjs_live_adapter",
+    "python_backend": {
+      "configured": false,
+      "connected": false,
+      "target_origin": null,
+      "execution_layer": "nextjs_live_adapter",
+      "last_checked_at": "2026-12-27T07:29:02.473Z",
+      "latency_ms": null,
+      "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+    },
+    "india_api": {
+      "configured": false,
+      "base_url": "https://stock.indianapi.in",
+      "cooldown_active": false,
+      "cooldown_reason": null,
+      "last_http_status": null,
+      "last_checked_at": null
+    },
+    "live_data_providers": [
+      "screener_in",
+      "mfapi_amfi",
+      "sec_edgar",
+      "primary_document_analyzer",
+      "gemini_api"
+    ],
+    "correlation_id": "dsp-e155787a-0cc"
+  },
+  "diagnostics_log_count": 22,
+  "results": {
+    "120716": {
+      "http_status": 200,
+      "cold_ms": 397,
+      "cached_ms": 22,
+      "server_timing": "fetch;dur=374, pipeline;dur=1, total;dur=375",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "120716",
+        "canonical_symbol": "AMFI:120716",
+        "company_name": "UTI Nifty 50 Index Fund - Direct Plan - Growth",
+        "exchange": "AMFI",
+        "sector": "Other Scheme - Index Funds",
+        "industry": "UTI Mutual Fund",
+        "about": "UTI Nifty 50 Index Fund - Direct Plan - Growth managed by UTI Mutual Fund (Open Ended Schemes, Other Scheme - Index Funds).",
+        "asset_class": "mutual_fund",
+        "currency": "INR",
+        "reporting_basis": "nav_series",
+        "unit_scale": "INR_PER_UNIT",
+        "isin": "INF789F01XA0"
+      },
+      "market": {
+        "current_price": 178.0805,
+        "market_cap_cr": null,
+        "market_cap_canonical": null,
+        "week_52_high": null,
+        "week_52_low": null,
+        "pe_ratio": null,
+        "book_value_per_share": null,
+        "dividend_yield_pct": null,
+        "roce_pct": null,
+        "roe_pct": null,
+        "face_value": null,
+        "outstanding_shares_cr": null,
+        "diluted_shares": null,
+        "dividend_per_share": null,
+        "as_of": "2026-12-24"
+      },
+      "latest_period": "2026-12-24",
+      "financials": {
+        "revenue": null,
+        "ebitda_or_op": null,
+        "ebit": null,
+        "pat": null,
+        "eps": null,
+        "total_assets": null,
+        "total_liabilities": null,
+        "total_equity": null,
+        "borrowings": null,
+        "deposits": null,
+        "cash_and_equivalents": null,
+        "cash_basis": "unavailable",
+        "ocf": null,
+        "gross_capex": null,
+        "net_capex": null,
+        "basic_fcf": null,
+        "net_capex_fcf": null,
+        "shares_cr": null,
+        "diluted_shares": null,
+        "market_cap_cr": null,
+        "market_cap_canonical": null,
+        "roe_pct": null,
+        "roce_pct": null,
+        "roa_pct": null,
+        "debt_to_equity": null,
+        "rev_cagr_5y": null,
+        "pat_cagr_5y": null,
+        "debtor_days": null,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": null,
+        "wc_days": null,
+        "lease_liabilities": null,
+        "financial_debt_ex_leases": null
+      },
+      "sector_metrics": {
+        "credit_rating": null,
+        "rating_agency": null,
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 0
+      },
+      "mutual_fund": {
+        "scheme_code": "120716",
+        "scheme_name": "UTI Nifty 50 Index Fund - Direct Plan - Growth",
+        "fund_house": "UTI Mutual Fund",
+        "scheme_category": "Other Scheme - Index Funds",
+        "scheme_type": "Open Ended Schemes",
+        "isin_growth": "INF789F01XA0",
+        "latest_nav": 178.0805,
+        "latest_nav_date": "2026-12-24",
+        "oldest_nav_date": "2013-01-02",
+        "nav_observations": 3440,
+        "cagr_1y_pct": -2.5,
+        "cagr_3y_pct": 6.64,
+        "cagr_5y_pct": 9.27,
+        "cagr_10y_pct": 13.27,
+        "annualized_volatility_pct": 13.61,
+        "max_drawdown_pct": -15.51,
+        "sharpe_proxy": 0.01
+      },
+      "scoring": {
+        "eligibility": "provisional",
+        "coverage_pct": 50,
+        "confidence_cap": 0.58,
+        "health_score": 64,
+        "missing_dimensions": [
+          "Total Expense Ratio (TER %)",
+          "Benchmark Tracking Error & Alpha",
+          "Underlying Portfolio Holdings & Concentration",
+          "Scheme AUM & Fund Manager Tenure"
+        ]
+      },
+      "valuation": {
+        "methodology": "AMFI NAV Rolling CAGR, Drawdown & Risk-Adjusted Evaluation (Corporate DCF N/A)",
+        "authorization_status": "provisional",
+        "intrinsic_value": null,
+        "cmp": 178.0805,
+        "margin_of_safety": null,
+        "confidence": 0.58,
+        "base_fcf": null,
+        "ke": null,
+        "wacc": null,
+        "stage1_growth": null,
+        "terminal_growth": null,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": null,
+        "sensitivity_cells": 0,
+        "disclosures": [
+          "Risk-free rate proxy: 6.5% India 10Y G-Sec benchmark constant."
+        ]
+      },
+      "peers": {
+        "group": null,
+        "count": 0,
+        "kpi_cols": []
+      },
+      "documents": null,
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-bda76064-1b5",
+        "symbol": "120716",
+        "asset_class": "mutual_fund",
+        "requested_provider": "mfapi_amfi",
+        "actual_provider": "mfapi_amfi",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "PARTIAL",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:46.336Z",
+          "age_seconds": 0,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 348,
+          "india_api_ms": null,
+          "document_analysis_ms": null,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 349
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "mfapi_amfi",
+            "role": "primary",
+            "classification": "PARTIAL",
+            "latency_ms": 348,
+            "detail": "AMFI India / MFapi.in (Official Daily NAV Series) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "No allowlisted HTML filings queued"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "mfapi_amfi": [
+            "current_price",
+            "amfi_nav_series"
+          ]
+        }
+      }
+    },
+    "TCS": {
+      "http_status": 200,
+      "cold_ms": 19155,
+      "cached_ms": 58,
+      "server_timing": "fetch;dur=1197, pipeline;dur=17895, total;dur=19092",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "TCS",
+        "canonical_symbol": "TCS",
+        "company_name": "Tata Consultancy Services Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "IT - Software",
+        "industry": "Computers - Software & Consulting",
+        "about": "Tata Consultancy Services is the flagship company and a part of Tata group. It is an IT services, consulting and business solutions organization that has been partnering with many of the world's largest businesses in their transformation journeys for over 50 years. TCS offers a consulting-led, cognitive powered, integrated portfolio of business, technology and engineering services and solutions. [1]",
+        "asset_class": "equity",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 2475,
+        "market_cap_cr": 895440,
+        "market_cap_canonical": 8954400000000,
+        "week_52_high": 3350,
+        "week_52_low": 1976,
+        "pe_ratio": 16.4,
+        "book_value_per_share": 329,
+        "dividend_yield_pct": 2.59,
+        "roce_pct": 63,
+        "roe_pct": 51.8,
+        "face_value": 1,
+        "outstanding_shares_cr": 361.79,
+        "diluted_shares": 3617900000,
+        "dividend_per_share": 64.1,
+        "as_of": "2026-12-27T07:29:03.272Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 283248,
+        "ebitda_or_op": 74916,
+        "ebit": null,
+        "pat": 51858,
+        "eps": null,
+        "total_assets": 190782,
+        "total_liabilities": 190782,
+        "total_equity": 118986,
+        "borrowings": 11808,
+        "deposits": null,
+        "cash_and_equivalents": 12908,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 52094,
+        "gross_capex": 4146,
+        "net_capex": 4081,
+        "basic_fcf": 47948,
+        "net_capex_fcf": 48013,
+        "shares_cr": 361.79,
+        "diluted_shares": 3617900000,
+        "market_cap_cr": 895440,
+        "market_cap_canonical": 8954400000000,
+        "roe_pct": 51.8,
+        "roce_pct": 63,
+        "roa_pct": 27.3,
+        "debt_to_equity": 0.11,
+        "rev_cagr_5y": 10,
+        "pat_cagr_5y": 9,
+        "debtor_days": 93,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": 93,
+        "wc_days": 38,
+        "lease_liabilities": 11283,
+        "financial_debt_ex_leases": 0
+      },
+      "sector_metrics": {
+        "credit_rating": null,
+        "rating_agency": null,
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 5
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "complete",
+        "coverage_pct": 100,
+        "confidence_cap": 0.9,
+        "health_score": 85,
+        "missing_dimensions": []
+      },
+      "valuation": {
+        "methodology": "2-Stage Company-Calibrated Basic FCF DCF with Net-Cash Bridge",
+        "authorization_status": "authorized",
+        "intrinsic_value": 2592.89,
+        "cmp": 2475,
+        "margin_of_safety": 0.05,
+        "confidence": 0.84,
+        "base_fcf": 44861,
+        "beta": 0.75,
+        "rf": 7,
+        "erp": 5.5,
+        "ke": 11.13,
+        "kd": 8.26,
+        "debt_weight_pct": 1.24,
+        "wacc": 11.09,
+        "stage1_growth": 9.55,
+        "terminal_growth": 5,
+        "explicit_pv_sh": 594.67,
+        "terminal_pv_sh": 1993.73,
+        "ev_sh": 2588.4,
+        "cash_sh": 35.68,
+        "debt_sh": 31.19,
+        "net_cash_sh": 4.49,
+        "shares_display": "361.79 Cr implied shares",
+        "sensitivity_cells": 9,
+        "disclosures": [
+          "Company Beta derivation (0.75): Base β=0.95 | Mega-cap scale (-0.08) | Low 5Y margin vol ±0.75pp (-0.07) | Minimal financial leverage (0x D/E, -0.05).",
+          "CAPM Ke = 7% Rf + 0.75 × 5.5% ERP = 11.13%; After-Tax Kd = 8.26% (24% effective tax) → WACC = 11.09%.",
+          "Terminal growth = 5.00% (anchored to ROCE durability and long-run nominal GDP).",
+          "Net cash bridge uses matched Mar 2026 Cash (cash_and_bank_balances_combined) minus Total Debt."
+        ]
+      },
+      "peers": {
+        "group": "IT services firms",
+        "count": 7,
+        "kpi_cols": [
+          "Deal TCV",
+          "Voluntary LTM attrition, IT services",
+          "Financial services (BFSI) share of revenue",
+          "Americas (North America) share of revenue",
+          "$10M+ clients",
+          "Top10 conc.",
+          "Top 10 clients share of revenue",
+          "Attrition"
+        ]
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 445,
+        "rating": null,
+        "agency": null,
+        "items": [
+          {
+            "title": "Rating update 20 Aug from icra",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=145048",
+            "status": "analyzed",
+            "bytes": 172543,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Rating update 25 Aug 2025 from icra",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=137189",
+            "status": "analyzed",
+            "bytes": 172543,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Corporate Action-Board to consider Dividend 23 Dec - Board meet Jan 12, 2027 to approve Dec-quarter results and consider third interim dividend; record date Jan 16.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=3eada9b3-eb29-46b5-bd72-0c50d392fb30.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Board Meeting Intimation for Approval Of Financial Results And Consideration Of Declaration Of Third Interim Dividend For The Quarter Ended December 31, 2026 23 Dec - TCS board meets Jan 12, 2027 to approve Q3/nine-month results, consider third interim dividend; record date Jan 16.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=8f55819d-4f42-4c36-980f-dedbd9c8c871.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Press Release - MHADA And TCS To Shape Maharashtra'S Rental Housing Future With AI And Digital Technology 18 Dec - TCS selected by MHADA to build AI-powered State Rental Housing Portal for Maharashtra's rental ecosystem.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=62409f6f-a4cf-43ac-9b44-6e0fd500c52c.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": true,
+        "status": "succeeded",
+        "model": "gemini-helium",
+        "prompt_chars": 18359,
+        "context_facts_included": 108,
+        "sections_enriched": 12,
+        "latency_ms": 17877,
+        "note": "Gemini Interactions API (gemini-helium) enriched 12/12 analytical sections from 108 verified facts in 17877ms."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-4287ccc1-069",
+        "symbol": "TCS",
+        "asset_class": "equity",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "LIVE PRIMARY",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:03.272Z",
+          "age_seconds": 18,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 439,
+          "india_api_ms": 0,
+          "document_analysis_ms": 445,
+          "gemini_narrative_ms": 17877,
+          "total_pipeline_ms": 18329
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "LIVE PRIMARY",
+            "latency_ms": 439,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 445,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini-helium",
+            "role": "ai_narrative",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 17877,
+            "detail": "Gemini Interactions API (gemini-helium) enriched 12/12 analytical sections from 108 verified facts in 17877ms."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Deal TCV",
+            "Voluntary LTM attrition, IT services",
+            "Financial services (BFSI) share of revenue",
+            "Americas (North America) share of revenue",
+            "$10M+ clients"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "material_cost_pct",
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "lease_liabilities",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "key_drivers(4)"
+          ],
+          "gemini_api": [
+            "executive_thesis",
+            "business_model",
+            "financial_health",
+            "economic_moat",
+            "profitability_margins",
+            "growth_trajectory",
+            "balance_sheet_solvency",
+            "cash_flow_quality",
+            "management_governance",
+            "valuation_commentary",
+            "peer_positioning",
+            "risk_bear_case"
+          ]
+        }
+      }
+    },
+    "INFY": {
+      "http_status": 200,
+      "cold_ms": 1311,
+      "cached_ms": 34,
+      "server_timing": "fetch;dur=1277, pipeline;dur=5, total;dur=1282",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "INFY",
+        "canonical_symbol": "INFY",
+        "company_name": "Infosys Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "IT - Software",
+        "industry": "Computers - Software & Consulting",
+        "about": "Infosys Ltd provides consulting, technology, outsourcing and next-generation digital services to enable clients to execute strategies for their digital transformation. [1] It is the 2nd largest Information Technology company in India behind TCS. [2]",
+        "asset_class": "equity",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 1084,
+        "market_cap_cr": 439747,
+        "market_cap_canonical": 4397470000000,
+        "week_52_high": 1728,
+        "week_52_low": 980,
+        "pe_ratio": 13.9,
+        "book_value_per_share": 244,
+        "dividend_yield_pct": 4.43,
+        "roce_pct": 40,
+        "roe_pct": 31.9,
+        "face_value": 5,
+        "outstanding_shares_cr": 405.67,
+        "diluted_shares": 4056700000,
+        "dividend_per_share": 48.02,
+        "as_of": "2026-12-27T07:29:22.457Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 189336,
+        "ebitda_or_op": 44899,
+        "ebit": null,
+        "pat": 30788,
+        "eps": null,
+        "total_assets": 163480,
+        "total_liabilities": 163480,
+        "total_equity": 99077,
+        "borrowings": 8525,
+        "deposits": null,
+        "cash_and_equivalents": 22201,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 33986,
+        "gross_capex": 2727,
+        "net_capex": 2727,
+        "basic_fcf": 31259,
+        "net_capex_fcf": 31259,
+        "shares_cr": 405.67,
+        "diluted_shares": 4056700000,
+        "market_cap_cr": 439747,
+        "market_cap_canonical": 4397470000000,
+        "roe_pct": 31.9,
+        "roce_pct": 40,
+        "roa_pct": 19.1,
+        "debt_to_equity": 0.1,
+        "rev_cagr_5y": 12,
+        "pat_cagr_5y": 9,
+        "debtor_days": 72,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": 72,
+        "wc_days": 33,
+        "lease_liabilities": 9176,
+        "financial_debt_ex_leases": 0
+      },
+      "sector_metrics": {
+        "credit_rating": "CRISIL AAA/Stable",
+        "rating_agency": "CRISIL",
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 4
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "complete",
+        "coverage_pct": 100,
+        "confidence_cap": 0.9,
+        "health_score": 85,
+        "missing_dimensions": []
+      },
+      "valuation": {
+        "methodology": "2-Stage Company-Calibrated Basic FCF DCF with Net-Cash Bridge",
+        "authorization_status": "authorized",
+        "intrinsic_value": 1627.52,
+        "cmp": 1084,
+        "margin_of_safety": 0.33,
+        "confidence": 0.84,
+        "base_fcf": 29241.67,
+        "beta": 0.75,
+        "rf": 7,
+        "erp": 5.5,
+        "ke": 11.13,
+        "kd": 4.81,
+        "debt_weight_pct": 2.04,
+        "wacc": 11,
+        "stage1_growth": 10.6,
+        "terminal_growth": 5,
+        "explicit_pv_sh": 356.53,
+        "terminal_pv_sh": 1238.87,
+        "ev_sh": 1595.41,
+        "cash_sh": 54.73,
+        "debt_sh": 22.62,
+        "net_cash_sh": 32.11,
+        "shares_display": "405.67 Cr implied shares",
+        "sensitivity_cells": 9,
+        "disclosures": [
+          "Company Beta derivation (0.75): Base β=0.95 | Mega-cap scale (-0.08) | Low 5Y margin vol ±0.8pp (-0.07) | Minimal financial leverage (0x D/E, -0.05).",
+          "CAPM Ke = 7% Rf + 0.75 × 5.5% ERP = 11.13%; After-Tax Kd = 4.81% (26% effective tax) → WACC = 11.00%.",
+          "Terminal growth = 5.00% (anchored to ROCE durability and long-run nominal GDP).",
+          "Net cash bridge uses matched Mar 2026 Cash (cash_and_bank_balances_combined) minus Total Debt."
+        ]
+      },
+      "peers": {
+        "group": "IT services companies",
+        "count": 7,
+        "kpi_cols": [
+          "Voluntary attrition (LTM, IT services)",
+          "Bookings TCV",
+          "$10M+ clients",
+          "Financial services (BFSI) share of revenue",
+          "Top10 conc.",
+          "Top 10 clients share of revenue"
+        ]
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 544,
+        "rating": "CRISIL AAA/Stable",
+        "agency": "CRISIL",
+        "items": [
+          {
+            "title": "Rating update 26 Jun from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/InfosysLimited_June 26_ 2026_RR_398312.html",
+            "status": "analyzed",
+            "bytes": 330029,
+            "rating": "CRISIL AAA/Stable",
+            "outlook": "Stable",
+            "drivers": 2,
+            "risks": 3
+          },
+          {
+            "title": "Rating update 26 Jun 2025 from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/InfosysLimited_June 26_ 2025_RR_370991.html",
+            "status": "analyzed",
+            "bytes": 237988,
+            "rating": "CRISIL AAA/Stable",
+            "outlook": "Stable",
+            "drivers": 2,
+            "risks": 3
+          },
+          {
+            "title": "Voluntary attrition (LTM, IT services) (Mar 2026)",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=19dd605c-2b6b-4084-8dca-9d578a3eb7a0.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Internal Reorganization Of Step-Down Subsidiaries 23 Dec - Infosys step-down subsidiary merges Optimum CAN, OptimumTech, TSC into Optimum Healthcare IT; no cash, internal reorg.",
+            "agency": "CARE Ratings",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=966fe6c0-092e-4922-8f3d-74601646e2f9.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Disclosure Under Regulation 30 Of SEBI LODR Regulations 24 Dec - Stater Belgium, Infosys stepdown subsidiary, forms JV with HypoPass CV; acquires 10% for EUR 25,000 via service-fee conversion.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=42898a8b-c13f-49b2-a855-e6450b482feb.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-5ad9c1eb-7e8",
+        "symbol": "INFY",
+        "asset_class": "equity",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "LIVE PRIMARY",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:22.457Z",
+          "age_seconds": 1,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 408,
+          "india_api_ms": 0,
+          "document_analysis_ms": 544,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 412
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "LIVE PRIMARY",
+            "latency_ms": 408,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 544,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Voluntary attrition (LTM, IT services)",
+            "Bookings TCV",
+            "$10M+ clients",
+            "Financial services (BFSI) share of revenue"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "lease_liabilities",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "credit_rating",
+            "liquidity_summary",
+            "key_drivers(5)",
+            "key_risks(5)"
+          ]
+        }
+      }
+    },
+    "HDFCBANK": {
+      "http_status": 200,
+      "cold_ms": 17466,
+      "cached_ms": 108,
+      "server_timing": "fetch;dur=776, pipeline;dur=16661, total;dur=17437",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "HDFCBANK",
+        "canonical_symbol": "HDFCBANK",
+        "company_name": "HDFC Bank Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "Banks",
+        "industry": "Private Sector Bank",
+        "about": "HDFC Bank Limited (also known as HDFC) is an Indian banking and financial services company headquartered in Mumbai. It is India's largest private sector bank by assets and the world's tenth-largest bank by market capitalization as of May 2024. As of April 2024, HDFC Bank has a market capitalization of $145 billion, making it the third-largest company on the Indian stock exchanges. [1]",
+        "asset_class": "bank_nbfc",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 860,
+        "market_cap_cr": 1327214,
+        "market_cap_canonical": 13272140000000,
+        "week_52_high": 1006,
+        "week_52_low": 669,
+        "pe_ratio": 16.6,
+        "book_value_per_share": 391,
+        "dividend_yield_pct": 1.51,
+        "roce_pct": 7.02,
+        "roe_pct": 13.6,
+        "face_value": 1,
+        "outstanding_shares_cr": 1543.27,
+        "diluted_shares": 15432700000,
+        "dividend_per_share": 12.99,
+        "as_of": "2026-12-27T07:29:23.438Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 359956,
+        "ebitda_or_op": 110489,
+        "ebit": null,
+        "pat": 83685,
+        "eps": null,
+        "total_assets": 5165842,
+        "total_liabilities": 5165842,
+        "total_equity": 603469,
+        "borrowings": 594144,
+        "deposits": 3324146,
+        "cash_and_equivalents": 200707,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 113506,
+        "gross_capex": 3890,
+        "net_capex": 3362,
+        "basic_fcf": 109616,
+        "net_capex_fcf": 110144,
+        "shares_cr": 1543.27,
+        "diluted_shares": 15432700000,
+        "market_cap_cr": 1327214,
+        "market_cap_canonical": 13272140000000,
+        "roe_pct": 13.6,
+        "roce_pct": 7.02,
+        "roa_pct": 1.61,
+        "debt_to_equity": 1,
+        "rev_cagr_5y": 22,
+        "pat_cagr_5y": 19,
+        "debtor_days": null,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": null,
+        "wc_days": null,
+        "lease_liabilities": null,
+        "financial_debt_ex_leases": null
+      },
+      "sector_metrics": {
+        "credit_rating": "CRISIL AAA (Stable)",
+        "rating_agency": "CRISIL",
+        "gnpa_pct": 1.15,
+        "nnpa_pct": null,
+        "casa_pct": 34,
+        "crar_pct": 17.7,
+        "cost_of_funds_pct": null,
+        "advances_cr": 2960000,
+        "aum_cr": null,
+        "cd_ratio_pct": 95.32,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 6
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "provisional",
+        "coverage_pct": 75,
+        "confidence_cap": 0.68,
+        "health_score": 81,
+        "missing_dimensions": [
+          "Net Interest Margin (NIM %)",
+          "NNPA %",
+          "Provision Coverage Ratio (PCR %)",
+          "Credit Cost / Slippage Ratio (%)"
+        ]
+      },
+      "valuation": {
+        "methodology": "Company-Calibrated Excess-Return / Justified P/B Valuation (No Industrial DCF)",
+        "authorization_status": "provisional",
+        "intrinsic_value": 480.94,
+        "cmp": 860,
+        "margin_of_safety": -0.79,
+        "confidence": 0.65,
+        "base_fcf": null,
+        "rf": 7,
+        "erp": 5.5,
+        "ke": 12.25,
+        "wacc": null,
+        "stage1_growth": 6.38,
+        "terminal_growth": 6.38,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": "1543.27 Cr",
+        "sensitivity_cells": 9,
+        "disclosures": [
+          "Company-calibrated Ke = 12.25% (Base Bank Ke: 12.50% (deposit-funded commercial bank) | Low GNPA (1.15%): -25 bps).",
+          "Retention ratio (69%, derived from audited payout ratio) × 0.68 fade factor → sustainable growth g = 6.38%.",
+          "Justified P/B = (ROE − g) / (Ke − g), bounded to 0.6x–5.5x."
+        ]
+      },
+      "peers": {
+        "group": "Large commercial banks",
+        "count": 7,
+        "kpi_cols": [
+          "Gross NPA ratio",
+          "CASA ratio",
+          "Advances",
+          "Deposits",
+          "Branches",
+          "Number of customers",
+          "million"
+        ]
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 434,
+        "rating": "CRISIL AAA (Stable)",
+        "agency": "CRISIL",
+        "items": [
+          {
+            "title": "Gross NPA ratio (Mar 2026)",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/HDFCBankLimited_June%2023_%202026_RR_398560.html",
+            "status": "analyzed",
+            "bytes": 367259,
+            "rating": "CRISIL AAA",
+            "outlook": "Stable",
+            "drivers": 3,
+            "risks": 1
+          },
+          {
+            "title": "Rating update 29 Nov from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/IndiaUniversalTrustAL2_November 29_ 2026_RR_409627.html",
+            "status": "analyzed",
+            "bytes": 63222,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Rating update 23 Oct from care",
+            "agency": "CARE Ratings",
+            "url": "https://www.careratings.com/upload/CompanyFiles/PR/202610121018_HDFC_Bank_Limited.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Rating update 27 Aug from care",
+            "agency": "CARE Ratings",
+            "url": "https://www.careratings.com/upload/CompanyFiles/PR/202608140858_HDFC_Bank_Limited.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Announcement under Regulation 30 (LODR)-Allotment of ESOP / ESPS 24 Dec - Allotment of 2,42,242 equity shares under ESOP/RSU; paid-up capital rises to 15,43,65,57,384 shares.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=58acdab2-06e7-47a1-ae08-5017e98a618b.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": true,
+        "status": "succeeded",
+        "model": "gemini-helium",
+        "prompt_chars": 17707,
+        "context_facts_included": 97,
+        "sections_enriched": 12,
+        "latency_ms": 16656,
+        "note": "Gemini Interactions API (gemini-helium) enriched 12/12 analytical sections from 97 verified facts in 16656ms."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-4deb1add-b7e",
+        "symbol": "HDFCBANK",
+        "asset_class": "bank_nbfc",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "PARTIAL",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:23.438Z",
+          "age_seconds": 17,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 228,
+          "india_api_ms": 0,
+          "document_analysis_ms": 434,
+          "gemini_narrative_ms": 16656,
+          "total_pipeline_ms": 16887
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "PARTIAL",
+            "latency_ms": 228,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 434,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini-helium",
+            "role": "ai_narrative",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 16656,
+            "detail": "Gemini Interactions API (gemini-helium) enriched 12/12 analytical sections from 97 verified facts in 16656ms."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Gross NPA ratio",
+            "CASA ratio",
+            "Advances",
+            "Deposits",
+            "Branches",
+            "Number of customers"
+          ],
+          "screener_schedules": [
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "credit_rating",
+            "liquidity_summary",
+            "key_drivers(5)",
+            "key_risks(1)",
+            "gnpa_pct",
+            "car_pct"
+          ],
+          "gemini_api": [
+            "executive_thesis",
+            "business_model",
+            "financial_health",
+            "economic_moat",
+            "profitability_margins",
+            "growth_trajectory",
+            "balance_sheet_solvency",
+            "cash_flow_quality",
+            "management_governance",
+            "valuation_commentary",
+            "peer_positioning",
+            "risk_bear_case"
+          ]
+        }
+      }
+    },
+    "BAJFINANCE": {
+      "http_status": 200,
+      "cold_ms": 1405,
+      "cached_ms": 41,
+      "server_timing": "fetch;dur=1328, pipeline;dur=5, total;dur=1333",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "BAJFINANCE",
+        "canonical_symbol": "BAJFINANCE",
+        "company_name": "Bajaj Finance Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "Finance",
+        "industry": "Non Banking Financial Company (NBFC)",
+        "about": "Bajaj Finance is mainly engaged in the business of lending. BFL has a diversified lending portfolio across retail, SME and commercial customers with a significant presence in urban and rural India. It also accepts public and corporate deposits and offers variety of financial services products to its customers.(Source : 202003 Annual Report Page No:124)",
+        "asset_class": "bank_nbfc",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 1075,
+        "market_cap_cr": 682088,
+        "market_cap_canonical": 6820880000000,
+        "week_52_high": 1178,
+        "week_52_low": 788,
+        "pe_ratio": 31.2,
+        "book_value_per_share": 198,
+        "dividend_yield_pct": 0.5,
+        "roce_pct": 10.9,
+        "roe_pct": 18.2,
+        "face_value": 1,
+        "outstanding_shares_cr": 634.5,
+        "diluted_shares": 6345000000,
+        "dividend_per_share": 5.38,
+        "as_of": "2026-12-27T07:29:41.416Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 90331,
+        "ebitda_or_op": 30635,
+        "ebit": null,
+        "pat": 22066,
+        "eps": null,
+        "total_assets": 639443,
+        "total_liabilities": 639443,
+        "total_equity": 123179,
+        "borrowings": 501982,
+        "deposits": null,
+        "cash_and_equivalents": 15755,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": -65790,
+        "gross_capex": 961,
+        "net_capex": 896,
+        "basic_fcf": -66751,
+        "net_capex_fcf": -66686,
+        "shares_cr": 634.5,
+        "diluted_shares": 6345000000,
+        "market_cap_cr": 682088,
+        "market_cap_canonical": 6820880000000,
+        "roe_pct": 18.2,
+        "roce_pct": 10.9,
+        "roa_pct": 3.45,
+        "debt_to_equity": 3.82,
+        "rev_cagr_5y": 25,
+        "pat_cagr_5y": 34,
+        "debtor_days": null,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": null,
+        "wc_days": null,
+        "lease_liabilities": null,
+        "financial_debt_ex_leases": null
+      },
+      "sector_metrics": {
+        "credit_rating": null,
+        "rating_agency": null,
+        "gnpa_pct": 1.01,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": 22,
+        "cost_of_funds_pct": 7.54,
+        "advances_cr": null,
+        "aum_cr": 509975,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 5
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "provisional",
+        "coverage_pct": 75,
+        "confidence_cap": 0.68,
+        "health_score": 89,
+        "missing_dimensions": [
+          "Net Interest Margin (NIM %)",
+          "NNPA %",
+          "Provision Coverage Ratio (PCR %)",
+          "Credit Cost / Slippage Ratio (%)"
+        ]
+      },
+      "valuation": {
+        "methodology": "Company-Calibrated Excess-Return / Justified P/B Valuation (No Industrial DCF)",
+        "authorization_status": "provisional",
+        "intrinsic_value": 576.74,
+        "cmp": 1075,
+        "margin_of_safety": -0.86,
+        "confidence": 0.65,
+        "base_fcf": null,
+        "rf": 7,
+        "erp": 5.5,
+        "ke": 12.75,
+        "wacc": null,
+        "stage1_growth": 9.9,
+        "terminal_growth": 9.9,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": "634.5 Cr",
+        "sensitivity_cells": 9,
+        "disclosures": [
+          "Company-calibrated Ke = 12.75% (Base NBFC Ke: 13.25% (wholesale/market-funded lender) | Low GNPA (1.01%): -25 bps | Strong CRAR (22%): -25 bps).",
+          "Retention ratio (80%, derived from audited payout ratio) × 0.68 fade factor → sustainable growth g = 9.90%.",
+          "Justified P/B = (ROE − g) / (Ke − g), bounded to 0.6x–5.5x."
+        ]
+      },
+      "peers": {
+        "group": "Diversified retail NBFCs",
+        "count": 7,
+        "kpi_cols": [
+          "AUM",
+          "Disb.",
+          "Customer franchise at period end",
+          "Gross Stage 3 / GNPA as percentage of advances",
+          "Weighted average cost of borrowings / funds",
+          "Capital adequacy ratio",
+          "customers",
+          "GNPA",
+          "CoF",
+          "CRAR"
+        ]
+      },
+      "documents": {
+        "analyzed": 0,
+        "total": 5,
+        "elapsed_ms": 625,
+        "rating": null,
+        "agency": null,
+        "items": [
+          {
+            "title": "Rating update 18 Dec from icra",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=147640",
+            "status": "metadata_only",
+            "bytes": 172488,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Rating update 18 Dec from icra",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=147641",
+            "status": "metadata_only",
+            "bytes": 172659,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Customer franchise at period end (Mar 2026)",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=be6ffd5d-c69b-4fcf-8214-1a6f302c6794.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Announcement under Regulation 30 (LODR)-Change in Management 21 Dec - Rajeev Kumar appointed President – Credit Risk & Underwriting (Commercial Business), effective 21 December 2026.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=5f8e8c02-6c16-42d1-a258-01f6e22127e2.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Announcement under Regulation 30 (LODR)-Allotment 16 Dec - Bajaj Finance allotted 1,81,500 secured NCDs at ₹1 lakh each, aggregating ₹1,823.84 crore, on private placement.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=bbf25abb-f313-43aa-bafe-d7cb20db3319.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-95592277-816",
+        "symbol": "BAJFINANCE",
+        "asset_class": "bank_nbfc",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "PARTIAL",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:41.416Z",
+          "age_seconds": 1,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 352,
+          "india_api_ms": 0,
+          "document_analysis_ms": 625,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 355
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "PARTIAL",
+            "latency_ms": 352,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "PARTIAL",
+            "latency_ms": 625,
+            "detail": "0/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "AUM",
+            "Customer franchise at period end",
+            "Gross Stage 3 / GNPA as percentage of advances",
+            "Weighted average cost of borrowings / funds",
+            "Capital adequacy ratio"
+          ],
+          "screener_schedules": [
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ]
+        }
+      }
+    },
+    "VBL": {
+      "http_status": 200,
+      "cold_ms": 773,
+      "cached_ms": 44,
+      "server_timing": "fetch;dur=744, pipeline;dur=4, total;dur=748",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "VBL",
+        "canonical_symbol": "VBL",
+        "company_name": "Varun Beverages Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "Beverages",
+        "industry": "Other Beverages",
+        "about": "Varun Beverages Ltd has been associated with PepsiCo since the 1990s and is a key player in beverage industry and one of the largest franchisee of PepsiCo in the world. The company produces and distributes a wide range of carbonated soft drinks, non-carbonated drinks and packaged water sold under trademarks owned by PepsiCo. PepsiCo brands produced and sold by the company include Pepsi, Seven-up, Mirinda Orange, Mountain Dew, Tropicana Juices and many more. [1]",
+        "asset_class": "equity",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 418,
+        "market_cap_cr": 141458,
+        "market_cap_canonical": 1414580000000,
+        "week_52_high": 556,
+        "week_52_low": 381,
+        "pe_ratio": 40.9,
+        "book_value_per_share": 64.4,
+        "dividend_yield_pct": 0.36,
+        "roce_pct": 19.7,
+        "roe_pct": 16.4,
+        "face_value": 2,
+        "outstanding_shares_cr": 338.42,
+        "diluted_shares": 3384200000,
+        "dividend_per_share": 1.5,
+        "as_of": "2026-12-27T07:29:42.441Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 25931,
+        "ebitda_or_op": 5914,
+        "ebit": null,
+        "pat": 3479,
+        "eps": null,
+        "total_assets": 30211,
+        "total_liabilities": 30211,
+        "total_equity": 21770,
+        "borrowings": 3484,
+        "deposits": null,
+        "cash_and_equivalents": 1998,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 3509,
+        "gross_capex": 2739,
+        "net_capex": 2712,
+        "basic_fcf": 770,
+        "net_capex_fcf": 797,
+        "shares_cr": 338.42,
+        "diluted_shares": 3384200000,
+        "market_cap_cr": 141458,
+        "market_cap_canonical": 1414580000000,
+        "roe_pct": 16.4,
+        "roce_pct": 19.7,
+        "roa_pct": 11.99,
+        "debt_to_equity": 0.13,
+        "rev_cagr_5y": 27,
+        "pat_cagr_5y": 51,
+        "debtor_days": 21,
+        "inventory_days": 111,
+        "days_payable": 53,
+        "ccc": 79,
+        "wc_days": 31,
+        "lease_liabilities": 484,
+        "financial_debt_ex_leases": 2024
+      },
+      "sector_metrics": {
+        "credit_rating": "CRISIL AAA (Stable)",
+        "rating_agency": "CRISIL",
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 0
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "complete",
+        "coverage_pct": 100,
+        "confidence_cap": 0.9,
+        "health_score": 88,
+        "missing_dimensions": []
+      },
+      "valuation": {
+        "methodology": "Company-Calibrated Earnings Multiple Valuation (Provisional — FCF DCF Ineligible due to Capex Cycle)",
+        "authorization_status": "provisional",
+        "intrinsic_value": 152.75,
+        "cmp": 418,
+        "margin_of_safety": -1.74,
+        "confidence": 0.62,
+        "base_fcf": -167,
+        "ke": null,
+        "wacc": null,
+        "stage1_growth": null,
+        "terminal_growth": null,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": "338.42 Cr",
+        "sensitivity_cells": 3,
+        "disclosures": [
+          "Company-calibrated earnings multiple: base 12x + 0.4x per 1% ROE above 12% + growth adjustment (capped 12x–24x)."
+        ]
+      },
+      "peers": {
+        "group": "Company",
+        "count": 5,
+        "kpi_cols": []
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 446,
+        "rating": "CRISIL AAA (Stable)",
+        "agency": "CRISIL",
+        "items": [
+          {
+            "title": "Rating update 21 Apr from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/VarunBeveragesLimited_April 21_ 2026_RR_394055.html",
+            "status": "analyzed",
+            "bytes": 178224,
+            "rating": "CRISIL AAA",
+            "outlook": "Stable",
+            "drivers": 1,
+            "risks": 3
+          },
+          {
+            "title": "Rating update 18 Feb 2025 from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/VarunBeveragesLimited_February 18_ 2025_RR_361241.html",
+            "status": "analyzed",
+            "bytes": 137135,
+            "rating": "CRISIL AAA/Stable",
+            "outlook": "Stable",
+            "drivers": 1,
+            "risks": 3
+          },
+          {
+            "title": "Closure of Trading Window 24 Dec",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=d2360720-4b09-4e1f-a950-ae8887a42e81.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Disclosure Under Regulation 30 Of SEBI (LODR) Regulations, 2015 - Settlement Order Passed By SEBI 1 Dec - SEBI settlement order: Varun Beverages pays ₹21.94 lakh over disclosure violations; no material impact.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=46b899c6-09e5-47b2-ac81-33bb3327c794.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Intimation Regarding Change In Address Of Corporate Office Of Registrar To An Issue And Share Transfer Agent Of The Company 1 Dec",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=3acaa863-17f4-443c-bd24-72cb3e96cd85.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-f1a6847c-538",
+        "symbol": "VBL",
+        "asset_class": "equity",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "LIVE PRIMARY",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:42.441Z",
+          "age_seconds": 0,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 174,
+          "india_api_ms": 0,
+          "document_analysis_ms": 446,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 178
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "LIVE PRIMARY",
+            "latency_ms": 174,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 446,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(5)"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "material_cost_pct",
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "lease_liabilities",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "credit_rating",
+            "liquidity_summary",
+            "key_drivers(4)",
+            "key_risks(4)"
+          ]
+        }
+      }
+    },
+    "ASIANPAINT": {
+      "http_status": 200,
+      "cold_ms": 817,
+      "cached_ms": 27,
+      "server_timing": "fetch;dur=789, pipeline;dur=6, total;dur=795",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "ASIANPAINT",
+        "canonical_symbol": "ASIANPAINT",
+        "company_name": "Asian Paints Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "Consumer Durables",
+        "industry": "Paints",
+        "about": "Asian Paints is the largest home decor company in India. The 80+yr old company has major brands like Asian Paints, Apco, etc under its umbrella. The co. is into wall paints, wall coverings, waterproofing, texture painting, wall stickers, mechanized tools, adhesives, modular kitchens, sanitaryware, lightings, soft furnishings, and uPVC windows.",
+        "asset_class": "equity",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 2470,
+        "market_cap_cr": 236922,
+        "market_cap_canonical": 2369220000000,
+        "week_52_high": 2914,
+        "week_52_low": 2115,
+        "pe_ratio": 47.8,
+        "book_value_per_share": 227,
+        "dividend_yield_pct": 1.11,
+        "roce_pct": 26.3,
+        "roe_pct": 21.8,
+        "face_value": 1,
+        "outstanding_shares_cr": 95.92,
+        "diluted_shares": 959200000,
+        "dividend_per_share": 27.42,
+        "as_of": "2026-12-27T07:29:43.268Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 38632,
+        "ebitda_or_op": 7293,
+        "ebit": null,
+        "pat": 4904,
+        "eps": null,
+        "total_assets": 36215,
+        "total_liabilities": 36215,
+        "total_equity": 21735,
+        "borrowings": 4596,
+        "deposits": null,
+        "cash_and_equivalents": 1074,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 7088,
+        "gross_capex": 1487,
+        "net_capex": 1484,
+        "basic_fcf": 5601,
+        "net_capex_fcf": 5604,
+        "shares_cr": 95.92,
+        "diluted_shares": 959200000,
+        "market_cap_cr": 236922,
+        "market_cap_canonical": 2369220000000,
+        "roe_pct": 21.8,
+        "roce_pct": 26.3,
+        "roa_pct": 12.73,
+        "debt_to_equity": 0.18,
+        "rev_cagr_5y": 10,
+        "pat_cagr_5y": 7,
+        "debtor_days": 46,
+        "inventory_days": 118,
+        "days_payable": 79,
+        "ccc": 84,
+        "wc_days": 38,
+        "lease_liabilities": 1636,
+        "financial_debt_ex_leases": 2293
+      },
+      "sector_metrics": {
+        "credit_rating": "CRISIL AAA/Stable",
+        "rating_agency": "CRISIL",
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 4
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "complete",
+        "coverage_pct": 100,
+        "confidence_cap": 0.9,
+        "health_score": 77,
+        "missing_dimensions": []
+      },
+      "valuation": {
+        "methodology": "2-Stage Company-Calibrated Basic FCF DCF with Net-Cash Bridge",
+        "authorization_status": "authorized",
+        "intrinsic_value": 820.9,
+        "cmp": 2470,
+        "margin_of_safety": -2.01,
+        "confidence": 0.84,
+        "base_fcf": 3934.33,
+        "beta": 0.75,
+        "rf": 7,
+        "erp": 5.5,
+        "ke": 11.13,
+        "kd": 4.75,
+        "debt_weight_pct": 1.63,
+        "wacc": 11.03,
+        "stage1_growth": 9.15,
+        "terminal_growth": 5,
+        "explicit_pv_sh": 194.9,
+        "terminal_pv_sh": 655.77,
+        "ev_sh": 850.67,
+        "cash_sh": 11.2,
+        "debt_sh": 40.96,
+        "net_cash_sh": -29.76,
+        "shares_display": "95.92 Cr implied shares",
+        "sensitivity_cells": 9,
+        "disclosures": [
+          "Company Beta derivation (0.75): Base β=0.95 | Mega-cap scale (-0.08) | Low 5Y margin vol ±1.36pp (-0.07) | Minimal financial leverage (0.11x D/E, -0.05).",
+          "CAPM Ke = 7% Rf + 0.75 × 5.5% ERP = 11.13%; After-Tax Kd = 4.75% (27% effective tax) → WACC = 11.03%.",
+          "Terminal growth = 5.00% (anchored to ROCE durability and long-run nominal GDP).",
+          "Net cash bridge uses matched Mar 2026 Cash (cash_and_bank_balances_combined) minus Total Debt."
+        ]
+      },
+      "peers": {
+        "group": "Paints and coatings",
+        "count": 7,
+        "kpi_cols": [
+          "Capacity",
+          "Dealers",
+          "Vol. growth",
+          "Tinting",
+          "Indust. mix"
+        ]
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 483,
+        "rating": "CRISIL AAA/Stable",
+        "agency": "CRISIL",
+        "items": [
+          {
+            "title": "Active dealers / retail touchpoints (Mar 2026)",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AsianPaintsLimited_September%2010_%202025_RR_376066.html",
+            "status": "analyzed",
+            "bytes": 170189,
+            "rating": "CRISIL AAA/Stable",
+            "outlook": "Stable",
+            "drivers": 3,
+            "risks": 3
+          },
+          {
+            "title": "Rating update 10 Sep from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/AsianPaintsLimited_September 10_ 2026_RR_404960.html",
+            "status": "analyzed",
+            "bytes": 209986,
+            "rating": "CRISIL AAA",
+            "outlook": "Stable",
+            "drivers": 2,
+            "risks": 3
+          },
+          {
+            "title": "Installed paint manufacturing capacity (Mar 2026)",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=aeefecce-2626-4370-9455-c7c6dd94d670.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Intimation Under Regulation 30 Of SEBI (Listing Obligations And Disclosure Requirements) Regulations, 2015 ('Listing Regulation') - Imposition Of Fines & Penalty 25 Dec - Dec 24 GST order demands ₹4.79 cr tax and ₹47.92 lakh penalty for FY23; Asian Paints to appeal.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=96301986-76ee-422f-97d2-3967094a5508.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Announcement under Regulation 30 (LODR)-Newspaper Publication 24 Dec - SEBI vide its Circular dated 30th January 2026 has decided to open special window for a period of one year from 5th February 2026 to …",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=5cf24fbb-d096-48f1-b528-895430504a6e.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-09c8ed86-a2c",
+        "symbol": "ASIANPAINT",
+        "asset_class": "equity",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "LIVE PRIMARY",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:43.268Z",
+          "age_seconds": 1,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 192,
+          "india_api_ms": 0,
+          "document_analysis_ms": 483,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 197
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "LIVE PRIMARY",
+            "latency_ms": 192,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 483,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Capacity",
+            "Dealers",
+            "Vol. growth",
+            "Indust. mix"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "material_cost_pct",
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "lease_liabilities",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "credit_rating",
+            "liquidity_summary",
+            "key_drivers(5)",
+            "key_risks(5)"
+          ]
+        }
+      }
+    },
+    "KPIGREEN": {
+      "http_status": 200,
+      "cold_ms": 848,
+      "cached_ms": 42,
+      "server_timing": "fetch;dur=825, pipeline;dur=4, total;dur=829",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "KPIGREEN",
+        "canonical_symbol": "KPIGREEN",
+        "company_name": "KPI Green Energy Ltd",
+        "exchange": "NSE/BSE",
+        "sector": "Power",
+        "industry": "Power Generation",
+        "about": "Incorporated in 2008, KPI Green Energy Ltd is part of KP Group. They develop, build, own, manage, and maintain renewable power facilities (solar and wind solar hybrid power project) as an Independent Power Producer (IPP) and as a service provider to Captive Power Producers (CPPs) under the ‘Solarism’ brand. [1] Group Companies: [2] KP Energy Limited KP Green Engineering Private Limited KPF Green Hydrogen & Ammonia Technology Private Limited KP Human Development Foundation",
+        "asset_class": "equity",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 282,
+        "market_cap_cr": 5569,
+        "market_cap_canonical": 55690000000,
+        "week_52_high": 514,
+        "week_52_low": 271,
+        "pe_ratio": 13,
+        "book_value_per_share": 164,
+        "dividend_yield_pct": 0.32,
+        "roce_pct": 13.7,
+        "roe_pct": 16.9,
+        "face_value": 5,
+        "outstanding_shares_cr": 19.75,
+        "diluted_shares": 197500000,
+        "dividend_per_share": 0.9,
+        "as_of": "2026-12-27T07:29:44.148Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 2880,
+        "ebitda_or_op": 1041,
+        "ebit": null,
+        "pat": 468,
+        "eps": null,
+        "total_assets": 12037,
+        "total_liabilities": 12037,
+        "total_equity": 3235,
+        "borrowings": 6631,
+        "deposits": null,
+        "cash_and_equivalents": 559,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 482,
+        "gross_capex": 3035,
+        "net_capex": 3032,
+        "basic_fcf": -2553,
+        "net_capex_fcf": -2550,
+        "shares_cr": 19.75,
+        "diluted_shares": 197500000,
+        "market_cap_cr": 5569,
+        "market_cap_canonical": 55690000000,
+        "roe_pct": 16.9,
+        "roce_pct": 13.7,
+        "roa_pct": 5.15,
+        "debt_to_equity": 1.71,
+        "rev_cagr_5y": 92,
+        "pat_cagr_5y": 84,
+        "debtor_days": 100,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": 100,
+        "wc_days": 74,
+        "lease_liabilities": 665,
+        "financial_debt_ex_leases": 4532
+      },
+      "sector_metrics": {
+        "credit_rating": "CRISIL AA+ (Stable)",
+        "rating_agency": "CRISIL",
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 6
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "complete",
+        "coverage_pct": 100,
+        "confidence_cap": 0.9,
+        "health_score": 77,
+        "missing_dimensions": []
+      },
+      "valuation": {
+        "methodology": "Company-Calibrated Earnings Multiple Valuation (Provisional — FCF DCF Ineligible due to Capex Cycle)",
+        "authorization_status": "provisional",
+        "intrinsic_value": 481.63,
+        "cmp": 282,
+        "margin_of_safety": 0.41,
+        "confidence": 0.62,
+        "base_fcf": -1353.67,
+        "ke": null,
+        "wacc": null,
+        "stage1_growth": null,
+        "terminal_growth": null,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": "19.75 Cr",
+        "sensitivity_cells": 3,
+        "disclosures": [
+          "Company-calibrated earnings multiple: base 12x + 0.4x per 1% ROE above 12% + growth adjustment (capped 12x–24x)."
+        ]
+      },
+      "peers": {
+        "group": "Renewable energy IPPs",
+        "count": 7,
+        "kpi_cols": [
+          "Operational MW",
+          "Under constr. MW",
+          "Generation MU",
+          "Fleet / portfolio capacity utilisation factor",
+          "BESS MWh",
+          "Land acres",
+          "CUF"
+        ]
+      },
+      "documents": {
+        "analyzed": 1,
+        "total": 5,
+        "elapsed_ms": 483,
+        "rating": "CRISIL AA+ (Stable)",
+        "agency": "CRISIL",
+        "items": [
+          {
+            "title": "Rating update 15 Sep from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/KPIGreenEnergyLimited_CreditRating_29_07_2025_168556283_September 15_ 2026_RR_405362.html",
+            "status": "analyzed",
+            "bytes": 216447,
+            "rating": "CRISIL AA+",
+            "outlook": "Stable",
+            "drivers": 1,
+            "risks": 1
+          },
+          {
+            "title": "Rating update 12 Oct from icra",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=146259",
+            "status": "metadata_only",
+            "bytes": 172366,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Operational installed renewable generation capacity (Mar 2026)",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=0c5c0361-5fb1-4d64-a275-32c86424b5a9.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Announcement under Regulation 30 (LODR)-Newspaper Publication 24 Dec - KPI Green Energy Limited has informed about Copy of Newspaper Publication",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=ccadfe3a-bf73-4d53-8953-6c152a31a7b2.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Announcement under Regulation 30 (LODR)-Restructuring 23 Dec - KPI Green transfers KPGC One, Two, Three to subsidiary Sun Drops Energia for ₹3 lakh; become step-down subsidiaries.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=01832c22-2918-4c2a-992b-f0a95a79241a.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-f1d362b6-337",
+        "symbol": "KPIGREEN",
+        "asset_class": "equity",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "LIVE PRIMARY",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:44.148Z",
+          "age_seconds": 1,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 180,
+          "india_api_ms": 0,
+          "document_analysis_ms": 483,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 184
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "LIVE PRIMARY",
+            "latency_ms": 180,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 483,
+            "detail": "1/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(13)",
+            "quarterly_results(8)",
+            "shareholding(12)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Operational MW",
+            "Under constr. MW",
+            "Generation MU",
+            "Fleet / portfolio capacity utilisation factor",
+            "BESS MWh",
+            "Land acres"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "material_cost_pct",
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "lease_liabilities",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "credit_rating",
+            "liquidity_summary",
+            "key_drivers(4)",
+            "key_risks(1)"
+          ]
+        }
+      }
+    },
+    "PGINVIT": {
+      "http_status": 200,
+      "cold_ms": 919,
+      "cached_ms": 51,
+      "server_timing": "fetch;dur=883, pipeline;dur=5, total;dur=888",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "PGINVIT",
+        "canonical_symbol": "PGINVIT",
+        "company_name": "Powergrid Infrastructure Investment Trust",
+        "exchange": "NSE/BSE",
+        "sector": "Power",
+        "industry": "Power - Transmission",
+        "about": "Powergrid InvIT (Infrastructure Investment Trust) owns, constructs, operates, maintains, and invests in power transmission assets in India. Powergrid InvIT registered with SEBI as an InvIT on January 7, 2021. [1]",
+        "asset_class": "reit_invit",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 92,
+        "market_cap_cr": 8368,
+        "market_cap_canonical": 83680000000,
+        "week_52_high": 107,
+        "week_52_low": 86.2,
+        "pe_ratio": 9.95,
+        "book_value_per_share": 81.2,
+        "dividend_yield_pct": 6.52,
+        "roce_pct": 11.6,
+        "roe_pct": 11.9,
+        "face_value": 100,
+        "outstanding_shares_cr": 90.96,
+        "diluted_shares": 909600000,
+        "dividend_per_share": 6,
+        "as_of": "2026-12-27T07:29:45.033Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 1254,
+        "ebitda_or_op": 1211,
+        "ebit": null,
+        "pat": 841,
+        "eps": null,
+        "total_assets": 9900,
+        "total_liabilities": 9900,
+        "total_equity": 7394,
+        "borrowings": 1059,
+        "deposits": null,
+        "cash_and_equivalents": 654,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 1176,
+        "gross_capex": 13.14,
+        "net_capex": 13.14,
+        "basic_fcf": 1162.86,
+        "net_capex_fcf": 1162.86,
+        "shares_cr": 90.96,
+        "diluted_shares": 909600000,
+        "market_cap_cr": 8368,
+        "market_cap_canonical": 83680000000,
+        "roe_pct": 11.9,
+        "roce_pct": 11.6,
+        "roa_pct": 9.11,
+        "debt_to_equity": 0.14,
+        "rev_cagr_5y": -1.02,
+        "pat_cagr_5y": 19.2,
+        "debtor_days": 54,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": 54,
+        "wc_days": 61,
+        "lease_liabilities": null,
+        "financial_debt_ex_leases": null
+      },
+      "sector_metrics": {
+        "credit_rating": "CRISIL AAA (Stable)",
+        "rating_agency": "CRISIL",
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": 4.68,
+        "dpu_inr": 12,
+        "actual_dist_yield_pct": 13.04,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": 100,
+        "residual_life_years": 26,
+        "operating_kpis_count": 5
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "provisional",
+        "coverage_pct": 93,
+        "confidence_cap": 0.66,
+        "health_score": 87,
+        "missing_dimensions": [
+          "NDCF Payout Coverage (%)"
+        ]
+      },
+      "valuation": {
+        "methodology": "Company-Calibrated REIT / InvIT Distribution Yield & Book/NAV Valuation (No Industrial DCF)",
+        "authorization_status": "provisional",
+        "intrinsic_value": 122.48,
+        "cmp": 92,
+        "margin_of_safety": 0.25,
+        "confidence": 0.62,
+        "base_fcf": null,
+        "ke": null,
+        "wacc": 8,
+        "stage1_growth": null,
+        "terminal_growth": null,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": "90.96 Cr units",
+        "sensitivity_cells": 3,
+        "disclosures": [
+          "Target yield calibrated to 8.00% (Base InvIT Yield: 8.50% | Long Concession Life (26 yrs): -25 bps | CRISIL AAA (Stable) Credit Rating: -25 bps).",
+          "60% distribution-yield capitalized value / 40% accounting book value blend."
+        ]
+      },
+      "peers": {
+        "group": "Power Transmission InvITs",
+        "count": 7,
+        "kpi_cols": [
+          "Line Length",
+          "Transf. Cap.",
+          "Average Transmission Availability",
+          "DPU",
+          "Resid. Life",
+          "Availability"
+        ]
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 584,
+        "rating": "CRISIL AAA (Stable)",
+        "agency": "CRISIL",
+        "items": [
+          {
+            "title": "Rating update 3 Dec from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/POWERGRIDInfrastructureInvestmentTrust_December 03_ 2026_RR_410594.html",
+            "status": "analyzed",
+            "bytes": 133034,
+            "rating": "CRISIL AAA",
+            "outlook": "Stable",
+            "drivers": 2,
+            "risks": 3
+          },
+          {
+            "title": "Rating update 19 Dec 2025 from crisil",
+            "agency": "CRISIL",
+            "url": "https://www.crisil.com/mnt/winshare/Ratings/RatingList/RatingDocs/POWERGRIDInfrastructureInvestmentTrust_December 19_ 2025_RR_384831.html",
+            "status": "analyzed",
+            "bytes": 97987,
+            "rating": "CRISIL AAA",
+            "outlook": "Stable",
+            "drivers": 2,
+            "risks": 2
+          },
+          {
+            "title": "Rating update 30 Sep from care",
+            "agency": "CARE Ratings",
+            "url": "https://www.careratings.com/upload/CompanyFiles/PR/202609170913_POWERGRID_Infrastructure_Investment_Trust.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 0,
+            "risks": 0
+          },
+          {
+            "title": "Transmission Line Length (Sep 2026)",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=bfa24768-f3e6-4130-a4a1-dc27f0fe6090.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Average Transmission Availability (Mar 2026)",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=62e3e0fb-9b7f-46c3-95e7-461724899235.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-fc446400-c6d",
+        "symbol": "PGINVIT",
+        "asset_class": "reit_invit",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "PARTIAL",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:45.033Z",
+          "age_seconds": 1,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 185,
+          "india_api_ms": 0,
+          "document_analysis_ms": 584,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 189
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "PARTIAL",
+            "latency_ms": 185,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 584,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(9)",
+            "quarterly_results(8)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Line Length",
+            "Transf. Cap.",
+            "Average Transmission Availability",
+            "DPU",
+            "Resid. Life"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "credit_rating",
+            "liquidity_summary",
+            "key_drivers(5)",
+            "key_risks(4)",
+            "ltv_pct"
+          ]
+        }
+      }
+    },
+    "MINDSPACE": {
+      "http_status": 200,
+      "cold_ms": 592,
+      "cached_ms": 25,
+      "server_timing": "fetch;dur=565, pipeline;dur=2, total;dur=567",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "MINDSPACE",
+        "canonical_symbol": "MINDSPACE",
+        "company_name": "Mindspace Business Parks REIT",
+        "exchange": "NSE/BSE",
+        "sector": "Realty",
+        "industry": "Real Estate Investment Trusts (REITs)",
+        "about": "Mindspace REIT is a Real Estate Investment Trust listed in India under the SEBI Real Estate Investment Trust Regulations, 2014. Mindspace REIT primarily holds interests in rental yielding commercial real estate assets. It's portfolio consists of high-quality Grade-A business campuses, independent office buildings, and state-of-the-art data centers. It is incorporated as a registered Trust and listed through a public issue of units. The sponsor of Mindspace REIT is the K Rahej",
+        "asset_class": "reit_invit",
+        "currency": "INR",
+        "reporting_basis": "consolidated",
+        "unit_scale": "INR_CRORES",
+        "isin": null
+      },
+      "market": {
+        "current_price": 509,
+        "market_cap_cr": 33727,
+        "market_cap_canonical": 337270000000,
+        "week_52_high": 526,
+        "week_52_low": 441,
+        "pe_ratio": 30.5,
+        "book_value_per_share": 235,
+        "dividend_yield_pct": 4.63,
+        "roce_pct": 7.64,
+        "roe_pct": 4.65,
+        "face_value": 485,
+        "outstanding_shares_cr": 66.26,
+        "diluted_shares": 662600000,
+        "dividend_per_share": 23.57,
+        "as_of": "2026-12-27T07:29:45.995Z"
+      },
+      "latest_period": "TTM",
+      "financials": {
+        "revenue": 3656,
+        "ebitda_or_op": 2792,
+        "ebit": null,
+        "pat": 1152,
+        "eps": null,
+        "total_assets": 38653,
+        "total_liabilities": 38653,
+        "total_equity": 15564,
+        "borrowings": 18349,
+        "deposits": null,
+        "cash_and_equivalents": 1296,
+        "cash_basis": "cash_and_bank_balances_combined",
+        "ocf": 2414,
+        "gross_capex": 1274,
+        "net_capex": 1274,
+        "basic_fcf": 1140,
+        "net_capex_fcf": 1140,
+        "shares_cr": 66.26,
+        "diluted_shares": 662600000,
+        "market_cap_cr": 33727,
+        "market_cap_canonical": 337270000000,
+        "roe_pct": 4.65,
+        "roce_pct": 7.64,
+        "roa_pct": 2.2,
+        "debt_to_equity": 0.86,
+        "rev_cagr_5y": 23,
+        "pat_cagr_5y": 17,
+        "debtor_days": 6,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": 6,
+        "wc_days": -508,
+        "lease_liabilities": 15,
+        "financial_debt_ex_leases": 12976
+      },
+      "sector_metrics": {
+        "credit_rating": null,
+        "rating_agency": null,
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": 94,
+        "wale_years": 7.2,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": 32,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 6
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "provisional",
+        "coverage_pct": 87,
+        "confidence_cap": 0.66,
+        "health_score": 78,
+        "missing_dimensions": [
+          "LTV / Net Debt-to-Asset Value (%)",
+          "NDCF Payout Coverage (%)"
+        ]
+      },
+      "valuation": {
+        "methodology": "Company-Calibrated REIT / InvIT Distribution Yield & Book/NAV Valuation (No Industrial DCF)",
+        "authorization_status": "provisional",
+        "intrinsic_value": 339.91,
+        "cmp": 509,
+        "margin_of_safety": -0.5,
+        "confidence": 0.62,
+        "base_fcf": null,
+        "ke": null,
+        "wacc": 5.75,
+        "stage1_growth": null,
+        "terminal_growth": null,
+        "explicit_pv_sh": null,
+        "terminal_pv_sh": null,
+        "ev_sh": null,
+        "cash_sh": null,
+        "debt_sh": null,
+        "net_cash_sh": null,
+        "shares_display": "66.26 Cr units",
+        "sensitivity_cells": 3,
+        "disclosures": [
+          "Target yield calibrated to 5.75% (Base Grade-A REIT Yield: 6.25% | High Occupancy (94%): -25 bps | Long WALE (7.2 yrs): -25 bps).",
+          "60% distribution-yield capitalized value / 40% accounting book value blend."
+        ]
+      },
+      "peers": {
+        "group": "Office REITs",
+        "count": 7,
+        "kpi_cols": [
+          "Leasable",
+          "Committed occupancy",
+          "WALE",
+          "Leasing Vol",
+          "Re-leasing spread",
+          "Rent psf/mo",
+          "Occupancy",
+          "Re-leasing %"
+        ]
+      },
+      "documents": {
+        "analyzed": 2,
+        "total": 5,
+        "elapsed_ms": 277,
+        "rating": null,
+        "agency": null,
+        "items": [
+          {
+            "title": "Total leasable / operating portfolio area (Mar 2026)",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=143701",
+            "status": "analyzed",
+            "bytes": 172751,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Committed occupancy (Mar 2026)",
+            "agency": "ICRA",
+            "url": "https://www.icra.in/Rationale/ShowRationaleReport/?Id=141656",
+            "status": "analyzed",
+            "bytes": 172633,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Reg 23(5)(i): Disclosure of material issue 23 Dec - Mindspace Business Parks REIT renamed Mindspace REIT effective December 23, 2026, per fresh SEBI registration certificate.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=c015c3e1-6113-48ce-afde-745afc35cd21.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Reg 23(5)(i): Disclosure of material issue 21 Dec - Mindspace REIT approves raising up to ₹18,200 crore via NCDs/CPs/loans, net of repayments.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=a9f5d14e-9e67-4c03-b00b-cb6fb22a833a.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          },
+          {
+            "title": "Reg 23(5)(i): Disclosure of material issue 15 Dec - Unitholders approve renaming Mindspace Business Parks REIT to Mindspace REIT via postal ballot; results declared December 15, 2026.",
+            "agency": "BSE India",
+            "url": "https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=375d2ab3-b032-48fa-8d19-b4d9c3b20398.pdf",
+            "status": "metadata_only",
+            "bytes": 0,
+            "rating": null,
+            "outlook": null,
+            "drivers": 1,
+            "risks": 0
+          }
+        ]
+      },
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-9c33ab90-42f",
+        "symbol": "MINDSPACE",
+        "asset_class": "reit_invit",
+        "requested_provider": "screener_in + indianapi_in + primary_document_analyzer",
+        "actual_provider": "screener_in + primary_document_analyzer",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter. | IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "PARTIAL",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:45.995Z",
+          "age_seconds": 0,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 179,
+          "india_api_ms": 0,
+          "document_analysis_ms": 277,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 181
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "screener_in",
+            "role": "primary",
+            "classification": "PARTIAL",
+            "latency_ms": 179,
+            "detail": "Screener.in (Exchange Audited Filings) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "indianapi_in",
+            "role": "enrichment",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "IndiaAPI endpoint verified reachable; awaiting server-side INDIANAPI_API_KEY configuration."
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "LIVE SECONDARY",
+            "latency_ms": 277,
+            "detail": "2/5 primary HTML document(s) parsed"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "screener_in": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(10)",
+            "quarterly_results(8)"
+          ],
+          "screener_peers": [
+            "peers(7)",
+            "Leasable",
+            "Committed occupancy",
+            "WALE",
+            "Leasing Vol",
+            "Re-leasing spread",
+            "Rent psf/mo"
+          ],
+          "screener_ratios": [
+            "debtor_days",
+            "inventory_days",
+            "days_payable",
+            "cash_conversion_cycle",
+            "working_capital_days",
+            "roce_pct"
+          ],
+          "screener_schedules": [
+            "material_cost_pct",
+            "employee_cost_pct",
+            "other_expenses_pct",
+            "long_term_borrowings",
+            "short_term_borrowings",
+            "lease_liabilities",
+            "other_borrowings",
+            "working_capital_cash_change",
+            "direct_taxes_paid",
+            "dividends_paid"
+          ],
+          "primary_document_analyzer": [
+            "key_drivers(5)"
+          ]
+        }
+      }
+    },
+    "AAPL": {
+      "http_status": 200,
+      "cold_ms": 786,
+      "cached_ms": 22,
+      "server_timing": "fetch;dur=763, pipeline;dur=1, total;dur=764",
+      "execution_layer": "nextjs_live_adapter",
+      "cold_cache_status": "LIVE PRIMARY",
+      "warm_cache_status": "CACHED",
+      "identity": {
+        "symbol": "AAPL",
+        "canonical_symbol": "AAPL",
+        "company_name": "Apple Inc.",
+        "exchange": "NASDAQ/NYSE",
+        "sector": null,
+        "industry": null,
+        "about": "US SEC-registered issuer (Apple Inc., CIK 0000320193). Audited US-GAAP annual 10-K filings sourced directly from SEC EDGAR (latest fiscal year ended 2026-09-26).",
+        "asset_class": "equity",
+        "currency": "USD",
+        "reporting_basis": "consolidated",
+        "unit_scale": "USD",
+        "isin": null
+      },
+      "market": {
+        "current_price": 345.67,
+        "market_cap_cr": null,
+        "market_cap_canonical": 5088368175020,
+        "week_52_high": 360.83,
+        "week_52_low": 243.42,
+        "pe_ratio": 38.49,
+        "book_value_per_share": 7.61,
+        "dividend_yield_pct": null,
+        "roce_pct": null,
+        "roe_pct": null,
+        "face_value": null,
+        "outstanding_shares_cr": null,
+        "diluted_shares": 14720306000,
+        "dividend_per_share": null,
+        "as_of": "2026-12-27T07:29:46.769Z"
+      },
+      "latest_period": "FY 2026",
+      "financials": {
+        "revenue": 478834000000,
+        "ebitda_or_op": 158063000000,
+        "ebit": null,
+        "pat": 132175000000,
+        "eps": null,
+        "total_assets": 404548000000,
+        "total_liabilities": 292455000000,
+        "total_equity": 112093000000,
+        "borrowings": 80111000000,
+        "deposits": null,
+        "cash_and_equivalents": 36305000000,
+        "cash_basis": "strict_cash_and_equivalents",
+        "ocf": 145097000000,
+        "gross_capex": 9041000000,
+        "net_capex": 9041000000,
+        "basic_fcf": 136056000000,
+        "net_capex_fcf": 136056000000,
+        "shares_cr": null,
+        "diluted_shares": 14720306000,
+        "market_cap_cr": null,
+        "market_cap_canonical": 5088368175020,
+        "roe_pct": 117.92,
+        "roce_pct": 82.24,
+        "roa_pct": 32.67,
+        "debt_to_equity": 0.71,
+        "rev_cagr_5y": 5.53,
+        "pat_cagr_5y": 6.9,
+        "debtor_days": null,
+        "inventory_days": null,
+        "days_payable": null,
+        "ccc": null,
+        "wc_days": null,
+        "lease_liabilities": null,
+        "financial_debt_ex_leases": null
+      },
+      "sector_metrics": {
+        "credit_rating": null,
+        "rating_agency": null,
+        "gnpa_pct": null,
+        "nnpa_pct": null,
+        "casa_pct": null,
+        "crar_pct": null,
+        "cost_of_funds_pct": null,
+        "advances_cr": null,
+        "aum_cr": null,
+        "cd_ratio_pct": null,
+        "occupancy_pct": null,
+        "wale_years": null,
+        "ltv_pct": null,
+        "dpu_inr": null,
+        "actual_dist_yield_pct": null,
+        "releasing_spread_pct": null,
+        "transmission_availability_pct": null,
+        "residual_life_years": null,
+        "operating_kpis_count": 0
+      },
+      "mutual_fund": null,
+      "scoring": {
+        "eligibility": "complete",
+        "coverage_pct": 92,
+        "confidence_cap": 0.9,
+        "health_score": 79,
+        "missing_dimensions": [
+          "Interest Coverage (x)"
+        ]
+      },
+      "valuation": {
+        "methodology": "2-Stage Company-Calibrated Basic FCF DCF with Net-Cash Bridge",
+        "authorization_status": "authorized",
+        "intrinsic_value": 179.25,
+        "cmp": 345.67,
+        "margin_of_safety": -0.93,
+        "confidence": 0.84,
+        "base_fcf": 114543333333.33,
+        "beta": 0.8,
+        "rf": 4.3,
+        "erp": 4.8,
+        "ke": 8.14,
+        "kd": 3.95,
+        "debt_weight_pct": 1.55,
+        "wacc": 8.08,
+        "stage1_growth": 6.3,
+        "terminal_growth": 3,
+        "explicit_pv_sh": 37.03,
+        "terminal_pv_sh": 145.2,
+        "ev_sh": 182.23,
+        "cash_sh": 2.47,
+        "debt_sh": 5.44,
+        "net_cash_sh": -2.98,
+        "shares_display": "14.720B diluted shares",
+        "sensitivity_cells": 9,
+        "disclosures": [
+          "Company Beta derivation (0.8): Base β=0.95 | Mega-cap scale (-0.08) | Low 5Y margin vol ±1.15pp (-0.07).",
+          "CAPM Ke = 4.3% Rf + 0.8 × 4.8% ERP = 8.14%; After-Tax Kd = 3.95% (21% effective tax) → WACC = 8.08%.",
+          "Terminal growth = 3.00% (anchored to ROCE durability and long-run nominal GDP).",
+          "Net cash bridge uses matched FY 2026 (2026-09-26) Cash (strict_cash_and_equivalents) minus Total Debt."
+        ]
+      },
+      "peers": {
+        "group": null,
+        "count": 0,
+        "kpi_cols": []
+      },
+      "documents": null,
+      "ai_audit": {
+        "attempted": false,
+        "status": "skipped",
+        "model": null,
+        "prompt_chars": 0,
+        "context_facts_included": 0,
+        "sections_enriched": 0,
+        "latency_ms": 0,
+        "note": "Narrative synthesis skipped for fast deterministic request."
+      },
+      "provider_diagnostics": {
+        "correlation_id": "dsp-f086e388-0e9",
+        "symbol": "AAPL",
+        "asset_class": "equity",
+        "requested_provider": "sec_edgar",
+        "actual_provider": "sec_edgar",
+        "requested_backend": "python_fastapi",
+        "actual_backend": "nextjs_live_adapter",
+        "fallback_activated": true,
+        "fallback_reason": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter.",
+        "cache_status": "LIVE PRIMARY",
+        "provider_classification": "LIVE PRIMARY",
+        "data_freshness": {
+          "retrieved_at": "2026-12-27T07:29:46.769Z",
+          "age_seconds": 1,
+          "cache_hit": false
+        },
+        "provider_latency": {
+          "primary_fetch_ms": 413,
+          "india_api_ms": null,
+          "document_analysis_ms": null,
+          "gemini_narrative_ms": 0,
+          "total_pipeline_ms": 414
+        },
+        "source_statuses": [
+          {
+            "source": "python_fastapi_backend",
+            "role": "backend",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "DSP_PYTHON_BACKEND_URL / BACKEND not configured; running Next.js live financial adapter."
+          },
+          {
+            "source": "sec_edgar",
+            "role": "primary",
+            "classification": "LIVE PRIMARY",
+            "latency_ms": 413,
+            "detail": "SEC EDGAR XBRL CompanyFacts (Audited 10-K) HTTP 200 (FRESH)"
+          },
+          {
+            "source": "primary_document_analyzer",
+            "role": "secondary",
+            "classification": "UNAVAILABLE",
+            "latency_ms": null,
+            "detail": "No allowlisted HTML filings queued"
+          },
+          {
+            "source": "gemini_api",
+            "role": "ai_narrative",
+            "classification": "UNAVAILABLE",
+            "latency_ms": 0,
+            "detail": "Narrative synthesis skipped for fast deterministic request."
+          }
+        ],
+        "field_contributions": {
+          "sec_edgar": [
+            "current_price",
+            "market_cap",
+            "pe_ratio",
+            "book_value_per_share",
+            "annual_statements(8)"
+          ]
+        }
+      }
+    }
+  }
+}

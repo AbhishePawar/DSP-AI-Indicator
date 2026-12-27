@@ -51,17 +51,21 @@ export function fieldFromUnknown(
   value: unknown,
   category: ValueCategory,
   source: SourceKind,
-  opts?: { money?: boolean; pct?: boolean; unable?: boolean },
+  opts?: { money?: boolean; pct?: boolean; unable?: boolean; currency?: string | null },
 ): DashboardField {
   if (value === null || value === undefined || value === "") {
     return opts?.unable ? unableToCalculateField() : unavailableField();
   }
   if (typeof value === "number" && Number.isFinite(value)) {
     if (opts?.money) {
+      const currencyCode =
+        opts.currency && opts.currency.trim().length === 3
+          ? opts.currency.trim().toUpperCase()
+          : "USD";
       return availableField(
-        value.toLocaleString(undefined, {
+        value.toLocaleString(currencyCode === "INR" ? "en-IN" : undefined, {
           style: "currency",
-          currency: "USD",
+          currency: currencyCode,
           maximumFractionDigits: 2,
         }),
         category,

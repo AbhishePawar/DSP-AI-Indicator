@@ -89,7 +89,7 @@ export function mapAnalyseResponse(response: AnalyseResponse): IntelligenceView 
   const minorityNotes: string[] = [];
 
   for (const stage of stages) {
-    if (stage.status === "succeeded" && stage.label) {
+    if ((stage.status === "succeeded" || stage.status === "ok") && stage.label) {
       strengths.push(`${stage.stage}: ${stage.label}`);
     }
     if (stage.status === "failed" || stage.error) {
@@ -144,7 +144,11 @@ export function mapAnalyseResponse(response: AnalyseResponse): IntelligenceView 
       committee?.consensus != null ? String(committee.consensus) : null,
     stages,
     evidenceCounts: meta.evidence_counts ?? {},
-    confidenceSummary: meta.confidence_summary ?? {},
+    confidenceSummary: Object.fromEntries(
+      Object.entries(meta.confidence_summary ?? {})
+        .filter(([, v]) => v === null || typeof v === "number")
+        .map(([k, v]) => [k, typeof v === "number" && Number.isFinite(v) ? v : null]),
+    ),
     warnings: [...new Set(warnings)],
     errors: [
       ...(payload.errors ?? []),

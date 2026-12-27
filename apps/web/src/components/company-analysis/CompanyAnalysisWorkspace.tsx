@@ -398,7 +398,7 @@ export function CompanyAnalysisWorkspace() {
     queryFn: () =>
       api.financialStatements(symbol, {
         token,
-        limit: 1,
+        limit: 10,
         exchange: catalogue?.exchange,
       }),
     enabled: Boolean(token && symbol),

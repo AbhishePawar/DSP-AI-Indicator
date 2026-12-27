@@ -103,7 +103,17 @@ export function marketQuoteFromAuthenticated(
     // Fail closed — do not invent timestamps (CV-001).
     return null;
   }
-  const currency = (payload.currency || "").trim();
+  const payloadAny = payload as Record<string, unknown>;
+  const identityObj =
+    payloadAny.identity && typeof payloadAny.identity === "object"
+      ? (payloadAny.identity as Record<string, unknown>)
+      : null;
+  const fieldsObj = payload.fields as Record<string, unknown>;
+  const currency = (
+    payload.currency ||
+    (typeof identityObj?.currency === "string" ? identityObj.currency : "") ||
+    (typeof fieldsObj.currency === "string" ? fieldsObj.currency : "")
+  ).trim();
   if (!currency) {
     return null;
   }

@@ -1,8 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Suspense } from "react";
-
-import { CompanyAnalysisWorkspace } from "@/components/company-analysis/CompanyAnalysisWorkspace";
 
 function AnalysisSkeleton() {
   return (
@@ -15,6 +14,16 @@ function AnalysisSkeleton() {
     </main>
   );
 }
+
+const CompanyAnalysisWorkspace = dynamic(
+  () =>
+    import("@/components/company-analysis/CompanyAnalysisWorkspace").then(
+      (m) => m.CompanyAnalysisWorkspace,
+    ),
+  {
+    loading: () => <AnalysisSkeleton />,
+  },
+);
 
 export default function AnalysisRoute() {
   return (

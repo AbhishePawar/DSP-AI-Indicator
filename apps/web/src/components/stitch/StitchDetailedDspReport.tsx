@@ -20,6 +20,8 @@ import {
   buildSeventeenSections,
   extractNumericHealthScore,
   extractReferencePrice,
+  formatCurrencyAmount,
+  resolveReportCurrency,
 } from "@/lib/analysis/detailedReportHelpers";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import type {
@@ -57,19 +59,31 @@ export function StitchDetailedDspReport({
     () => extractReferencePrice(view, marketQuote),
     [view, marketQuote],
   );
+  const reportCurrency = useMemo(
+    () => resolveReportCurrency(view, marketQuote, financialStatements),
+    [view, marketQuote, financialStatements],
+  );
+  const resolvedAssetClass = view.assetClass ?? "equity";
+  const showIndustrialDcfExplorer = resolvedAssetClass === "equity";
 
-  // Interactive DCF Scenario Explorer (pure transparent formula anchored on actual referencePrice when present)
+  // Interactive DCF Scenario Explorer (illustrative sensitivity anchored on audited server IV when available)
   const [growthRate, setGrowthRate] = useState(11);
   const [discountRate, setDiscountRate] = useState(12);
   const [terminalMultiple, setTerminalMultiple] = useState(18);
+  const serverIntrinsicAnchor =
+    view.serverValuation?.intrinsic_value_per_share &&
+    view.serverValuation.intrinsic_value_per_share > 0
+      ? view.serverValuation.intrinsic_value_per_share
+      : null;
+  const explorerAnchor = serverIntrinsicAnchor ?? referencePrice;
 
   const scenarioValue = useMemo(() => {
-    if (!referencePrice) return null;
+    if (!explorerAnchor) return null;
     const growthFactor = Math.pow(1 + growthRate / 100, 5);
     const discountFactor = Math.pow(1 + discountRate / 100, 5);
     const multipleAdjustment = terminalMultiple / 18;
-    return Math.round(referencePrice * (growthFactor / discountFactor) * multipleAdjustment);
-  }, [referencePrice, growthRate, discountRate, terminalMultiple]);
+    return Math.round(explorerAnchor * (growthFactor / discountFactor) * multipleAdjustment);
+  }, [explorerAnchor, growthRate, discountRate, terminalMultiple]);
 
   const scenarioMarginOfSafety = useMemo(() => {
     if (!referencePrice || !scenarioValue) return null;
@@ -96,7 +110,14 @@ export function StitchDetailedDspReport({
       ticker: view.ticker,
       companyName: view.company,
       exchange: view.exchange,
-      assetClass: "equity",
+      assetClass:
+        resolvedAssetClass === "bank_nbfc" ||
+        resolvedAssetClass === "reit_invit" ||
+        resolvedAssetClass === "mutual_fund" ||
+        resolvedAssetClass === "etf" ||
+        resolvedAssetClass === "comparison"
+          ? resolvedAssetClass
+          : "equity",
       mode: simpleMode ? "simple" : "detailed",
       summary: visibleSections[0]?.summary ?? `Research report for ${view.company}`,
       healthScore,
@@ -105,10 +126,12 @@ export function StitchDetailedDspReport({
       updatedAt: new Date().toISOString(),
       calculationVersion: view.pipelineVersion || "DSP-Pipeline-v1",
       tags: [view.ticker, view.exchange || "EQUITY", simpleMode ? "Simple Search" : "Detailed DSP AI"],
-      citations: view.limitations ?? [],
+      citations: [...(view.citations ?? []), ...(view.limitations ?? [])],
       assumptions: [
         `Valuation method: ${view.valuation.method}`,
-        `DCF sensitivity sliders: ${growthRate}% growth / ${discountRate}% WACC / ${terminalMultiple}x exit`,
+        ...(showIndustrialDcfExplorer
+          ? [`DCF sensitivity sliders: ${growthRate}% growth / ${discountRate}% WACC / ${terminalMultiple}x exit`]
+          : view.serverValuation?.assumptions ?? []),
       ],
       shareToken: shareOverride?.token ?? shareResult?.token ?? null,
       shareUrl: shareOverride?.shareUrl ?? shareResult?.shareUrl ?? null,
@@ -133,7 +156,7 @@ export function StitchDetailedDspReport({
           ticker: view.ticker,
           companyName: view.company,
           exchange: view.exchange,
-          sector: "Equity Research",
+          sector: view.sector || "Equity Research",
           researchDate: view.analysedAt || new Date().toISOString(),
           mode: simpleMode ? "simple" : "detailed",
           executiveSummary: visibleSections[0]?.summary || "",
@@ -151,7 +174,7 @@ export function StitchDetailedDspReport({
             summary: s.summary,
             metrics: s.metrics,
           })),
-          citations: [],
+          citations: view.citations ?? [],
           limitations: view.limitations ?? [],
         }),
       });
@@ -217,9 +240,19 @@ export function StitchDetailedDspReport({
           {/* Financial Health Score Badge */}
           <div className="flex items-center gap-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                Financial Health
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                  Financial Health
+                </p>
+                {view.scoringAudit?.eligibility_status === "provisional" ? (
+                  <span
+                    data-testid="health-score-provisional-badge"
+                    className="rounded border border-[var(--accent)]/40 bg-[var(--accent)]/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.06em] text-[var(--fg)]"
+                  >
+                    Provisional · {view.scoringAudit.coverage_pct ?? 0}%
+                  </span>
+                ) : null}
+              </div>
               <p className="font-mono text-[28px] font-bold tabular-nums text-[var(--accent)]">
                 {healthScore !== null ? `${healthScore}` : "—"}
                 <span className="text-xs font-normal text-[var(--muted)]">/100</span>
@@ -275,6 +308,7 @@ export function StitchDetailedDspReport({
             type="button"
             disabled={analyzing}
             onClick={onRefresh}
+            aria-label="Refresh analysis"
             className="inline-flex min-h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-xs font-semibold text-[var(--muted)] transition-colors duration-[120ms] ease-out hover:text-[var(--fg)] disabled:opacity-50"
           >
             <RefreshCw className={`size-3.5 ${analyzing ? "animate-spin" : ""}`} aria-hidden />
@@ -307,7 +341,7 @@ export function StitchDetailedDspReport({
       </div>
 
       {/* Main 2-Column Layout: Sticky TOC + 17 Sections */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
         <aside
           aria-label="Report navigation"
           className="print:hidden sticky top-20 hidden max-h-[calc(100vh-7rem)] overflow-y-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-3 lg:block"
@@ -315,7 +349,7 @@ export function StitchDetailedDspReport({
           <p className="px-2 pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
             Report Contents ({visibleSections.length})
           </p>
-          <nav className="space-y-0.5">
+          <nav aria-label="Analysis sections" className="space-y-0.5">
             {visibleSections.map((sec) => (
               <a
                 key={sec.id}
@@ -329,20 +363,20 @@ export function StitchDetailedDspReport({
           </nav>
         </aside>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           {visibleSections.map((sec) => (
             <section
               key={sec.id}
               id={sec.id}
               data-testid={`report-section-${sec.number}`}
-              className="report-module scroll-mt-20 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
+              className="report-module min-w-0 scroll-mt-20 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6"
             >
               <div className="flex items-baseline gap-2.5">
                 <span className="font-mono text-xs font-bold text-[var(--accent)]">
                   {sec.number}
                 </span>
-                <div>
-                  <h2 className="font-display text-[22px] font-semibold text-[var(--fg)]">
+                <div className="min-w-0">
+                  <h2 className="font-display text-[20px] font-semibold leading-snug text-[var(--fg)] sm:text-[22px]">
                     {sec.title}
                   </h2>
                   <p className="text-xs text-[var(--muted)]">{sec.subtitle}</p>
@@ -356,12 +390,12 @@ export function StitchDetailedDspReport({
                   {sec.metrics.map((metric) => (
                     <div
                       key={metric.label}
-                      className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5"
+                      className="min-w-0 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5"
                     >
                       <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[var(--muted)]">
                         {metric.label}
                       </p>
-                      <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-[var(--fg)]">
+                      <p className="mt-1 break-words font-mono text-sm font-semibold tabular-nums text-[var(--fg)]">
                         {metric.value}
                       </p>
                     </div>
@@ -369,8 +403,65 @@ export function StitchDetailedDspReport({
                 </div>
               ) : null}
 
-              {/* Interactive DCF Sensitivity Sliders embedded inside Section 12 */}
-              {sec.id === "valuation-dcf" ? (
+              {/* Multi-Year Financial Statements / Shareholding / Scorecard Table */}
+              {sec.table && sec.table.rows.length > 0 ? (
+                <div className="mt-4 max-w-full overflow-x-auto rounded-[8px] border border-[var(--border)] bg-[var(--bg)]">
+                  <p className="border-b border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)]">
+                    {sec.table.caption}
+                  </p>
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--border)] bg-[var(--surface-2)]/60">
+                        <th className="px-3.5 py-2 font-semibold text-[var(--fg)]">Line Item</th>
+                        {sec.table.columns.map((col) => {
+                          const isProseCol = /finding|note|summary|rationale/i.test(col);
+                          return (
+                            <th
+                              key={col}
+                              className={
+                                isProseCol
+                                  ? "min-w-[180px] px-3 py-2 text-left font-mono text-[11px] font-semibold text-[var(--fg)]"
+                                  : "whitespace-nowrap px-3 py-2 text-right font-mono text-[11px] font-semibold text-[var(--fg)]"
+                              }
+                            >
+                              {col}
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sec.table.rows.map((row) => (
+                        <tr
+                          key={row.label}
+                          className="border-b border-[var(--border)]/60 last:border-b-0"
+                        >
+                          <td className="px-3.5 py-2 font-medium text-[var(--fg)]">{row.label}</td>
+                          {row.values.map((val, i) => {
+                            const colHeader = sec.table?.columns[i] ?? "";
+                            const isProseCol = /finding|note|summary|rationale/i.test(colHeader);
+                            return (
+                              <td
+                                key={`${row.label}-${i}`}
+                                className={
+                                  isProseCol
+                                    ? "min-w-[180px] max-w-[300px] whitespace-normal break-words px-3 py-2 text-left font-sans text-[11px] leading-snug text-[var(--fg)]"
+                                    : "whitespace-nowrap px-3 py-2 text-right font-mono tabular-nums text-[var(--fg)]"
+                                }
+                              >
+                                {val}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+
+              {/* Interactive DCF Sensitivity Sliders embedded inside Section 12 — Operating Equities ONLY */}
+              {sec.id === "valuation-dcf" && showIndustrialDcfExplorer ? (
                 <div className="mt-5 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] p-4">
                   <div className="flex items-center gap-2 text-xs font-bold text-[var(--fg)]">
                     <Sliders className="size-3.5 text-[var(--accent)]" aria-hidden />
@@ -424,7 +515,9 @@ export function StitchDetailedDspReport({
                     <span className="text-[var(--muted)]">
                       Scenario Fair Value:{" "}
                       <strong className="font-mono text-[var(--fg)]">
-                        {scenarioValue ? `₹${scenarioValue.toLocaleString("en-IN")}` : "Reference price unavailable"}
+                        {scenarioValue
+                          ? formatCurrencyAmount(scenarioValue, reportCurrency)
+                          : "Reference price unavailable"}
                       </strong>
                     </span>
                     <span className="font-mono font-semibold text-[var(--accent)]">
@@ -433,6 +526,25 @@ export function StitchDetailedDspReport({
                         : "Connect live quote feed for MoS"}
                     </span>
                   </div>
+                  <p className="mt-2 text-[11px] text-[var(--muted)]">
+                    Illustrative sensitivity explorer anchored on{" "}
+                    {serverIntrinsicAnchor
+                      ? `audited server intrinsic value (${formatCurrencyAmount(serverIntrinsicAnchor, reportCurrency)})`
+                      : "current reference price (provisional — audited DCF unavailable)"}
+                    . Authoritative valuation remains the deterministic server model above.
+                  </p>
+                </div>
+              ) : null}
+
+              {sec.id === "valuation-dcf" && !showIndustrialDcfExplorer ? (
+                <div className="mt-4 rounded-[8px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 text-xs text-[var(--muted)]">
+                  <strong className="text-[var(--fg)]">Asset-Class Methodology Guardrail:</strong>{" "}
+                  Industrial FCFF DCF sliders are intentionally hidden for{" "}
+                  <span className="font-mono uppercase text-[var(--fg)]">
+                    {resolvedAssetClass.replace(/_/g, " ")}
+                  </span>{" "}
+                  instruments. Valuation uses{" "}
+                  <span className="font-medium text-[var(--fg)]">{view.valuation.method}</span>.
                 </div>
               ) : null}
 

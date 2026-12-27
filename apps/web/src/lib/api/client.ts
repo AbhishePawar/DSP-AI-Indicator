@@ -242,6 +242,13 @@ async function request<T>(
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  if (!headers.has("X-Correlation-Id")) {
+    const corr =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `dsp-web-${crypto.randomUUID().slice(0, 12)}`
+        : `dsp-web-${Date.now().toString(36)}`;
+    headers.set("X-Correlation-Id", corr);
+  }
   const token = options.token;
   const cookieMode =
     process.env.NEXT_PUBLIC_COOKIE_AUTH !== "false" &&

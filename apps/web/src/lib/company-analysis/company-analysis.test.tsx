@@ -555,7 +555,7 @@ describe("EPIC-F005 workspace UI", () => {
     );
     wrap(<CompanyAnalysisWorkspace />);
     await waitFor(() => expect(analyseMock).toHaveBeenCalled());
-    expect(await screen.findByText(/What the research says/i)).toBeTruthy();
+    expect(await screen.findByText(/17-Section Detailed DSP AI Report/i)).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Analysis sections" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Main analysis area" })).toBeTruthy();
     expect(screen.queryByLabelText("Company navigation")).toBeNull();

@@ -9,6 +9,7 @@ export type SavedReportMode = "simple" | "detailed";
 export type SavedReportAssetClass =
   | "equity"
   | "bank_nbfc"
+  | "reit_invit"
   | "mutual_fund"
   | "etf"
   | "comparison";

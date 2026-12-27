@@ -43,10 +43,10 @@ export type ResearchInstrumentClass =
 const FINANCIAL_SECTOR_PATTERN =
   /bank|nbfc|financ|insur|brok|asset management|housing finance|capital market/i;
 const REIT_INVIT_PATTERN =
-  /\b(?:reit|invit)\b|real estate investment trust|infrastructure investment trust/i;
+  /\b(?:reit|invit)\b|pginvit|mindspace|embassy|bioret|indigrid|real estate investment trust|infrastructure investment trust/i;
 const ETF_PATTERN = /\betf\b|exchange traded fund|bees\b/i;
 const MUTUAL_FUND_PATTERN =
-  /\bmutual fund\b|\bdirect plan\b|\bregular plan\b|\bidcw\b|\bamfi\b|\bfund\b.*\b(?:scheme|nav)\b/i;
+  /\bmutual fund\b|\bdirect plan\b|\bregular plan\b|\bidcw\b|\bamfi\b|\bindex fund\b|\bnifty\s*50\b.*\bfund\b|\bmf:\d{6}\b|^\d{6}$|\bfund\b.*\b(?:scheme|nav)\b/i;
 const FIXED_INCOME_PATTERN =
   /\bbond\b|\bncd\b|\bdebenture\b|\bg-?sec\b|\bt-?bill\b|\bfixed income\b|\bsovereign gold\b|\btreasury\b/i;
 

@@ -1,0 +1,11 @@
+{
+  "checkpoint": "phase-12b-final",
+  "created_at": "2026-12-27T09:31:45Z",
+  "archive": ".recovery-checkpoints/phase-12b-final/dsp-ai-indicator-phase12b-final.tar.gz",
+  "size_bytes": 9292195,
+  "file_count": 1092,
+  "verified_tar_members": 1092,
+  "sha256": "ec309f2d5c036df199c45f14b291e8887a115b118e48991fe4c44bd33c97531e",
+  "secret_files_detected": [],
+  "key_phase12_files_present": true
+}

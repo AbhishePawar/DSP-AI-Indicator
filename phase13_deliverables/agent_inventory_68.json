@@ -1,0 +1,3989 @@
+{
+  "generated_at": "2026-12-28T12:33:24.519Z",
+  "total_agents": 68,
+  "classification_totals": {
+    "Runtime verified": 40,
+    "Implemented but disconnected": 26,
+    "Partially implemented": 0,
+    "Configuration blocked": 2,
+    "Missing": 0,
+    "Disabled": 0,
+    "Duplicate": 0,
+    "Failed": 0
+  },
+  "raw_classification_counts": {
+    "implemented_runtime_verified": 40,
+    "implemented_disconnected": 26,
+    "partially_implemented": 0,
+    "configuration_blocked": 2,
+    "missing": 0,
+    "disabled_intentionally": 0,
+    "duplicate": 0,
+    "failed_verification": 0
+  },
+  "report_contributing_agents": 68,
+  "audit_note": "Runtime-verified counts reflect real execution during offline TCS pipeline verification (0 IndiaAPI credits consumed). Agents requiring live Python FastAPI connection, external providers, or disabled paid tiers remain honestly classified.",
+  "agents": [
+    {
+      "agent_id": "symbol_identity_resolver",
+      "agent_code": "A01",
+      "agent_name": "Security Identification & Asset-Class Resolver",
+      "domain": "data_acquisition",
+      "responsibility": "Security identification, exchange resolution, and asset-class classification",
+      "source_file": "apps/web/src/lib/server/liveFinancialData.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "identity"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [],
+      "connected_providers": [
+        "Screener.in",
+        "SEC EDGAR",
+        "AMFI MFAPI"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.492Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "indian_filings_adapter",
+      "agent_code": "A02",
+      "agent_name": "Indian Audited Filings Collector (Screener)",
+      "domain": "data_acquisition",
+      "responsibility": "Multi-source financial research: Indian annual/quarterly statements, ratios & schedules",
+      "source_file": "apps/web/src/lib/server/liveFinancialData.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "raw_statements_in"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "Screener.in (BSE",
+        "NSE audited filings)"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": "screener_in"
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.494Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "indiaapi_enrichment_adapter",
+      "agent_code": "A03",
+      "agent_name": "Primary Indian Financial Data Collector (IndiaAPI)",
+      "domain": "data_acquisition",
+      "responsibility": "Primary Indian financial provider: market quotes, historical prices, statements, balance sheet, cash flow, ratios, shareholding, peers, corporate events & news",
+      "source_file": "apps/web/src/lib/server/indiaApiAdapter.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit",
+          "etf"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "indiaapi_enrichment"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "stock.indianapi.in (Primary Indian provider; requires INDIANAPI_API_KEY)"
+      ],
+      "execution_status": "blocked",
+      "classification": "configuration_blocked",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 1,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": "indianapi_in"
+      },
+      "failure_reason": "INDIANAPI_API_KEY / DSP_INDIANAPI_API_KEY not configured.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 1,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": false
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "sec_edgar_xbrl_adapter",
+      "agent_code": "A04",
+      "agent_name": "US SEC EDGAR XBRL CompanyFacts Collector",
+      "domain": "data_acquisition",
+      "responsibility": "Multi-source financial research: US GAAP XBRL 10-K/10-Q financial facts",
+      "source_file": "apps/web/src/lib/server/liveFinancialData.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "raw_statements_us"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "data.sec.gov (SEC EDGAR XBRL)"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Not applicable — non-US security (NSE/BSE).",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "amfi_mfapi_nav_adapter",
+      "agent_code": "A05",
+      "agent_name": "AMFI / MFAPI Mutual Fund NAV Collector",
+      "domain": "data_acquisition",
+      "responsibility": "Multi-source financial research: AMFI daily NAV series & scheme metadata",
+      "source_file": "apps/web/src/lib/server/liveFinancialData.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "mutual_fund",
+          "fixed_income"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "mf_nav_series"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "api.mfapi.in (AMFI NAV)"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "historical_price_benchmark_adapter",
+      "agent_code": "A06",
+      "agent_name": "Historical Market Data & Statistical Risk Collector",
+      "domain": "data_acquisition",
+      "responsibility": "Corporate-action-adjusted daily equity/ETF & benchmark (^NSEI/^GSPC) price series for OLS beta, volatility, drawdown & Sharpe",
+      "source_file": "apps/web/src/lib/server/historicalMarketData.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit",
+          "etf"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "historical_returns"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "IndiaAPI",
+        "historical_data (primary when configured)",
+        "Yahoo Finance v8 adjusted chart API (live fallback)"
+      ],
+      "execution_status": "blocked",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 1,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": "unavailable"
+      },
+      "failure_reason": "Historical daily stock & benchmark index series unavailable for this instrument.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "news_corporate_events_researcher",
+      "agent_code": "A07",
+      "agent_name": "News & Corporate Events Researcher",
+      "domain": "data_acquisition",
+      "responsibility": "News research & corporate announcement tracking from live feeds",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver",
+          "indiaapi_enrichment_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "news_events"
+        ],
+        "execution_mode": "provider_adapter"
+      },
+      "dependencies": [
+        "symbol_identity_resolver",
+        "indiaapi_enrichment_adapter"
+      ],
+      "connected_providers": [
+        "IndiaAPI recent_news",
+        "BSE",
+        "Screener corporate announcements"
+      ],
+      "execution_status": "blocked",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 1,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No live news API configured and zero corporate announcements indexed for this security.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "crisil_rationale_parser",
+      "agent_code": "A08",
+      "agent_name": "CRISIL HTML Credit Rationale Extractor",
+      "domain": "document_intelligence",
+      "responsibility": "Document retrieval & extraction of CRISIL credit rating rationales",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "indian_filings_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "doc_crisil"
+        ],
+        "execution_mode": "document_parser"
+      },
+      "dependencies": [
+        "indian_filings_adapter"
+      ],
+      "connected_providers": [
+        "www.crisil.com (allowlisted HTTPS)"
+      ],
+      "execution_status": "skipped",
+      "classification": "configuration_blocked",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "DSP_PYTHON_BACKEND_URL is not configured or unreachable; Python FastAPI bridge is inactive (Next.js deterministic fallback active).",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "care_pdf_rationale_parser",
+      "agent_code": "A09",
+      "agent_name": "CARE Ratings Bounded PDF Extractor",
+      "domain": "document_intelligence",
+      "responsibility": "Document retrieval & page-referenced bounded PDF extraction of CARE rating reports",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "indian_filings_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "doc_care_pdf"
+        ],
+        "execution_mode": "document_parser"
+      },
+      "dependencies": [
+        "indian_filings_adapter"
+      ],
+      "connected_providers": [
+        "www.careratings.com (allowlisted HTTPS PDF)"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No analyzed CARE Ratings PDF available for this security (metadata-only documents never counted).",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "icra_rationale_parser",
+      "agent_code": "A10",
+      "agent_name": "ICRA Rating Report & Embedded PDF Extractor",
+      "domain": "document_intelligence",
+      "responsibility": "Document retrieval & extraction of ICRA rating rationales & embedded PDFs",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "indian_filings_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "doc_icra"
+        ],
+        "execution_mode": "document_parser"
+      },
+      "dependencies": [
+        "indian_filings_adapter"
+      ],
+      "connected_providers": [
+        "www.icra.in (allowlisted HTTPS)"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No analyzed ICRA rationale available for this security (viewer shells classified metadata_only).",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "annual_quarterly_filing_extractor",
+      "agent_code": "A11",
+      "agent_name": "Annual Report & Quarterly Results PDF Extractor",
+      "domain": "document_intelligence",
+      "responsibility": "Document retrieval & bounded PDF extraction of BSE/NSE annual reports & quarterly filings",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "indian_filings_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "doc_exchange_filings"
+        ],
+        "execution_mode": "document_parser"
+      },
+      "dependencies": [
+        "indian_filings_adapter"
+      ],
+      "connected_providers": [
+        "www.bseindia.com",
+        "archives.nseindia.com (allowlisted HTTPS)"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No extracted BSE/NSE annual or quarterly PDF body text available (metadata_only excluded).",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "investor_presentation_extractor",
+      "agent_code": "A12",
+      "agent_name": "Investor Presentation Deck Extractor",
+      "domain": "document_intelligence",
+      "responsibility": "Document retrieval & bounded PDF extraction of investor presentation decks",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "indian_filings_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "doc_presentation"
+        ],
+        "execution_mode": "document_parser"
+      },
+      "dependencies": [
+        "indian_filings_adapter"
+      ],
+      "connected_providers": [
+        "BSE",
+        "NSE filing links (when published for security)"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No analyzed investor presentation PDF indexed for this security.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "earnings_transcript_extractor",
+      "agent_code": "A13",
+      "agent_name": "Earnings Call Transcript & Concall Researcher",
+      "domain": "document_intelligence",
+      "responsibility": "Earnings call research & bounded PDF extraction of management concall transcripts",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "indian_filings_adapter"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "doc_transcript"
+        ],
+        "execution_mode": "document_parser"
+      },
+      "dependencies": [
+        "indian_filings_adapter"
+      ],
+      "connected_providers": [
+        "BSE",
+        "NSE concall transcript links (when published for security)"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No analyzed earnings call transcript PDF available for this security.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "statement_normalizer",
+      "agent_code": "A14",
+      "agent_name": "Multi-Period Financial Statement Extractor & Normalizer",
+      "domain": "financial_accounting",
+      "responsibility": "Financial statement extraction & multi-year P&L, Balance Sheet and Cash Flow normalization",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "normalized_statements"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "Normalized provider bundle (Screener",
+        "SEC",
+        "MFAPI)"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.494Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "evidence_reconciliation_auditor",
+      "agent_code": "A15",
+      "agent_name": "Evidence Reconciliation, Cash & Lease Auditor",
+      "domain": "financial_accounting",
+      "responsibility": "Evidence reconciliation: strict cash vs investments, Ind-AS 116 lease separation, evidence authorization gate",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "evidence_reconciliation"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Normalized balance-sheet schedules"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "fcf_capex_reconciler",
+      "agent_code": "A16",
+      "agent_name": "OCF, Gross/Net CapEx & Basic FCF Reconciler",
+      "domain": "financial_accounting",
+      "responsibility": "Financial statement analysis: operating cash flow, gross/net CapEx & basic FCF schedule",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "equity",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "fcf_schedule"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Audited cash-flow statements"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "fcff_fcfe_accounting_reconciler",
+      "agent_code": "A17",
+      "agent_name": "Ind-AS / US-GAAP Strict FCFF & FCFE Reconciler",
+      "domain": "financial_accounting",
+      "responsibility": "Evidence reconciliation: accounting-standard-aware Unlevered FCFF & FCFE reconciliation",
+      "source_file": "apps/web/src/lib/server/valuationReconciliation.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "fcf_capex_reconciler"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "fcff_fcfe_reconciliation"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "fcf_capex_reconciler"
+      ],
+      "connected_providers": [
+        "Audited cash-flow & interest schedules"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "working_capital_efficiency",
+      "agent_code": "A18",
+      "agent_name": "Working Capital & Cash Conversion Cycle Analyst",
+      "domain": "financial_accounting",
+      "responsibility": "Financial statement analysis: debtor days, inventory days, payable days & CCC trends",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "working_capital"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Screener efficiency_ratios",
+        "audited working capital"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Working-capital efficiency ratio series unavailable from primary source.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "quarterly_momentum_tracker",
+      "agent_code": "A19",
+      "agent_name": "Trailing 8-Quarter YoY Financial Statement Analyst",
+      "domain": "financial_accounting",
+      "responsibility": "Financial statement analysis: quarterly revenue, margin & PAT YoY momentum",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "quarterly_trends"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Quarterly financial filings"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No quarterly filing series available.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "forensic_accounting_screener",
+      "agent_code": "A20",
+      "agent_name": "Forensic Accounting & Accruals Screener",
+      "domain": "financial_accounting",
+      "responsibility": "Forensic accounting: OCF/PAT cash conversion, accrual divergence, tax rate & working-capital red flags",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "fcf_capex_reconciler",
+          "working_capital_efficiency"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "forensic_flags"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "fcf_capex_reconciler",
+        "working_capital_efficiency"
+      ],
+      "connected_providers": [
+        "Audited multi-year P&L",
+        "Balance Sheet & Cash Flow"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "banking_asset_quality_specialist",
+      "agent_code": "A21",
+      "agent_name": "Banking GNPA / NNPA / PCR & Asset Quality Specialist",
+      "domain": "sector_specialists",
+      "responsibility": "Asset-specific analysis: Bank GNPA, NNPA, PCR, slippage & credit-cost diagnostics",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer",
+          "crisil_rationale_parser"
+        ],
+        "asset_classes": [
+          "bank_nbfc"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "bank_asset_quality"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer",
+        "crisil_rationale_parser"
+      ],
+      "connected_providers": [
+        "Screener filings",
+        "CRISIL",
+        "CARE",
+        "ICRA rating rationales"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "banking_liability_nim_specialist",
+      "agent_code": "A22",
+      "agent_name": "Banking CASA, CD Ratio, NIM & CRAR Specialist",
+      "domain": "sector_specialists",
+      "responsibility": "Asset-specific analysis: Bank deposit franchise, CASA, NIM, ROA & Basel III CRAR",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "bank_nbfc"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "bank_liability_metrics"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Screener filings",
+        "rating rationales"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "nbfc_aum_cof_specialist",
+      "agent_code": "A23",
+      "agent_name": "NBFC AUM, Cost of Funds & Spread Specialist",
+      "domain": "sector_specialists",
+      "responsibility": "Asset-specific analysis: NBFC AUM growth, borrowing mix, cost of funds & leverage",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "bank_nbfc"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "nbfc_metrics"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Screener filings",
+        "rating rationales"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "reit_invit_operating_specialist",
+      "agent_code": "A24",
+      "agent_name": "REIT / InvIT Occupancy, WALE, LTV & NDCF Specialist",
+      "domain": "sector_specialists",
+      "responsibility": "Asset-specific analysis: REIT/InvIT occupancy, WALE, LTV, distribution yield & NDCF",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer",
+          "care_pdf_rationale_parser"
+        ],
+        "asset_classes": [
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "reit_invit_operating_kpis"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer",
+        "care_pdf_rationale_parser"
+      ],
+      "connected_providers": [
+        "Screener filings",
+        "CRISIL",
+        "CARE PDF rationales"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "mutual_fund_nav_risk_specialist",
+      "agent_code": "A25",
+      "agent_name": "Mutual Fund Rolling CAGR, Drawdown & Sharpe Specialist",
+      "domain": "sector_specialists",
+      "responsibility": "Asset-specific analysis: Mutual fund trailing returns, volatility, max drawdown & Sharpe ratio",
+      "source_file": "apps/web/src/lib/server/liveFinancialData.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "amfi_mfapi_nav_adapter"
+        ],
+        "asset_classes": [
+          "mutual_fund"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "mf_risk_metrics"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "amfi_mfapi_nav_adapter"
+      ],
+      "connected_providers": [
+        "api.mfapi.in (AMFI NAV)"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "industry_structure_researcher",
+      "agent_code": "A26",
+      "agent_name": "Industry Structure & Sector Dynamics Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "Industry research: sector classification, margin dispersion & industry capital intensity",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "industry_structure"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Screener sector taxonomy",
+        "peer comparison",
+        "rating rationales"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "competitor_benchmarking_analyst",
+      "agent_code": "A27",
+      "agent_name": "Competitor Analysis & Peer Positioning Specialist",
+      "domain": "sector_specialists",
+      "responsibility": "Competitor analysis: head-to-head ROCE, growth, market cap & valuation rank vs sector peers",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "competitor_benchmark"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Screener peer_comparison table",
+        "IndiaAPI peer list"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No live peer comparison table available.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "macroeconomic_regulatory_researcher",
+      "agent_code": "A28",
+      "agent_name": "Macroeconomic, Rate & Regulatory Sensitivity Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "Macroeconomic research: sovereign Rf, currency/export exposure, rate sensitivity & regulatory drivers",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "macro_regulatory_profile"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Sovereign yield benchmarks",
+        "sector profile",
+        "credit rationale risk factors"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "statistical_beta_wacc_calibrator",
+      "agent_code": "A29",
+      "agent_name": "Statistical Beta & Company-Calibrated CAPM / WACC Engine",
+      "domain": "valuation_modeling",
+      "responsibility": "DCF valuation input calibration: OLS statistical beta (when available), CAPM Ke, after-tax Kd & WACC",
+      "source_file": "apps/web/src/lib/server/valuationReconciliation.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer",
+          "historical_price_benchmark_adapter"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "wacc_calibration"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer",
+        "historical_price_benchmark_adapter"
+      ],
+      "connected_providers": [
+        "Audited debt",
+        "tax structure",
+        "sovereign Rf",
+        "ERP (",
+        "OLS returns when available)"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": "financialPipeline.ts"
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "two_stage_dcf_modeler",
+      "agent_code": "A30",
+      "agent_name": "2-Stage Equity DCF & Net-Cash Bridge Valuation Engine",
+      "domain": "valuation_modeling",
+      "responsibility": "DCF valuation: 2-stage discounted cash flow intrinsic value & net-cash/debt bridge",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "fcf_capex_reconciler",
+          "statistical_beta_wacc_calibrator"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "dcf_valuation"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "fcf_capex_reconciler",
+        "statistical_beta_wacc_calibrator"
+      ],
+      "connected_providers": [
+        "Audited FCF schedule",
+        "WACC calibration",
+        "balance-sheet bridge"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "reverse_dcf_expectations_modeler",
+      "agent_code": "A31",
+      "agent_name": "Reverse DCF Market-Implied Growth Expectations Engine",
+      "domain": "valuation_modeling",
+      "responsibility": "Reverse DCF: bisects 5Y FCF CAGR implied by current market price vs historical compounding",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "two_stage_dcf_modeler"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "reverse_dcf"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "two_stage_dcf_modeler"
+      ],
+      "connected_providers": [
+        "Live CMP",
+        "audited FCF base",
+        "calibrated WACC & terminal growth"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.503Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "relative_peer_multiples_modeler",
+      "agent_code": "A32",
+      "agent_name": "Relative Peer Multiples Valuation Engine",
+      "domain": "valuation_modeling",
+      "responsibility": "Relative valuation: P/E, P/B & EV/EBITDA spread vs live sector peer medians",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "competitor_benchmarking_analyst"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "relative_valuation"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "competitor_benchmarking_analyst"
+      ],
+      "connected_providers": [
+        "Live CMP",
+        "Screener peer_comparison multiples"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Missing required upstream evidence: competitor_benchmark",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "asset_class_valuation_modeler",
+      "agent_code": "A33",
+      "agent_name": "Bank/NBFC Justified P/B & REIT/InvIT Yield-NAV Modeler",
+      "domain": "valuation_modeling",
+      "responsibility": "Asset-specific valuation: Justified P/B for Banks/NBFCs and Distribution Yield/NAV for REITs/InvITs",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "asset_class_valuation"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Audited BVPS",
+        "ROE",
+        "DPU",
+        "NAV & market price"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "buffett_owner_earnings_analyst",
+      "agent_code": "A34",
+      "agent_name": "Buffett-Style Owner Earnings & Capital Allocation Analyst",
+      "domain": "valuation_modeling",
+      "responsibility": "Buffett-style analysis: Owner Earnings, Owner Earnings Yield, 10Y ROE/ROCE durability & debt payoff years",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "fcf_capex_reconciler",
+          "economic_moat_evaluator"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "buffett_analysis"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "fcf_capex_reconciler",
+        "economic_moat_evaluator"
+      ],
+      "connected_providers": [
+        "Multi-year audited PAT",
+        "depreciation",
+        "CapEx",
+        "ROE",
+        "ROCE & net debt"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "scenario_sensitivity_analyst",
+      "agent_code": "A35",
+      "agent_name": "Bull / Base / Bear Scenario Matrix & Assumption Ledger",
+      "domain": "valuation_modeling",
+      "responsibility": "Scenario analysis: WACC/growth sensitivity grid, Bull/Base/Bear intrinsic values & assumption provenance ledger",
+      "source_file": "apps/web/src/lib/server/valuationReconciliation.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "scenario_analysis"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "DCF",
+        "Asset-Class valuation sensitivity matrix"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "financial_health_scorer",
+      "agent_code": "A36",
+      "agent_name": "Financial Health & Balance-Sheet Solvency Scorer",
+      "domain": "quality_governance",
+      "responsibility": "Financial health: 0–100 solvency, interest coverage, liquidity & leverage durability score",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "evidence_reconciliation_auditor"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "financial_health_score"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "evidence_reconciliation_auditor"
+      ],
+      "connected_providers": [
+        "Audited balance-sheet & cash-flow metrics"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "business_quality_scorer",
+      "agent_code": "A37",
+      "agent_name": "Business Quality & Capital Efficiency Scorer",
+      "domain": "quality_governance",
+      "responsibility": "Business quality: 0–100 operating consistency, capital efficiency & reinvestment quality score",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "business_quality_score"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Multi-year profitability",
+        "ROCE",
+        "ROE & cash conversion metrics"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "economic_moat_evaluator",
+      "agent_code": "A38",
+      "agent_name": "Economic Moat & ROCE Durability Analyst",
+      "domain": "quality_governance",
+      "responsibility": "Economic moat: sustained ROCE spread over WACC, pricing power & margin stability",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "moat_assessment"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Multi-year ROCE",
+        "OPM series",
+        "peer comparison"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "management_capital_allocation_assessor",
+      "agent_code": "A39",
+      "agent_name": "Management Quality & Capital Allocation Assessor",
+      "domain": "quality_governance",
+      "responsibility": "Management assessment: reinvestment return on incremental capital, dividend/buyback discipline & execution",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "management_assessment"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Audited dividend payout",
+        "CapEx reinvestment & ROCE track record"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "corporate_governance_assessor",
+      "agent_code": "A40",
+      "agent_name": "Corporate Governance & Shareholding Integrity Analyst",
+      "domain": "quality_governance",
+      "responsibility": "Corporate governance: promoter holding trend, institutional FII/DII ownership & governance flags",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "governance_assessment"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "Screener quarterly shareholding pattern",
+        "qualitative governance signals"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "growth_durability_evaluator",
+      "agent_code": "A41",
+      "agent_name": "Compounding & Reinvestment Runway Analyst",
+      "domain": "quality_governance",
+      "responsibility": "Growth durability: 3Y/5Y/10Y revenue & PAT CAGR durability and quarterly trajectory",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "quarterly_momentum_tracker"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "growth_assessment"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "quarterly_momentum_tracker"
+      ],
+      "connected_providers": [
+        "Multi-year & quarterly income statements"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "credit_rating_liquidity_assessor",
+      "agent_code": "A42",
+      "agent_name": "External Credit Rating & Liquidity Cushion Analyst",
+      "domain": "risk_forensics",
+      "responsibility": "Risk analysis: consolidated CRISIL/CARE/ICRA rating, outlook & liquidity cushion from primary documents",
+      "source_file": "apps/web/src/lib/server/documentAnalyzer.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "crisil_rationale_parser",
+          "care_pdf_rationale_parser",
+          "icra_rationale_parser"
+        ],
+        "asset_classes": [
+          "equity",
+          "bank_nbfc",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "credit_liquidity_assessment"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "crisil_rationale_parser",
+        "care_pdf_rationale_parser",
+        "icra_rationale_parser"
+      ],
+      "connected_providers": [
+        "Analyzed CRISIL HTML",
+        "CARE PDF & ICRA rating documents"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "No analyzed external credit rating documents available for this security.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "leverage_refinancing_risk_assessor",
+      "agent_code": "A43",
+      "agent_name": "Leverage, Debt Maturity & Refinancing Risk Analyst",
+      "domain": "risk_forensics",
+      "responsibility": "Risk analysis: net debt/equity, interest coverage & FCFF leverage distortion warning",
+      "source_file": "apps/web/src/lib/server/valuationReconciliation.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "evidence_reconciliation_auditor"
+        ],
+        "asset_classes": [
+          "equity",
+          "reit_invit"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "leverage_risk"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "evidence_reconciliation_auditor"
+      ],
+      "connected_providers": [
+        "Audited balance sheet",
+        "FCFF",
+        "FCFE leverage reconciliation"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "comprehensive_risk_profiler",
+      "agent_code": "A44",
+      "agent_name": "Multi-Factor Investment Risk & Downside Profiler",
+      "domain": "risk_forensics",
+      "responsibility": "Risk analysis: structured financial, business, valuation, credit & governance risk matrix",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "financial_health_scorer",
+          "corporate_governance_assessor"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "risk_profile"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "financial_health_scorer",
+        "corporate_governance_assessor"
+      ],
+      "connected_providers": [
+        "Combined financial",
+        "credit",
+        "forensic & valuation evidence"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.503Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "contrarian_red_team_analyst",
+      "agent_code": "A45",
+      "agent_name": "Independent Contrarian & Disconfirming-Evidence Analyst",
+      "domain": "risk_forensics",
+      "responsibility": "Contrarian research: systematic bear-case red-team thesis testing every bull assumption against audited data",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "comprehensive_risk_profiler",
+          "economic_moat_evaluator"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "contrarian_red_team"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "comprehensive_risk_profiler",
+        "economic_moat_evaluator"
+      ],
+      "connected_providers": [
+        "Audited financial ratios",
+        "reverse DCF implied expectations",
+        "forensic flags & document risks"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.504Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "investment_committee_aggregator",
+      "agent_code": "A46",
+      "agent_name": "Investment Committee Multi-Pillar Consensus Engine",
+      "domain": "synthesis_reporting",
+      "responsibility": "Investment committee: synthesizes valuation, quality, health, risk & contrarian signals into deterministic decision",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "financial_health_scorer",
+          "business_quality_scorer",
+          "economic_moat_evaluator",
+          "management_capital_allocation_assessor",
+          "corporate_governance_assessor",
+          "contrarian_red_team_analyst"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "committee_verdict"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "financial_health_scorer",
+        "business_quality_scorer",
+        "economic_moat_evaluator",
+        "management_capital_allocation_assessor",
+        "corporate_governance_assessor",
+        "contrarian_red_team_analyst"
+      ],
+      "connected_providers": [
+        "All upstream locked deterministic pillars"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.504Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "batched_narrative_synthesizer",
+      "agent_code": "A47",
+      "agent_name": "Single-Call Batched Gemini Narrative Synthesizer",
+      "domain": "synthesis_reporting",
+      "responsibility": "Research report generation: single batched LLM synthesis over locked verified evidence (zero numeric invention)",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "investment_committee_aggregator"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "narrative_sections"
+        ],
+        "execution_mode": "batched_llm_synthesis"
+      },
+      "dependencies": [
+        "investment_committee_aggregator"
+      ],
+      "connected_providers": [
+        "Gemini API (GEMINI_API_KEY) grounded exclusively on locked evidence"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": "gemini"
+      },
+      "failure_reason": "Narrative synthesis skipped for fast deterministic request.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 1,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "seventeen_section_report_assembler",
+      "agent_code": "A48",
+      "agent_name": "17-Section Institutional Research Report Generator",
+      "domain": "synthesis_reporting",
+      "responsibility": "Research report generation: maps structured evidence & narratives across all 17 institutional report sections",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "investment_committee_aggregator",
+          "batched_narrative_synthesizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "report_sections_17"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "investment_committee_aggregator",
+        "batched_narrative_synthesizer"
+      ],
+      "connected_providers": [
+        "Locked financial metrics",
+        "valuation",
+        "risk",
+        "committee verdict & narratives"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.506Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "evidence_matrix_citation_builder",
+      "agent_code": "A49",
+      "agent_name": "Section 17 Document & Source Evidence Matrix Builder",
+      "domain": "synthesis_reporting",
+      "responsibility": "Research report generation: builds Section 17 source URLs, document IDs, publication dates & page citations",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "seventeen_section_report_assembler"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "section_17_matrix"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "seventeen_section_report_assembler"
+      ],
+      "connected_providers": [
+        "Analyzed document evidence_references",
+        "provider source URLs"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.507Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "independent_financial_auditor",
+      "agent_code": "A50",
+      "agent_name": "Independent Financial Audit & Numeric Immutability Verifier",
+      "domain": "verification_compliance",
+      "responsibility": "Independent financial audit: verifies locked deterministic metrics, cash/debt bridge consistency & zero overwrite conflicts",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "seventeen_section_report_assembler"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "independent_financial_audit"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "seventeen_section_report_assembler"
+      ],
+      "connected_providers": [
+        "SharedFinancialEvidenceStore locked snapshot",
+        "accounting checks"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.507Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "fact_checking_citation_verifier",
+      "agent_code": "A51",
+      "agent_name": "Cross-Source Fact Checking & Claim-to-Evidence Verifier",
+      "domain": "verification_compliance",
+      "responsibility": "Fact checking: verifies every headline KPI, rating & valuation claim traces back to a verified source/document",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "evidence_matrix_citation_builder"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "fact_check_report"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "evidence_matrix_citation_builder"
+      ],
+      "connected_providers": [
+        "Section 17 citations",
+        "evidence store provenance records"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.508Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "mandatory_coverage_gate_verifier",
+      "agent_code": "A52",
+      "agent_name": "Asset-Class Mandatory Coverage & Confidence-Cap Gate",
+      "domain": "verification_compliance",
+      "responsibility": "Final quality assurance: enforces asset-class mandatory evidence coverage & provisional confidence caps",
+      "source_file": "apps/web/src/lib/server/financialPipeline.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "investment_committee_aggregator"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "verification_coverage"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "investment_committee_aggregator"
+      ],
+      "connected_providers": [
+        "Scoring audit coverage matrix"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.505Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "final_report_quality_assurance",
+      "agent_code": "A53",
+      "agent_name": "Final 17-Section QA, SEBI Non-Advice & Fallback Auditor",
+      "domain": "verification_compliance",
+      "responsibility": "Final quality assurance: verifies 17-section completeness, fallback transparency & SEBI research non-advice compliance",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "independent_financial_auditor",
+          "fact_checking_citation_verifier",
+          "mandatory_coverage_gate_verifier"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "final_qa_attestation"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "independent_financial_auditor",
+        "fact_checking_citation_verifier",
+        "mandatory_coverage_gate_verifier"
+      ],
+      "connected_providers": [
+        "Report sections",
+        "independent audit",
+        "fact check & provider diagnostics"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.509Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "website_platform_monitor",
+      "agent_code": "A54",
+      "agent_name": "Website Endpoint Health, Latency & Provider Telemetry Monitor",
+      "domain": "verification_compliance",
+      "responsibility": "Website monitoring: records request latency, provider health, cache hit ratio & orchestrator SLA telemetry",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "final_report_quality_assurance"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "website_monitoring_snapshot"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "final_report_quality_assurance"
+      ],
+      "connected_providers": [
+        "Runtime diagnostics",
+        "provider latency & AgentMonitoringService"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.509Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "etf_tracking_analyst",
+      "agent_code": "A55",
+      "agent_name": "ETF Structure & Benchmark Tracking Difference Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "ETF analysis: annualized return vs benchmark, tracking difference, tracking error, liquidity range & Sharpe",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "historical_price_benchmark_adapter"
+        ],
+        "asset_classes": [
+          "etf"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "etf_tracking_analysis"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "historical_price_benchmark_adapter"
+      ],
+      "connected_providers": [
+        "Yahoo Finance v8",
+        "IndiaAPI adjusted ETF & benchmark closes"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "fixed_income_bond_analyst",
+      "agent_code": "A56",
+      "agent_name": "Fixed-Income & Corporate Bond Credit Yield Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "Fixed-income & corporate bond analysis: credit rating quality, duration/yield proxy, debt service coverage & refinancing risk",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "fixed_income",
+          "mutual_fund",
+          "reit_invit",
+          "bank_nbfc"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "fixed_income_analysis"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "AMFI debt",
+        "gilt NAV",
+        "CRISIL",
+        "CARE",
+        "ICRA rating documents",
+        "issuer debt profile"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "gsec_yield_curve_analyst",
+      "agent_code": "A57",
+      "agent_name": "Government Securities & Sovereign Yield Curve Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "Government securities analysis: sovereign 10Y G-Sec / US Treasury benchmark, real yield & duration sensitivity",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "macroeconomic_regulatory_researcher"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "gsec_yield_curve"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "macroeconomic_regulatory_researcher"
+      ],
+      "connected_providers": [
+        "Sovereign yield benchmarks",
+        "AMFI Gilt NAV series"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "international_equities_analyst",
+      "agent_code": "A58",
+      "agent_name": "International Equities & Cross-Border FX Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "International equities: US-GAAP accounting normalization, USD currency risk, S&P 500 beta & cross-border comparability",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "equity"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "international_equity_profile"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "SEC EDGAR XBRL",
+        "Yahoo Finance v8 USD market series"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Domestic INR instrument; international equities specialist skipped.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "mf_portfolio_overlap_analyst",
+      "agent_code": "A59",
+      "agent_name": "Mutual Fund Category Concentration & Overlap Analyst",
+      "domain": "sector_specialists",
+      "responsibility": "Mutual fund analysis: category benchmark alignment, style concentration, rolling drawdown & overlap risk disclosures",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "mutual_fund_nav_risk_specialist"
+        ],
+        "asset_classes": [
+          "mutual_fund"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "mf_overlap_assessment"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "mutual_fund_nav_risk_specialist"
+      ],
+      "connected_providers": [
+        "AMFI MFAPI scheme metadata & NAV series"
+      ],
+      "execution_status": "never_run",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 0,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Implemented and registered in DAG, awaiting live runtime execution evidence.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "ai_cost_optimizer",
+      "agent_code": "A60",
+      "agent_name": "AI Token & Cost Optimization Controller",
+      "domain": "verification_compliance",
+      "responsibility": "AI cost optimization: tracks LLM call discipline (strictly batched), token estimate & INR cost per research report",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "batched_narrative_synthesizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "ai_cost_report"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "batched_narrative_synthesizer"
+      ],
+      "connected_providers": [
+        "Gemini AI context audit & ExecutionBudgetController"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.506Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "api_health_monitor",
+      "agent_code": "A61",
+      "agent_name": "External API Availability & Rate-Limit Monitor",
+      "domain": "verification_compliance",
+      "responsibility": "API monitoring: evaluates live HTTP availability, latency, cooldowns & fallback activation across all external providers",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "api_health_report"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "ProviderDiagnosticsSnapshot & IndiaAPI",
+        "Python status probes"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.494Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "data_freshness_auditor",
+      "agent_code": "A62",
+      "agent_name": "Financial Data Freshness & Staleness Auditor",
+      "domain": "verification_compliance",
+      "responsibility": "Financial data freshness: verifies quote timestamp, latest fiscal period age, cache status & stale-data warnings",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "statement_normalizer"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "data_freshness_audit"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "statement_normalizer"
+      ],
+      "connected_providers": [
+        "LiveFinancialBundle timestamps & fiscal period dates"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.498Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "app_error_diagnostics_agent",
+      "agent_code": "A63",
+      "agent_name": "Application Error & Pipeline Exception Diagnostician",
+      "domain": "verification_compliance",
+      "responsibility": "Application error diagnosis: classifies upstream provider failures, missing feeds & partial completion root causes",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "evidence_reconciliation_auditor"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "error_diagnostics_report"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "evidence_reconciliation_auditor"
+      ],
+      "connected_providers": [
+        "Pipeline limitations",
+        "provider diagnostics & evidence rejections"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.501Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "website_qa_monitor",
+      "agent_code": "A64",
+      "agent_name": "Website Quality Assurance & Payload Contract Monitor",
+      "domain": "verification_compliance",
+      "responsibility": "Website QA: verifies frontend-required payload fields, zero NaN/undefined leaks & non-empty display contracts",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "seventeen_section_report_assembler"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "website_qa_report"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "seventeen_section_report_assembler"
+      ],
+      "connected_providers": [
+        "17-section report payload & scoring audit"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.507Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "security_privacy_auditor",
+      "agent_code": "A65",
+      "agent_name": "Security, Privacy & Secret-Boundary Compliance Auditor",
+      "domain": "verification_compliance",
+      "responsibility": "Security & privacy monitoring: verifies zero API key/secret leakage in outputs, SSRF allowlist & fail-closed admin boundaries",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "evidence_matrix_citation_builder"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "security_privacy_audit"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "evidence_matrix_citation_builder"
+      ],
+      "connected_providers": [
+        "Serialized citations",
+        "diagnostics & provenance boundaries"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.508Z",
+      "contributes_to_final_report": true,
+      "mandatory": true,
+      "enabled": true
+    },
+    {
+      "agent_id": "financial_explanation_agent",
+      "agent_code": "A66",
+      "agent_name": "Plain-Language Financial Explanation Synthesizer",
+      "domain": "synthesis_reporting",
+      "responsibility": "Financial explanation: translates deterministic valuation, cash-flow, beta & risk findings into transparent investor takeaways",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "investment_committee_aggregator"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "plain_language_explanation"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "investment_committee_aggregator"
+      ],
+      "connected_providers": [
+        "Locked valuation",
+        "Reverse DCF",
+        "Buffett & Contrarian evidence"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.505Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "portfolio_level_analyst",
+      "agent_code": "A67",
+      "agent_name": "Portfolio-Level Sizing, Correlation & Concentration Analyst",
+      "domain": "risk_forensics",
+      "responsibility": "Portfolio-level analysis: single-name position-sizing guidance, beta/volatility risk budget & diversification role",
+      "source_file": "apps/web/src/lib/server/agents/specialists.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "comprehensive_risk_profiler"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "portfolio_sizing_guidance"
+        ],
+        "execution_mode": "deterministic_engine"
+      },
+      "dependencies": [
+        "comprehensive_risk_profiler"
+      ],
+      "connected_providers": [
+        "Historical volatility",
+        "OLS beta",
+        "drawdown & balance-sheet risk tier"
+      ],
+      "execution_status": "succeeded",
+      "classification": "implemented_runtime_verified",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 1,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 0,
+        "evidence_keys_produced": 1,
+        "last_provider": null
+      },
+      "failure_reason": null,
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 0,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": "2026-12-28T12:33:24.504Z",
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    },
+    {
+      "agent_id": "provider_reconciliation_auditor",
+      "agent_code": "A68",
+      "agent_name": "Field-Level Multi-Provider Routing & Reconciliation Auditor",
+      "domain": "data_acquisition",
+      "responsibility": "Provider reconciliation: audits all 12 financial domains for IndiaAPI primary vs Screener/Yahoo/SEC fallback coverage",
+      "source_file": "apps/web/src/lib/server/indiaApiAdapter.ts",
+      "input_schema": {
+        "required_context_fields": [
+          "symbol",
+          "asset_class",
+          "research_mode",
+          "correlation_id"
+        ],
+        "upstream_evidence_dependencies": [
+          "symbol_identity_resolver"
+        ],
+        "asset_classes": [
+          "all"
+        ]
+      },
+      "output_schema": {
+        "produced_evidence_keys": [
+          "field_provider_reconciliation"
+        ],
+        "execution_mode": "verifier"
+      },
+      "dependencies": [
+        "symbol_identity_resolver"
+      ],
+      "connected_providers": [
+        "FieldLevelProviderRoutingReport across all active sources"
+      ],
+      "execution_status": "skipped",
+      "classification": "implemented_disconnected",
+      "runtime_evidence": {
+        "total_executions": 1,
+        "succeeded": 0,
+        "failed": 0,
+        "blocked": 0,
+        "skipped": 1,
+        "evidence_keys_produced": 0,
+        "last_provider": null
+      },
+      "failure_reason": "Field-level routing matrix not attached for this instrument.",
+      "estimated_api_consumption": {
+        "india_api_credits_per_run": 0,
+        "llm_calls_per_run": 0,
+        "external_http_calls_per_run": 1,
+        "reuses_shared_evidence_store": true
+      },
+      "last_successful_execution": null,
+      "contributes_to_final_report": true,
+      "mandatory": false,
+      "enabled": true
+    }
+  ]
+}

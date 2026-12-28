@@ -1,0 +1,22 @@
+{
+  "checkpoint": "phase-12d-final",
+  "created_at": "2026-12-27T10:43:40.236Z",
+  "archive": "dsp-ai-indicator-phase12d-final.tar.gz",
+  "sha256": "b015b8e9e1e6f29da95f3774e7544b32f89e4b1805a6e77e15d81af8b9a02206",
+  "size_bytes": 19398013,
+  "file_count": 1429,
+  "secret_files_detected": 0,
+  "excluded": [
+    "node_modules",
+    "apps/web/.next",
+    ".recovery-checkpoints",
+    ".aistudio",
+    ".figma_latest",
+    "*.zip",
+    "*.tsbuildinfo",
+    ".env*",
+    "caches",
+    "*.log"
+  ],
+  "preserved_prior_checkpoint": ".recovery-checkpoints/phase-12c-final/dsp-ai-indicator-phase12c-final.tar.gz"
+}

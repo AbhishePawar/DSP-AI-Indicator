@@ -4,11 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentDescriptor, StandardAgent } from "./agents/contracts";
 import { SharedFinancialEvidenceStore } from "./agents/evidenceStore";
 import {
+  AgentControlPlane,
   AgentMonitoringService,
   AgentRegistry,
   DEFAULT_EXECUTION_BUDGET,
   ExecutionBudgetController,
+  EXTENDED_SPECIALIST_CATALOGUE,
   FIFTY_FOUR_AGENT_CATALOGUE,
+  INSTITUTIONAL_AGENT_CATALOGUE,
+  MANDATORY_AGENT_IDS,
   MasterResearchOrchestrator,
   ProviderRouter,
   RESEARCH_MODE_BUDGETS,
@@ -25,13 +29,25 @@ import {
   classifyDocumentType,
   computeDocumentId,
   extractPublicationDate,
+  extractStructuredDocumentFindings,
   isAllowedFinancialDocumentUrl,
 } from "./documentAnalyzer";
+import {
+  computeHistoricalRiskAnalytics,
+  parseYahooChartResponse,
+} from "./historicalMarketData";
+import {
+  buildFieldLevelProviderRouting,
+  INDIA_API_PRIMARY_CAPABILITIES,
+} from "./indiaApiAdapter";
 import { extractPdfTextBounded } from "./pdfTextExtractor";
 import {
+  buildStrictPythonAnalyseRequest,
+  invokePythonCompositionEngine,
   probePythonBackendStatus,
   resetPythonBackendProbeForTests,
   resolveConfiguredPythonBackendOrigin,
+  type StrictPythonAnalyseRequest,
 } from "./pythonBackendBridge";
 import {
   buildValuationAssumptionLedger,
@@ -346,22 +362,150 @@ describe("Phase 12 — Python FastAPI Connectivity Bridge", () => {
     expect(status.capabilities_verified).toBe(true);
     expect(status.capabilities_count).toBe(4);
   });
+
+  it("parses real api_platform meta.py CapabilitiesResponse, builds strict extra=forbid AnalyseRequest, and never classifies fallback as Python execution", async () => {
+    process.env.DSP_PYTHON_BACKEND_URL = "https://dsp-python.internal";
+    let capturedBody: StrictPythonAnalyseRequest | null = null;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/health")) {
+        return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+      }
+      if (url.endsWith("/api/v1/version")) {
+        return new Response(
+          JSON.stringify({
+            platform_version: "1.4.0",
+            pipeline_version: "1.4.0",
+            package_versions: {
+              valuation_engine: "1.2.0",
+              fundamental_engine: "1.2.0",
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/api/v1/capabilities")) {
+        return new Response(
+          JSON.stringify({
+            analytical_modules: [
+              "fundamental_engine",
+              "valuation_engine",
+              "risk_engine",
+              "investment_committee",
+            ],
+            pipeline_stages: ["data_ingestion", "ratios", "valuation", "committee"],
+            supported_reports: ["executive_summary", "institutional_17_section"],
+            platform_capabilities: ["strict_schema", "shared_evidence"],
+            package_versions: { risk_engine: "1.1.0" },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/api/v1/analyse") && init?.method === "POST") {
+        capturedBody = JSON.parse(String(init.body)) as StrictPythonAnalyseRequest;
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            analysis_id: "py-an-123",
+            pipeline_version: "1.4.0",
+            stages: [{ stage: "valuation", status: "succeeded" }],
+            payload: {
+              recommendation: { action: "ACCUMULATE" },
+              committee: { consensus: "BUY" },
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response("not found", { status: 404 });
+    });
+
+    const probe = await probePythonBackendStatus(true);
+    expect(probe.connected).toBe(true);
+    expect(probe.analytical_modules).toHaveLength(4);
+    expect(probe.pipeline_stages).toHaveLength(4);
+    expect(probe.package_versions.valuation_engine).toBe("1.2.0");
+    expect(probe.package_versions.risk_engine).toBe("1.1.0");
+
+    const reqBody = buildStrictPythonAnalyseRequest({
+      ticker: "TCS",
+      exchange: "NSE",
+      companyName: "Tata Consultancy Services",
+      currency: "INR",
+      currentPrice: 2475.8,
+      latestAnnual: {
+        period: "Mar 2026",
+        revenue: 255324,
+        operating_profit: 67890,
+        net_profit: 48553,
+        eps: 134.2,
+        equity: 95100,
+        borrowings: 8200,
+        total_assets: 152400,
+        cash: 14500,
+        ocf: 51200,
+        capex: 3400,
+        fcf: 47800,
+      },
+      valuationSignals: {
+        intrinsic_value_per_share: 3010,
+        margin_of_safety: 0.177,
+        confidence: 0.78,
+      },
+      evidenceSource: "screener_in + indianapi_in",
+    });
+
+    expect(Object.keys(reqBody).sort()).toEqual([
+      "company",
+      "current_market_price",
+      "exchange",
+      "financial_statements",
+      "stop_on_stage_failure",
+      "ticker",
+      "valuation_signals",
+    ]);
+
+    const execResult = await invokePythonCompositionEngine({
+      requestBody: reqBody,
+      probe,
+      correlationId: "corr-py-test",
+    });
+    expect(execResult.attempted).toBe(true);
+    expect(execResult.executed).toBe(true);
+    expect(execResult.shared_evidence_reused).toBe(true);
+    expect((capturedBody as unknown as Record<string, unknown> | null)?.include_narrative).toBeUndefined();
+
+    // Offline probe must NEVER be classified as executed
+    delete process.env.DSP_PYTHON_BACKEND_URL;
+    resetPythonBackendProbeForTests();
+    const offlineProbe = await probePythonBackendStatus(true);
+    const offlineExec = await invokePythonCompositionEngine({
+      requestBody: reqBody,
+      probe: offlineProbe,
+      correlationId: "corr-offline",
+    });
+    expect(offlineExec.attempted).toBe(false);
+    expect(offlineExec.executed).toBe(false);
+  });
 });
 
-describe("Phase 12 — Multi-Agent Foundation Architecture (54-Responsibility Compatible)", () => {
-  it("registers all 54 unique logical responsibilities (A01–A54) in a valid acyclic DAG", () => {
+describe("Phase 12 — Multi-Agent Foundation Architecture (68-Responsibility Institutional DAG)", () => {
+  it("registers all 54 core (A01–A54) + 14 extended (A55–A68) = 68 unique responsibilities in a valid acyclic DAG", () => {
     const registry = new AgentRegistry();
     const summary = registry.getSummary();
 
     expect(FIFTY_FOUR_AGENT_CATALOGUE).toHaveLength(54);
-    expect(summary.total_logical_responsibilities).toBe(54);
-    expect(summary.llm_agents_count).toBe(1); // Strictly batched, NEVER 54 LLM calls
-    expect(summary.deterministic_agents_count).toBe(53);
+    expect(EXTENDED_SPECIALIST_CATALOGUE).toHaveLength(14);
+    expect(INSTITUTIONAL_AGENT_CATALOGUE).toHaveLength(68);
+    expect(summary.total_logical_responsibilities).toBe(68);
+    expect(summary.llm_agents_count).toBe(1); // Strictly batched, NEVER multi-LLM fanout
+    expect(summary.deterministic_agents_count).toBe(67);
 
-    const codes = new Set(FIFTY_FOUR_AGENT_CATALOGUE.map((a) => a.code));
-    const ids = new Set(FIFTY_FOUR_AGENT_CATALOGUE.map((a) => a.id));
-    expect(codes.size).toBe(54);
-    expect(ids.size).toBe(54);
+    const codes = new Set(INSTITUTIONAL_AGENT_CATALOGUE.map((a) => a.code));
+    const ids = new Set(INSTITUTIONAL_AGENT_CATALOGUE.map((a) => a.id));
+    expect(codes.size).toBe(68);
+    expect(ids.size).toBe(68);
 
     const dag = new TaskDependencyManager().buildExecutionWaves(registry.listDescriptors());
     expect(dag.ok).toBe(true);
@@ -512,12 +656,12 @@ describe("Phase 12 — Multi-Agent Foundation Architecture (54-Responsibility Co
     expect(monitor.getSummary().verified_runs).toBe(1);
   });
 
-  it("registers executable handlers for all 54 responsibilities and enforces configurable research-mode budgets", () => {
+  it("registers executable handlers for all 68 responsibilities and enforces configurable research-mode budgets", () => {
     const registry = new AgentRegistry();
     registerAllSpecialistAgents(registry);
     const summary = registry.getSummary();
-    expect(summary.total_logical_responsibilities).toBe(54);
-    expect(summary.registered_executable_agents).toBe(54);
+    expect(summary.total_logical_responsibilities).toBe(68);
+    expect(summary.registered_executable_agents).toBe(68);
 
     expect(RESEARCH_MODE_BUDGETS.simple_search.max_llm_calls).toBe(0);
     expect(RESEARCH_MODE_BUDGETS.detailed_dsp_analysis.max_wall_clock_ms).toBe(45_000);
@@ -601,3 +745,234 @@ describe("Phase 12 — Multi-Agent Foundation Architecture (54-Responsibility Co
     expect(contrarian.bear_triggers_count).toBeGreaterThanOrEqual(4);
   });
 });
+
+describe("Phase 12D — Primary IndiaAPI Routing, Historical Risk, Corporate PDF Signals, Methodology & Control Plane", () => {
+  it("routes Indian institutional domains to IndiaAPI primary when active and falls back cleanly when unconfigured", () => {
+    expect(INDIA_API_PRIMARY_CAPABILITIES).toHaveLength(12);
+
+    const fallbackReport = buildFieldLevelProviderRouting({
+      exchange: "NSE",
+      assetClass: "equity",
+      indiaApi: null,
+      hasScreenerStatements: true,
+      hasScreenerQuarters: true,
+      hasScreenerShareholding: true,
+      hasScreenerPeers: true,
+      hasExchangeAnnouncements: true,
+      hasHistoricalPrices: true,
+      historicalSource: "yahoo_finance_v8",
+      hasSecEdgar: false,
+      hasMfapi: false,
+    });
+    expect(fallbackReport.india_api_active).toBe(false);
+    expect(fallbackReport.routes.length).toBeGreaterThanOrEqual(10);
+    expect(
+      fallbackReport.routes.find((r) => r.domain === "historical_prices")?.actual_source,
+    ).toBe("yahoo_finance_v8");
+    expect(
+      fallbackReport.routes.find((r) => r.domain === "annual_statements")?.actual_source,
+    ).toBe("screener_in");
+  });
+
+  it("parses Yahoo Finance v8 adjusted chart bars and computes OLS beta, tracking error, drawdown & Sharpe", () => {
+    const timestamps: number[] = [];
+    const closes: number[] = [];
+    const adjCloses: number[] = [];
+    const benchCloses: number[] = [];
+    let s = 100;
+    let b = 20_000;
+    const baseEpoch = Math.floor(Date.UTC(2025, 0, 2) / 1000);
+    for (let i = 0; i < 80; i += 1) {
+      timestamps.push(baseEpoch + i * 86_400);
+      if (i > 0) {
+        const bRet = ((i % 9) - 4) * 0.003 + 0.0005;
+        const sRet = 0.85 * bRet + 0.0002;
+        b *= 1 + bRet;
+        s *= 1 + sRet;
+      }
+      closes.push(s);
+      adjCloses.push(s);
+      benchCloses.push(b);
+    }
+
+    const parsedStock = parseYahooChartResponse(
+      {
+        chart: {
+          result: [
+            {
+              meta: {
+                symbol: "TCS.NS",
+                currency: "INR",
+                exchangeName: "NSI",
+                instrumentType: "EQUITY",
+                regularMarketPrice: s,
+                fiftyTwoWeekHigh: Math.max(...adjCloses),
+                fiftyTwoWeekLow: Math.min(...adjCloses),
+              },
+              timestamp: timestamps,
+              indicators: {
+                quote: [{ close: closes, volume: timestamps.map(() => 1_000_000) }],
+                adjclose: [{ adjclose: adjCloses }],
+              },
+              events: {
+                dividends: { "1": { amount: 18 } },
+              },
+            },
+          ],
+        },
+      },
+      "https://query1.finance.yahoo.com/v8/finance/chart/TCS.NS",
+      "TCS.NS",
+    );
+
+    expect(parsedStock.ok).toBe(true);
+    expect(parsedStock.adjusted).toBe(true);
+    expect(parsedStock.dividendsCount).toBe(1);
+    expect(parsedStock.points).toHaveLength(80);
+
+    const benchPoints = timestamps.map((ts, idx) => ({
+      date: new Date(ts * 1000).toISOString().slice(0, 10),
+      close: benchCloses[idx]!,
+    }));
+
+    const risk = computeHistoricalRiskAnalytics({
+      stockSeries: parsedStock.points,
+      benchmarkSeries: benchPoints,
+      benchmarkSymbol: "^NSEI",
+      benchmarkName: "NIFTY 50",
+      stockCurrency: "INR",
+      benchmarkCurrency: "INR",
+      corporateActionsAdjusted: true,
+      dividendsCount: 1,
+    });
+
+    expect(risk.observations).toBe(79);
+    expect(risk.statistical_beta.classification).toBe("verified");
+    expect(risk.statistical_beta.raw_beta).toBeCloseTo(0.85, 2);
+    expect(risk.annualized_volatility_pct).not.toBeNull();
+    expect(risk.max_drawdown_pct).not.toBeNull();
+    expect(risk.tracking_error_pct).not.toBeNull();
+    expect(risk.tracking_difference_pct).not.toBeNull();
+  });
+
+  it("extracts qualitative corporate document signals from Annual Report / Presentation / Transcript text", () => {
+    const sampleText = [
+      "[Page 3] Management commentary: Demand across BFSI and North America remained resilient with strong deal pipeline.",
+      "[Page 7] Order book stood at USD 12.2 billion total contract value (TCV) during Q4 FY26.",
+      "[Page 11] Capital expenditure plan of Rs 4,500 crore earmarked for AI data center capacity expansion.",
+      "[Page 14] FY27 guidance targets operating margin band of 26% to 28% with disciplined pricing power.",
+      "[Page 22] Auditor report: Unmodified opinion with no material qualifications; contingent liabilities disclosed at Rs 1,240 crore.",
+    ].join("\n");
+
+    const extracted = extractStructuredDocumentFindings({
+      text: sampleText,
+      companyName: "TCS",
+      agency: "BSE",
+    });
+
+    expect(extracted.corporate_signals.order_book.length).toBeGreaterThan(0);
+    expect(extracted.corporate_signals.capex_plans.length).toBeGreaterThan(0);
+    expect(extracted.corporate_signals.management_guidance.length).toBeGreaterThan(0);
+    expect(extracted.corporate_signals.auditor_observations.length).toBeGreaterThan(0);
+    expect(extracted.corporate_signals.contingent_liabilities.length).toBeGreaterThan(0);
+  });
+
+  it("uses compatible historical FCF CAGR in Reverse DCF and distinguishes Maintenance vs Expansion CapEx in Buffett Owner Earnings", () => {
+    const revWithFcf = computeReverseDcfExpectations({
+      currentPrice: 2562,
+      baseFcf: 45_000,
+      dilutedShares: 3_618_000_000,
+      waccPct: 11.5,
+      terminalGrowthPct: 4.5,
+      netCashPerShare: 120,
+      historicalFcfCagr5yPct: 10.1,
+      historicalRevCagr5yPct: 8.5,
+      historicalPatCagr5yPct: 9.8,
+      isUsd: false,
+    });
+    expect(revWithFcf.comparison_basis).toBe("historical_fcf_cagr");
+    expect(revWithFcf.historical_5y_fcf_cagr_pct).toBe(10.1);
+
+    const revFallbackPat = computeReverseDcfExpectations({
+      currentPrice: 2562,
+      baseFcf: 45_000,
+      dilutedShares: 3_618_000_000,
+      waccPct: 11.5,
+      terminalGrowthPct: 4.5,
+      netCashPerShare: 120,
+      historicalFcfCagr5yPct: null,
+      historicalRevCagr5yPct: 8.5,
+      historicalPatCagr5yPct: 9.8,
+      isUsd: false,
+    });
+    expect(revFallbackPat.comparison_basis).toBe("pat_fallback_disclosed");
+    expect(revFallbackPat.summary).toMatch(/PAT\/Rev CAGR fallback/i);
+
+    const buffettCapex = computeBuffettOwnerEarningsAnalysis(
+      {
+        identity: { currency: "INR" },
+        market: { market_cap_cr: 250_000 },
+        periods: [{ income_statement: { depreciation: 3_000 } }],
+        schedule_breakdown: { working_capital_cash_change: -800 },
+      } as never,
+      {
+        net_income_latest: 15_000,
+        gross_capex_latest: 9_000,
+        net_debt_latest_fy: 10_000,
+        roe_pct: 22,
+        roce_pct: 24,
+        ocf_to_net_income_pct: 95,
+        positive_net_profit_years: 10,
+        annual_years_evaluated: 10,
+      } as never,
+    );
+    expect(buffettCapex.maintenance_capex_estimate).toBe(3_000);
+    expect(buffettCapex.expansion_capex_estimate).toBe(6_000);
+    expect(buffettCapex.working_capital_adjustment).toBe(-800);
+    // Strict Owner Earnings (maintenance-adjusted) = PAT (15000) + D&A (3000) - MaintCapEx (3000) + ΔWC (-800) = 14200
+    expect(buffettCapex.owner_earnings_maintenance_adjusted).toBe(14_200);
+  });
+
+  it("enforces mandatory validator locks, optional agent toggles, and strict <=4 LLM caps in AgentControlPlane", () => {
+    const registry = new AgentRegistry();
+    const controlPlane = new AgentControlPlane();
+
+    expect(MANDATORY_AGENT_IDS.has("independent_financial_auditor")).toBe(true);
+    expect(MANDATORY_AGENT_IDS.has("security_privacy_auditor")).toBe(true);
+
+    // Mandatory validators MUST refuse disabling
+    const lockRes = controlPlane.setAgentEnabled("independent_financial_auditor", false, registry);
+    expect(lockRes.ok).toBe(false);
+    expect(controlPlane.isAgentEnabled("independent_financial_auditor")).toBe(true);
+
+    const secLockRes = controlPlane.setAgentEnabled("security_privacy_auditor", false, registry);
+    expect(secLockRes.ok).toBe(false);
+    expect(controlPlane.isAgentEnabled("security_privacy_auditor")).toBe(true);
+
+    // Optional specialist CAN be toggled cleanly
+    const optOff = controlPlane.setAgentEnabled("financial_explanation_agent", false, registry);
+    expect(optOff.ok).toBe(true);
+    expect(controlPlane.isAgentEnabled("financial_explanation_agent")).toBe(false);
+    const optOn = controlPlane.setAgentEnabled("financial_explanation_agent", true, registry);
+    expect(optOn.ok).toBe(true);
+    expect(controlPlane.isAgentEnabled("financial_explanation_agent")).toBe(true);
+
+    // Budget override MUST reject multi-LLM fanout (> 4 calls)
+    const badBudget = controlPlane.updateBudgetOverride("deep_research", { max_llm_calls: 10 });
+    expect(badBudget.ok).toBe(false);
+    const goodBudget = controlPlane.updateBudgetOverride("deep_research", { max_llm_calls: 3 });
+    expect(goodBudget.ok).toBe(true);
+    expect(controlPlane.resolveBudget("deep_research").max_llm_calls).toBe(3);
+
+    // Model routing rejects unsupported models
+    const badModel = controlPlane.updateModelRouting({ narrative_model: "unknown-llm-99" });
+    expect(badModel.ok).toBe(false);
+    const goodModel = controlPlane.updateModelRouting({
+      narrative_model: "gemini-2.5-flash-lite",
+      thinking_level: "low",
+    });
+    expect(goodModel.ok).toBe(true);
+    expect(controlPlane.getModelRouting().narrative_model).toBe("gemini-2.5-flash-lite");
+  });
+});
+

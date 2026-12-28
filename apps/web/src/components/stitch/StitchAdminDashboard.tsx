@@ -2,8 +2,12 @@
 
 import {
   Activity,
+  Bot,
   CheckCircle2,
+  ClipboardList,
   Database,
+  FileCheck2,
+  FileSearch,
   KeyRound,
   RefreshCw,
   Server,
@@ -13,6 +17,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { AgentManagementDashboard } from "@/components/admin/AgentManagementDashboard";
+import { GovernanceControlCenter } from "@/components/admin/GovernanceControlCenter";
 import { api } from "@/lib/api/client";
 import { PRODUCT_EDITIONS } from "@/lib/commercial/editions";
 
@@ -56,7 +62,9 @@ const PROVIDER_REGISTRY: ProviderRecord[] = [
 ];
 
 export function StitchAdminDashboard() {
-  const [activeTab, setActiveTab] = useState<"providers" | "health" | "plans" | "governance">("providers");
+  const [activeTab, setActiveTab] = useState<
+    "agents" | "diagnostics" | "evidence" | "registry" | "providers" | "health" | "plans" | "governance"
+  >("agents");
   const [health, setHealth] = useState<HealthSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +148,10 @@ export function StitchAdminDashboard() {
       <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-2">
         {(
           [
+            { id: "agents", label: "Agent Control Plane", icon: Bot },
+            { id: "diagnostics", label: "Security Diagnostics", icon: FileSearch },
+            { id: "evidence", label: "Evidence & Review Queue", icon: FileCheck2 },
+            { id: "registry", label: "68-Agent Registry & Storage", icon: ClipboardList },
             { id: "providers", label: "API Providers", icon: KeyRound },
             { id: "health", label: "Health Checks", icon: Activity },
             { id: "plans", label: "Authoritative Plans", icon: Database },
@@ -169,6 +181,11 @@ export function StitchAdminDashboard() {
           {error}
         </div>
       ) : null}
+
+      {activeTab === "agents" && <AgentManagementDashboard />}
+      {activeTab === "diagnostics" && <GovernanceControlCenter mode="diagnostics" />}
+      {activeTab === "evidence" && <GovernanceControlCenter mode="evidence" />}
+      {activeTab === "registry" && <GovernanceControlCenter mode="registry" />}
 
       {activeTab === "providers" && (
         <div className="space-y-3">

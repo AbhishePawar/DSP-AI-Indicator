@@ -1,12 +1,16 @@
 /**
- * Standard Multi-Agent Contract & 54-Responsibility Institutional Research Taxonomy.
+ * Standard Multi-Agent Contract & Extended 68-Responsibility Institutional Research Taxonomy (A01–A68).
  *
  * Architectural Constraints:
- * - Zero duplicate financial engines: active agents wrap existing verified deterministic
+ * - Zero duplicate financial engines: active agents invoke/verify deterministic
  *   engines & data adapters rather than re-implementing calculations.
- * - Zero 54-LLM fanout: deterministic computation, document parsing, and verification run
+ * - Zero LLM fanout: deterministic computation, document parsing, and verification run
  *   without LLM calls; narrative synthesis is strictly batched under budget controls.
- * - Compatible with all 54 specialized logical research responsibilities (A01–A54).
+ * - Preserves all 54 core responsibilities (A01–A54) and extends cleanly with 14
+ *   lightweight specialist & control-plane agents (A55–A68) for ETF, fixed-income,
+ *   G-Sec, international equities, MF overlap, AI cost, API health, freshness, error
+ *   diagnostics, website QA, security/privacy, plain-language explanation, portfolio
+ *   analysis, and field-level provider reconciliation.
  * - Never returns fake success on missing feeds: agents honestly emit `blocked` or `skipped`
  *   with explicit reasons so partial completion is always transparent.
  */
@@ -29,12 +33,23 @@ export type AgentExecutionMode =
   | "batched_llm_synthesis"
   | "verifier";
 
+export type AgentActivityClass =
+  | "external_collector"
+  | "document_extractor"
+  | "deterministic_engine"
+  | "original_analysis"
+  | "qualitative_synthesizer"
+  | "independent_verifier"
+  | "monitoring_control";
+
 export type AgentAssetClassScope =
   | "all"
   | "equity"
   | "bank_nbfc"
   | "reit_invit"
-  | "mutual_fund";
+  | "mutual_fund"
+  | "etf"
+  | "fixed_income";
 
 export type AgentImplementationStatus =
   | "active_engine"
@@ -49,13 +64,15 @@ export type ResearchBudgetMode =
   | "portfolio_analysis";
 
 export type AgentDescriptor = {
-  code: string; // A01..A54
+  code: string; // A01..A68
   id: string;
   name: string;
   responsibility: string;
   domain: AgentDomain;
   execution_mode: AgentExecutionMode;
   implementation_status: AgentImplementationStatus;
+  activity_class?: AgentActivityClass;
+  mandatory?: boolean;
   backing_module: string;
   executable_function: string;
   actual_data_provider: string;
@@ -96,8 +113,13 @@ export type AgentTaskResult = {
   agent_id: string;
   code: string;
   name?: string;
+  activity_class?: AgentActivityClass;
   status: "succeeded" | "skipped" | "failed" | "blocked" | "budget_blocked";
   elapsed_ms: number;
+  upstream_stage_ms?: number;
+  provider_used?: string;
+  estimated_tokens?: number;
+  estimated_cost_inr?: number;
   produced_keys: string[];
   consumed_keys?: string[];
   llm_calls_used: number;

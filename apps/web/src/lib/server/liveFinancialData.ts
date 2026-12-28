@@ -22,7 +22,14 @@ import {
   type DocumentAnalysisBundle,
 } from "./documentAnalyzer";
 import {
+  fetchHistoricalMarketRiskBundle,
+  type HistoricalMarketBundle,
+} from "./historicalMarketData";
+import {
+  buildFieldLevelProviderRouting,
   fetchIndiaApiEnrichment,
+  isIndiaApiEligibleSecurity,
+  type FieldLevelProviderRoutingReport,
   type IndiaApiEnrichment,
 } from "./indiaApiAdapter";
 
@@ -222,7 +229,7 @@ export type MutualFundMetrics = {
 
 export type LiveFinancialBundle = {
   ok: boolean;
-  provider_id: "screener_in" | "mfapi_amfi" | "sec_edgar" | "unavailable";
+  provider_id: "screener_in" | "mfapi_amfi" | "sec_edgar" | "yahoo_finance_v8" | "unavailable";
   provider_name: string;
   source_url: string | null;
   retrieved_at: string;
@@ -269,6 +276,8 @@ export type LiveFinancialBundle = {
   peer_comparison: PeerComparisonPackage;
   document_analysis: DocumentAnalysisBundle | null;
   india_api: IndiaApiEnrichment | null;
+  historical_market?: HistoricalMarketBundle | null;
+  field_provider_routing?: FieldLevelProviderRoutingReport | null;
   shareholding: ShareholdingSnapshot[];
   compounded_metrics: {
     sales_growth_3y_pct: number | null;
@@ -325,6 +334,18 @@ const KNOWN_MF_ALIASES: Record<string, string> = {
   "HDFC-NIFTY50": "119063",
   "120684": "120684",
   "122639": "122639",
+  "100055": "100055",
+  "GILT-FUND": "100055",
+};
+
+const KNOWN_INDIAN_ETFS: Record<string, { name: string; benchmark: string; category: string }> = {
+  NIFTYBEES: { name: "Nippon India ETF Nifty 50 BeES", benchmark: "NIFTY 50 (^NSEI)", category: "Indian Large-Cap Equity ETF" },
+  GOLDBEES: { name: "Nippon India ETF Gold BeES", benchmark: "NIFTY 50 (^NSEI)", category: "Indian Gold Commodity ETF" },
+  BANKBEES: { name: "Nippon India ETF Nifty Bank BeES", benchmark: "NIFTY 50 (^NSEI)", category: "Indian Banking Sector ETF" },
+  JUNIORBEES: { name: "Nippon India ETF Nifty Next 50 Junior BeES", benchmark: "NIFTY 50 (^NSEI)", category: "Indian Next-50 Equity ETF" },
+  ITBEES: { name: "Nippon India ETF Nifty IT", benchmark: "NIFTY 50 (^NSEI)", category: "Indian IT Sector ETF" },
+  LIQUIDBEES: { name: "Nippon India ETF Nifty 1D Rate Liquid BeES", benchmark: "NIFTY 50 (^NSEI)", category: "Indian Liquid / Money Market ETF" },
+  CPSEETF: { name: "CPSE Exchange Traded Fund", benchmark: "NIFTY 50 (^NSEI)", category: "Indian PSU Thematic ETF" },
 };
 
 const KNOWN_REIT_INVIT_SYMBOLS = new Set([
@@ -1395,6 +1416,7 @@ async function fetchScreenerSchedules(
 
 async function enrichScreenerBundleWithDocsAndIndiaApi(
   parsed: LiveFinancialBundle,
+  bypassCache = false,
 ): Promise<LiveFinancialBundle> {
   const candidateUrls: Array<{ label: string; url: string; priority?: number }> = [];
   // Highest priority: primary document URLs explicitly cited on Screener's sector KPI cells
@@ -1408,46 +1430,123 @@ async function enrichScreenerBundleWithDocsAndIndiaApi(
     }
   }
   for (const cr of parsed.qualitative_research.credit_ratings) {
-    candidateUrls.push({ label: cr.label, url: cr.url, priority: 20 });
+    candidateUrls.push({ label: cr.label, url: cr.url, priority: 26 });
+  }
+  // A12 & A13: Screener Concalls & Presentations (Transcripts & Investor Presentation PPTs)
+  for (const cc of parsed.qualitative_research.concalls_presentations.slice(0, 6)) {
+    const lower = cc.label.toLowerCase();
+    const enrichedLabel =
+      lower === "ppt"
+        ? `${parsed.identity.symbol} Investor Presentation (PPT)`
+        : lower === "transcript"
+          ? `${parsed.identity.symbol} Earnings Call Transcript`
+          : cc.label;
+    candidateUrls.push({
+      label: enrichedLabel,
+      url: cc.url,
+      priority: lower.includes("transcript") ? 24 : lower.includes("ppt") ? 22 : 16,
+    });
+  }
+  // A11: Annual Reports (latest audited annual report PDF)
+  for (const ar of parsed.qualitative_research.annual_reports.slice(0, 2)) {
+    candidateUrls.push({ label: ar.label, url: ar.url, priority: 20 });
   }
   for (const ann of parsed.qualitative_research.recent_announcements.slice(0, 3)) {
-    candidateUrls.push({ label: ann.label, url: ann.url, priority: 5 });
+    candidateUrls.push({ label: ann.label, url: ann.url, priority: 8 });
   }
 
-  const [docAnalysis, indiaApi] = await Promise.all([
+  const indiaApiEligible = isIndiaApiEligibleSecurity({
+    exchange: parsed.identity.exchange,
+    assetClass: parsed.identity.asset_class,
+    currency: parsed.identity.currency,
+  });
+
+  const [docAnalysis, indiaApi, historicalMarket] = await Promise.all([
     retrieveAndAnalyzePrimaryDocuments({
       companyName: parsed.identity.company_name,
       symbol: parsed.identity.symbol,
       candidateUrls,
     }),
-    fetchIndiaApiEnrichment(parsed.identity.symbol, parsed.identity.company_name),
+    indiaApiEligible
+      ? fetchIndiaApiEnrichment(parsed.identity.symbol, parsed.identity.company_name, {
+          bypassCache,
+        })
+      : Promise.resolve(null),
+    fetchHistoricalMarketRiskBundle({
+      symbol: parsed.identity.symbol,
+      exchange: parsed.identity.exchange,
+      currency: parsed.identity.currency,
+      bypassCache,
+    }),
   ]);
+
+  const fieldRouting = buildFieldLevelProviderRouting({
+    exchange: parsed.identity.exchange,
+    assetClass: parsed.identity.asset_class,
+    indiaApi,
+    hasScreenerStatements: parsed.periods.length > 0,
+    hasScreenerQuarters: parsed.quarterly_results.length > 0,
+    hasScreenerShareholding: parsed.shareholding.length > 0,
+    hasScreenerPeers: parsed.peer_comparison.peers.length > 0,
+    hasExchangeAnnouncements:
+      parsed.qualitative_research.recent_announcements.length > 0 ||
+      parsed.qualitative_research.annual_reports.length > 0,
+    hasHistoricalPrices: historicalMarket.ok,
+    historicalSource: historicalMarket.ok ? historicalMarket.provider_id : null,
+    hasSecEdgar: false,
+    hasMfapi: false,
+  });
+
+  const iaSnap = indiaApi?.ok ? indiaApi.financial_snapshot ?? null : null;
 
   const enriched: LiveFinancialBundle = {
     ...parsed,
     document_analysis: docAnalysis,
     india_api: indiaApi,
+    historical_market: historicalMarket,
+    field_provider_routing: fieldRouting,
     market: {
       ...parsed.market,
-      current_price: parsed.market.current_price ?? indiaApi.nse_price ?? indiaApi.bse_price,
-      week_52_high: parsed.market.week_52_high ?? indiaApi.week_52_high,
-      week_52_low: parsed.market.week_52_low ?? indiaApi.week_52_low,
+      current_price:
+        indiaApi?.nse_price ??
+        indiaApi?.bse_price ??
+        parsed.market.current_price ??
+        historicalMarket.risk_metrics?.latest_close ??
+        null,
+      week_52_high:
+        indiaApi?.week_52_high ??
+        parsed.market.week_52_high ??
+        historicalMarket.risk_metrics?.high_52w ??
+        null,
+      week_52_low:
+        indiaApi?.week_52_low ??
+        parsed.market.week_52_low ??
+        historicalMarket.risk_metrics?.low_52w ??
+        null,
+      pe_ratio: parsed.market.pe_ratio ?? iaSnap?.pe_ratio ?? null,
+      dividend_yield_pct: parsed.market.dividend_yield_pct ?? iaSnap?.dividend_yield_pct ?? null,
+      roce_pct: parsed.market.roce_pct ?? iaSnap?.roce_pct ?? null,
+      roe_pct: parsed.market.roe_pct ?? iaSnap?.roe_pct ?? null,
     },
     provider_notes: [
       ...parsed.provider_notes,
       ...(docAnalysis.documents_analyzed > 0
         ? [
-            `Primary document analysis retrieved ${docAnalysis.documents_analyzed} live filing/rationale document(s)${docAnalysis.primary_credit_rating ? ` (Rating: ${docAnalysis.primary_credit_rating})` : ""}.`,
+            `Primary document analysis retrieved ${docAnalysis.documents_analyzed} live filing/rationale document(s) (${docAnalysis.pdf_documents_analyzed} PDF, ${docAnalysis.html_documents_analyzed} HTML)${docAnalysis.primary_credit_rating ? ` (Rating: ${docAnalysis.primary_credit_rating})` : ""}.`,
           ]
         : []),
-      ...(indiaApi.ok ? [indiaApi.note] : []),
+      ...(historicalMarket.ok ? [historicalMarket.note] : []),
+      ...(indiaApi?.ok ? [indiaApi.note] : []),
     ],
   };
 
   return enriched;
 }
 
-async function fetchScreenerBundle(symbol: string): Promise<LiveFinancialBundle> {
+async function fetchScreenerBundle(
+  symbol: string,
+  bypassCache = false,
+): Promise<LiveFinancialBundle> {
   const consolidatedUrl = `https://www.screener.in/company/${encodeURIComponent(symbol)}/consolidated/`;
   const first = await fetchWithRetry(consolidatedUrl, {
     "User-Agent": USER_AGENT,
@@ -1467,7 +1566,7 @@ async function fetchScreenerBundle(symbol: string): Promise<LiveFinancialBundle>
       schedules,
     });
     if (parsed.periods.length > 0) {
-      return enrichScreenerBundleWithDocsAndIndiaApi(parsed);
+      return enrichScreenerBundleWithDocsAndIndiaApi(parsed, bypassCache);
     }
   }
 
@@ -1488,7 +1587,7 @@ async function fetchScreenerBundle(symbol: string): Promise<LiveFinancialBundle>
       httpStatus: second.status,
       schedules,
     });
-    return enrichScreenerBundleWithDocsAndIndiaApi(parsed);
+    return enrichScreenerBundleWithDocsAndIndiaApi(parsed, bypassCache);
   }
 
   return buildUnavailableBundle(
@@ -2209,6 +2308,25 @@ async function fetchSecEdgarBundle(symbol: string): Promise<LiveFinancialBundle>
       peer_comparison: EMPTY_PEER_COMPARISON,
       document_analysis: null,
       india_api: null,
+      historical_market: await fetchHistoricalMarketRiskBundle({
+        symbol,
+        exchange: "NASDAQ/NYSE",
+        currency: "USD",
+      }),
+      field_provider_routing: buildFieldLevelProviderRouting({
+        exchange: "NASDAQ/NYSE",
+        assetClass: "equity",
+        indiaApi: null,
+        hasScreenerStatements: false,
+        hasScreenerQuarters: false,
+        hasScreenerShareholding: false,
+        hasScreenerPeers: false,
+        hasExchangeAnnouncements: false,
+        hasHistoricalPrices: true,
+        historicalSource: "yahoo_finance_v8",
+        hasSecEdgar: periods.length > 0,
+        hasMfapi: false,
+      }),
       shareholding: [],
       compounded_metrics: {
         sales_growth_3y_pct: null,
@@ -2243,6 +2361,118 @@ async function fetchSecEdgarBundle(symbol: string): Promise<LiveFinancialBundle>
       Date.now() - t0,
     );
   }
+}
+
+async function fetchEtfMarketBundle(
+  symbol: string,
+  meta: { name: string; benchmark: string; category: string } | null,
+): Promise<LiveFinancialBundle> {
+  const t0 = Date.now();
+  const hist = await fetchHistoricalMarketRiskBundle({
+    symbol,
+    exchange: "NSE",
+    currency: "INR",
+  });
+  const latencyMs = Date.now() - t0;
+  if (!hist.ok || !hist.risk_metrics) {
+    return buildUnavailableBundle(
+      symbol,
+      "NSE",
+      "INR",
+      hist.note || `Live market history unavailable for ETF ${symbol}.`,
+      404,
+      latencyMs,
+    );
+  }
+  const rm = hist.risk_metrics;
+  const retrievedAt = new Date().toISOString();
+  const fieldRouting = buildFieldLevelProviderRouting({
+    exchange: "NSE",
+    assetClass: "etf",
+    indiaApi: null,
+    hasScreenerStatements: false,
+    hasScreenerQuarters: false,
+    hasScreenerShareholding: false,
+    hasScreenerPeers: false,
+    hasExchangeAnnouncements: false,
+    hasHistoricalPrices: true,
+    historicalSource: hist.provider_id,
+    hasSecEdgar: false,
+    hasMfapi: false,
+  });
+
+  return {
+    ok: true,
+    provider_id: "yahoo_finance_v8",
+    provider_name: "Yahoo Finance v8 Adjusted Market Data (Indian ETF)",
+    source_url: hist.source_url,
+    retrieved_at: retrievedAt,
+    latency_ms: latencyMs,
+    http_status: 200,
+    cache_hit: hist.cache_hit,
+    identity: {
+      symbol,
+      canonical_symbol: hist.resolved_symbol ?? `${symbol}.NS`,
+      company_name: meta?.name ?? `${symbol} Exchange Traded Fund`,
+      exchange: hist.exchange_name ?? "NSE",
+      sector: "Exchange Traded Fund",
+      industry: meta?.category ?? "Passive / Index ETF",
+      about: `${meta?.name ?? symbol} (${meta?.category ?? "Exchange Traded Fund"}) tracked against ${rm.benchmark_name}. Live corporate-action-adjusted daily price history (${rm.observations} aligned sessions) used for tracking difference, tracking error, volatility, drawdown, and Sharpe analytics.`,
+      asset_class: "etf",
+      currency: rm.currency ?? "INR",
+      reporting_basis: "nav_series",
+      unit_scale: "INR_PER_UNIT",
+      isin: null,
+    },
+    market: {
+      current_price: rm.latest_close,
+      market_cap_cr: null,
+      market_cap_canonical: null,
+      week_52_high: rm.high_52w,
+      week_52_low: rm.low_52w,
+      pe_ratio: null,
+      book_value_per_share: null,
+      dividend_yield_pct: null,
+      roce_pct: null,
+      roe_pct: null,
+      face_value: null,
+      outstanding_shares_cr: null,
+      diluted_shares: null,
+      dividend_per_share: null,
+      as_of: rm.date_end ?? retrievedAt,
+    },
+    periods: [],
+    quarterly_results: [],
+    qualitative_research: EMPTY_QUALITATIVE_RESEARCH,
+    efficiency_ratios: [],
+    schedule_breakdown: null,
+    peer_comparison: EMPTY_PEER_COMPARISON,
+    document_analysis: null,
+    india_api: null,
+    historical_market: hist,
+    field_provider_routing: fieldRouting,
+    shareholding: [],
+    compounded_metrics: {
+      sales_growth_3y_pct: null,
+      sales_growth_5y_pct: null,
+      sales_growth_10y_pct: null,
+      profit_growth_3y_pct: null,
+      profit_growth_5y_pct: null,
+      profit_growth_10y_pct: null,
+      roe_3y_pct: null,
+      roe_5y_pct: null,
+      roe_10y_pct: null,
+    },
+    mutual_fund: null,
+    provider_notes: [
+      `Live NSE ETF historical market prices retrieved via ${hist.provider_id} (${rm.observations} aligned daily sessions vs ${rm.benchmark_name}).`,
+      hist.note,
+    ],
+    limitations: [
+      "ETF expense ratio, iNAV intraday spread, and constituent weightings require AMC factsheet or licensed ETF feed; market-return tracking difference and tracking error are computed from live adjusted NSE closes vs NIFTY 50.",
+    ],
+    error: null,
+  };
 }
 
 function buildUnavailableBundle(
@@ -2358,16 +2588,25 @@ export async function fetchLiveFinancialBundle(
         KNOWN_US_TICKERS.has(symbol) ||
         /^(NASDAQ|NYSE|AMEX)$/i.test(options?.exchange ?? "");
 
+      const knownEtf = KNOWN_INDIAN_ETFS[symbol] ?? null;
+
       if (mfCode) {
         bundle = await fetchMutualFundBundle(symbol, mfCode);
+      } else if (knownEtf) {
+        bundle = await fetchEtfMarketBundle(symbol, knownEtf);
       } else if (isExplicitUs) {
         bundle = await fetchSecEdgarBundle(symbol);
       } else {
-        bundle = await fetchScreenerBundle(symbol);
+        bundle = await fetchScreenerBundle(symbol, Boolean(options?.bypassCache));
         if (!bundle.ok && bundle.http_status === 404) {
-          // Try SEC EDGAR if not found on Indian exchanges
-          const secFallback = await fetchSecEdgarBundle(symbol);
-          if (secFallback.ok) bundle = secFallback;
+          // Try live Indian ETF/market chart first, then US SEC EDGAR
+          const etfTry = await fetchEtfMarketBundle(symbol, null);
+          if (etfTry.ok) {
+            bundle = etfTry;
+          } else {
+            const secFallback = await fetchSecEdgarBundle(symbol);
+            if (secFallback.ok) bundle = secFallback;
+          }
         }
       }
 

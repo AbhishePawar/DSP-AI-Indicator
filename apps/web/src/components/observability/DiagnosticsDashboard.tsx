@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -11,7 +11,7 @@ import {
   getRecentTimings,
   logger,
 } from "@/lib/observability";
-import { loadResearchSession } from "@/lib/research/sessionStore";
+import { loadResearchSession, type ResearchSession } from "@/lib/research/sessionStore";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { sessionStatusLabel } from "@/lib/auth/types";
 
@@ -26,12 +26,18 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function DiagnosticsDashboard() {
   const { user, session, status } = useAuth();
+  const [clientApiBaseUrl, setClientApiBaseUrl] = useState<string>("/api/v1");
+  const [researchSession, setResearchSession] = useState<ResearchSession | null>(null);
   const build = useMemo(() => getBuildInfo(), []);
   const modules = useMemo(() => getEnabledModules(), []);
   const flags = useMemo(() => getFeatureFlagPlaceholders(), []);
   const errors = logger.getSessionErrors();
   const timings = getRecentTimings(10);
-  const researchSession = typeof window !== "undefined" ? loadResearchSession() : null;
+
+  useEffect(() => {
+    setClientApiBaseUrl(getBuildInfo().apiBaseUrl);
+    setResearchSession(loadResearchSession());
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -43,7 +49,7 @@ export function DiagnosticsDashboard() {
             <Row label="Frontend Version" value={build.frontendVersion} />
             <Row label="Environment" value={build.environment} />
             <Row label="Build Timestamp" value={build.buildTimestamp} />
-            <Row label="API Base URL" value={build.apiBaseUrl} />
+            <Row label="API Base URL" value={clientApiBaseUrl} />
           </dl>
         </CardBody>
       </Card>

@@ -1,0 +1,51 @@
+{
+  "status": "VERIFIED",
+  "per_part_block_counts": {
+    "DSP-01-Providers_8c7f4c89.txt": 44,
+    "DSP-02-Verification_292458bf.txt": 79,
+    "DSP-03-Repair-v2_95481655.txt": 20
+  },
+  "unique_baseline_files": 112,
+  "overlapping_baseline_files_count": 11,
+  "overlapping_baseline_files": [
+    "baseline/api_platform/api/identity_boundary.py",
+    "baseline/api_platform/api/internal_research.py",
+    "baseline/data_engine/evidence_classes.py",
+    "baseline/dsp_platform/research_retrieval/financial_eligibility.py",
+    "baseline/dsp_platform/research_retrieval/financial_reconciliation.py",
+    "baseline/dsp_platform/research_retrieval/indianapi_client.py",
+    "baseline/dsp_platform/research_retrieval/indianapi_document_comparison.py",
+    "baseline/dsp_platform/research_retrieval/indianapi_normalizer.py",
+    "baseline/dsp_platform/research_retrieval/indianapi_primary.py",
+    "baseline/dsp_platform/research_retrieval/indianapi_snapshot_normalization.py",
+    "baseline/dsp_platform/research_retrieval/research_case.py"
+  ],
+  "v2_files_count": 20,
+  "v2_files": [
+    "v2/README.md",
+    "v2/check-routes.py",
+    "v2/check.sh",
+    "v2/manifest.json",
+    "v2/overlay/api_platform/api/internal_research.py",
+    "v2/overlay/data_engine/financial_statement/adapters.py",
+    "v2/overlay/data_engine/financial_statement/service.py",
+    "v2/overlay/data_engine/indianapi_reviewed.py",
+    "v2/overlay/data_engine/investment_data_provider.py",
+    "v2/overlay/data_engine/market_quote/adapters.py",
+    "v2/overlay/data_engine/market_quote/service.py",
+    "v2/overlay/dsp_platform/composition/authenticated_valuation.py",
+    "v2/overlay/dsp_platform/financial_statements.py",
+    "v2/overlay/dsp_platform/research_retrieval/indianapi_governed.py",
+    "v2/overlay/dsp_platform/research_retrieval/research_case.py",
+    "v2/repair.patch",
+    "v2/test_bridge.py",
+    "v2/tests.log",
+    "v2/verify.py",
+    "v2/verify.sh"
+  ],
+  "manifest_verification": {
+    "checked": 123,
+    "mismatches": []
+  },
+  "all_sha256_verified": true
+}

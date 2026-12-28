@@ -6,8 +6,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "NODE_OPTIONS=--max-old-space-size=1536 npm run dev --workspace=apps/web",
-    "build": "NODE_OPTIONS=--max-old-space-size=1536 npm run build --workspace=apps/web",
+    "dev": "NODE_OPTIONS=--max-old-space-size=1024 npm run dev --workspace=apps/web",
+    "build": "NODE_OPTIONS=--max-old-space-size=1280 npm run build --workspace=apps/web",
     "start": "NODE_ENV=production NODE_OPTIONS=--max-old-space-size=1024 npm run start --workspace=apps/web",
     "lint": "npm run lint --workspace=apps/web",
     "test": "npm run test --workspace=apps/web"

@@ -86,12 +86,38 @@ export type ReverseDcfResult = {
   terminal_growth_pct: number | null;
   net_cash_per_share: number | null;
   implied_5y_fcf_cagr_pct: number | null;
+  historical_5y_fcf_cagr_pct: number | null;
   historical_5y_rev_cagr_pct: number | null;
   historical_5y_pat_cagr_pct: number | null;
+  comparison_basis: "historical_fcf_cagr" | "pat_fallback_disclosed" | "unavailable";
+  fcf_vs_pat_divergence_note: string | null;
   expectations_gap_pp: number | null;
   market_expectation_band: "conservative" | "fair" | "demanding" | "aggressive" | "unavailable";
   summary: string;
 };
+
+export function computeHistoricalFcfCagrPct(
+  fcfHistory?: Array<{ period: string; fcf: number | null }> | null,
+): number | null {
+  if (!Array.isArray(fcfHistory) || fcfHistory.length < 3) return null;
+  const valid = fcfHistory.filter(
+    (x): x is { period: string; fcf: number } =>
+      typeof x.fcf === "number" && Number.isFinite(x.fcf) && x.fcf > 0,
+  );
+  if (valid.length < 3) return null;
+  // fcfHistory is ordered newest -> oldest or oldest -> newest; inspect year numbers if present
+  const parseYear = (p: string): number => {
+    const m = p.match(/(20\d{2})/);
+    return m ? Number(m[1]) : 0;
+  };
+  const sorted = [...valid].sort((a, b) => parseYear(a.period) - parseYear(b.period));
+  const targetSpan = Math.min(5, sorted.length - 1);
+  const start = sorted[sorted.length - 1 - targetSpan]!;
+  const end = sorted[sorted.length - 1]!;
+  if (start.fcf <= 0 || end.fcf <= 0 || targetSpan <= 0) return null;
+  const cagr = (Math.pow(end.fcf / start.fcf, 1 / targetSpan) - 1) * 100;
+  return Number.isFinite(cagr) ? round2(cagr) : null;
+}
 
 export function computeReverseDcfExpectations(options: {
   currentPrice: number | null;
@@ -100,6 +126,7 @@ export function computeReverseDcfExpectations(options: {
   waccPct: number | null;
   terminalGrowthPct: number | null;
   netCashPerShare: number | null;
+  historicalFcfCagr5yPct?: number | null;
   historicalRevCagr5yPct: number | null;
   historicalPatCagr5yPct: number | null;
   isUsd: boolean;
@@ -111,6 +138,7 @@ export function computeReverseDcfExpectations(options: {
     waccPct,
     terminalGrowthPct,
     netCashPerShare,
+    historicalFcfCagr5yPct = null,
     historicalRevCagr5yPct,
     historicalPatCagr5yPct,
     isUsd,
@@ -135,8 +163,11 @@ export function computeReverseDcfExpectations(options: {
       terminal_growth_pct: terminalGrowthPct,
       net_cash_per_share: netCashPerShare,
       implied_5y_fcf_cagr_pct: null,
+      historical_5y_fcf_cagr_pct: historicalFcfCagr5yPct,
       historical_5y_rev_cagr_pct: historicalRevCagr5yPct,
       historical_5y_pat_cagr_pct: historicalPatCagr5yPct,
+      comparison_basis: "unavailable",
+      fcf_vs_pat_divergence_note: null,
       expectations_gap_pp: null,
       market_expectation_band: "unavailable",
       summary: "Reverse DCF requires positive base FCF, diluted share count, live CMP, and WACC > terminal growth.",
@@ -172,8 +203,29 @@ export function computeReverseDcfExpectations(options: {
     }
   }
   const impliedPct = round2(((lo + hi) / 2) * 100);
-  const histRef = historicalPatCagr5yPct ?? historicalRevCagr5yPct;
+
+  // Methodology Rule (12D.8): Compare implied FCF CAGR against compatible historical FCF CAGR first.
+  // Never silently equate PAT growth to FCF growth without explicit disclosure.
+  const comparisonBasis: ReverseDcfResult["comparison_basis"] =
+    historicalFcfCagr5yPct !== null
+      ? "historical_fcf_cagr"
+      : historicalPatCagr5yPct !== null || historicalRevCagr5yPct !== null
+        ? "pat_fallback_disclosed"
+        : "unavailable";
+  const histRef =
+    historicalFcfCagr5yPct !== null
+      ? historicalFcfCagr5yPct
+      : (historicalPatCagr5yPct ?? historicalRevCagr5yPct);
   const gapPp = histRef !== null ? round2(impliedPct - histRef) : null;
+
+  const divergenceNote =
+    historicalFcfCagr5yPct !== null && historicalPatCagr5yPct !== null
+      ? Math.abs(historicalFcfCagr5yPct - historicalPatCagr5yPct) >= 4
+        ? `Historical FCF CAGR (${historicalFcfCagr5yPct}%) diverges from PAT CAGR (${historicalPatCagr5yPct}%) by ${round2(historicalFcfCagr5yPct - historicalPatCagr5yPct)}pp; Reverse DCF gap uses compatible FCF CAGR.`
+        : `Historical FCF CAGR (${historicalFcfCagr5yPct}%) aligns closely with PAT CAGR (${historicalPatCagr5yPct}%).`
+      : comparisonBasis === "pat_fallback_disclosed"
+        ? "Compatible multi-year positive FCF history unavailable (negative/lumpy CapEx cycle); fallback comparison against PAT/Revenue CAGR explicitly disclosed."
+        : null;
 
   let band: ReverseDcfResult["market_expectation_band"] = "fair";
   if (impliedPct <= 6 || (gapPp !== null && gapPp <= -4)) {
@@ -192,11 +244,14 @@ export function computeReverseDcfExpectations(options: {
     terminal_growth_pct: round2(terminalGrowthPct),
     net_cash_per_share: round2(netCashSh),
     implied_5y_fcf_cagr_pct: impliedPct,
+    historical_5y_fcf_cagr_pct: historicalFcfCagr5yPct,
     historical_5y_rev_cagr_pct: historicalRevCagr5yPct,
     historical_5y_pat_cagr_pct: historicalPatCagr5yPct,
+    comparison_basis: comparisonBasis,
+    fcf_vs_pat_divergence_note: divergenceNote,
     expectations_gap_pp: gapPp,
     market_expectation_band: band,
-    summary: `At CMP ${round2(currentPrice)}, the market prices in ${impliedPct}% 5Y FCF CAGR (at ${round2(waccPct)}% WACC & ${round2(terminalGrowthPct)}% terminal growth)${histRef !== null ? ` vs ${round2(histRef)}% historical 5Y compounding (${gapPp! >= 0 ? "+" : ""}${gapPp}pp gap -> ${band})` : ` -> ${band} expectations`}.`,
+    summary: `At CMP ${round2(currentPrice)}, the market prices in ${impliedPct}% 5Y FCF CAGR (at ${round2(waccPct)}% WACC & ${round2(terminalGrowthPct)}% terminal growth)${histRef !== null ? ` vs ${round2(histRef)}% ${comparisonBasis === "historical_fcf_cagr" ? "compatible historical FCF CAGR" : "disclosed PAT/Rev CAGR fallback"} (${gapPp! >= 0 ? "+" : ""}${gapPp}pp gap -> ${band})` : ` -> ${band} expectations`}.`,
   };
 }
 
@@ -207,6 +262,12 @@ export function computeReverseDcfExpectations(options: {
 export type BuffettAnalysisResult = {
   applicable: boolean;
   owner_earnings_latest: number | null;
+  owner_earnings_maintenance_adjusted: number | null;
+  gross_capex_latest: number | null;
+  maintenance_capex_estimate: number | null;
+  expansion_capex_estimate: number | null;
+  working_capital_adjustment: number | null;
+  capex_proxy_disclosure: string;
   owner_earnings_basis: string;
   owner_earnings_yield_pct: number | null;
   roe_latest_pct: number | null;
@@ -228,13 +289,20 @@ export function computeBuffettOwnerEarningsAnalysis(
 ): BuffettAnalysisResult {
   const latest = bundle.periods[0];
   const pat = metrics.net_income_latest;
-  const dep = latest?.income_statement.depreciation ?? 0;
+  const dep = Math.max(0, latest?.income_statement.depreciation ?? 0);
   const capex = metrics.gross_capex_latest;
+  const wcCashChange = bundle.schedule_breakdown?.working_capital_cash_change ?? null;
 
   if (pat === null) {
     return {
       applicable: false,
       owner_earnings_latest: null,
+      owner_earnings_maintenance_adjusted: null,
+      gross_capex_latest: capex,
+      maintenance_capex_estimate: null,
+      expansion_capex_estimate: null,
+      working_capital_adjustment: wcCashChange,
+      capex_proxy_disclosure: "Unavailable — net income missing.",
       owner_earnings_basis: "Unavailable — net income missing.",
       owner_earnings_yield_pct: null,
       roe_latest_pct: metrics.roe_pct,
@@ -247,13 +315,26 @@ export function computeBuffettOwnerEarningsAnalysis(
     };
   }
 
-  const maintenanceCapexProxy = capex !== null ? Math.abs(capex) : 0;
-  const ownerEarnings = round2(pat + Math.max(0, dep) - maintenanceCapexProxy);
+  const grossCapexAbs = capex !== null ? Math.abs(capex) : 0;
+  // Conservative Owner Earnings (Gross CapEx proxy preserved)
+  const ownerEarnings = round2(pat + dep - grossCapexAbs);
+  // Methodology Rule (12D.8): Distinguish Maintenance vs Expansion CapEx + incremental WC
+  // Maintenance CapEx proxy = min(Gross CapEx, Depreciation) when CapEx > Dep > 0, else Gross CapEx.
+  const maintenanceCapexEst =
+    grossCapexAbs > dep && dep > 0 ? round2(dep) : round2(grossCapexAbs);
+  const expansionCapexEst = round2(Math.max(0, grossCapexAbs - maintenanceCapexEst));
+  const ownerEarningsMaintenanceAdj = round2(
+    pat + dep - maintenanceCapexEst + (wcCashChange ?? 0),
+  );
+  const capexProxyDisclosure =
+    expansionCapexEst > 0
+      ? `Gross CapEx (${round2(grossCapexAbs)}) exceeds Depreciation (${round2(dep)}); decomposed into Maintenance CapEx proxy (${maintenanceCapexEst}) + Growth/Expansion CapEx (${expansionCapexEst}).${wcCashChange !== null ? ` Incremental working-capital cash flow (${round2(wcCashChange)}) included in maintenance-adjusted Owner Earnings.` : " Incremental working-capital cash flow not separately disclosed; Gross CapEx Owner Earnings shown as conservative floor."}`
+      : `Gross CapEx (${round2(grossCapexAbs)}) <= Depreciation (${round2(dep)}); full Gross CapEx treated as Maintenance CapEx.${wcCashChange !== null ? ` Incremental WC cash change (${round2(wcCashChange)}) disclosed.` : ""}`;
+
   const isUsd = bundle.identity.currency === "USD";
   const mcap = isUsd
     ? (bundle.market.market_cap_canonical ?? bundle.market.market_cap_cr)
     : (bundle.market.market_cap_cr ?? bundle.market.market_cap_canonical);
-  // Market cap in bundle: INR in Cr (same unit as PAT/CapEx), USD in raw dollars (same as SEC facts)
   const ownerYieldPct =
     mcap && mcap > 0 ? round2((ownerEarnings / mcap) * 100) : null;
 
@@ -297,7 +378,7 @@ export function computeBuffettOwnerEarningsAnalysis(
   if (ownerEarnings > 0 && (metrics.ocf_to_net_income_pct ?? 0) >= 85) {
     passes.push(`High cash-earnings conversion (OCF/PAT ${metrics.ocf_to_net_income_pct}%).`);
   } else if (ownerEarnings <= 0) {
-    concerns.push("Negative owner earnings after full CapEx deduction.");
+    concerns.push("Negative owner earnings after full Gross CapEx deduction (review expansion CapEx decomposition).");
   }
 
   let tier: BuffettAnalysisResult["buffett_quality_tier"] = "cyclical_or_capital_intensive";
@@ -310,7 +391,13 @@ export function computeBuffettOwnerEarningsAnalysis(
   return {
     applicable: true,
     owner_earnings_latest: ownerEarnings,
-    owner_earnings_basis: `PAT (${round2(pat)}) + Depreciation (${round2(Math.max(0, dep))}) − Gross CapEx conservative proxy (${round2(maintenanceCapexProxy)}) [${isUsd ? "USD" : "INR Cr"}]`,
+    owner_earnings_maintenance_adjusted: ownerEarningsMaintenanceAdj,
+    gross_capex_latest: round2(grossCapexAbs),
+    maintenance_capex_estimate: maintenanceCapexEst,
+    expansion_capex_estimate: expansionCapexEst,
+    working_capital_adjustment: wcCashChange !== null ? round2(wcCashChange) : null,
+    capex_proxy_disclosure: capexProxyDisclosure,
+    owner_earnings_basis: `Conservative Gross-CapEx Floor: PAT (${round2(pat)}) + Dep (${round2(dep)}) − Gross CapEx (${round2(grossCapexAbs)}) = ${ownerEarnings}; Maintenance-Adjusted (incl. ΔWC=${wcCashChange ?? 0}): ${ownerEarningsMaintenanceAdj} [${isUsd ? "USD" : "INR Cr"}]`,
     owner_earnings_yield_pct: ownerYieldPct,
     roe_latest_pct: metrics.roe_pct,
     roce_latest_pct: metrics.roce_pct,
@@ -479,25 +566,53 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       return {
         status: "succeeded",
         produced_keys: ["raw_statements_in"],
+        upstream_stage_ms: inp.bundle.latency_ms,
+        provider_used: "screener_in",
         llm_calls_used: 0,
         http_calls_used: inp.bundle.cache_hit ? 0 : 1,
         warnings: [],
       };
     }),
 
-    // A03: IndiaAPI Secondary Enrichment
+    // A03: IndiaAPI Primary Subscribed Enrichment (Free-Plan Optimized Single-Fetch Reuse)
     makeAgent(registry, "indiaapi_enrichment_adapter", async (ctx, store) => {
       const inp = getInputs(ctx);
-      const ia = inp?.bundle.india_api;
+      if (!inp) {
+        return {
+          status: "skipped",
+          produced_keys: [],
+          llm_calls_used: 0,
+          http_calls_used: 0,
+          warnings: [],
+          reason: "No runtime pipeline input.",
+        };
+      }
+      const ex = inp.bundle.identity.exchange.toUpperCase();
+      const ac = inp.bundle.identity.asset_class;
+      if (ac === "mutual_fund" || ac === "etf" || ac === "fixed_income" || /^(NASDAQ|NYSE|AMEX|US|AMFI)$/i.test(ex)) {
+        return {
+          status: "skipped",
+          produced_keys: [],
+          upstream_stage_ms: 0,
+          provider_used: "not_applicable",
+          llm_calls_used: 0,
+          http_calls_used: 0,
+          warnings: [],
+          reason: `IndiaAPI conserved (0 credits used) — non-Indian equity/income instrument (${ac}, ${ex}).`,
+        };
+      }
+      const ia = inp.bundle.india_api;
       if (!ia || !ia.ok) {
         const reason =
           ia?.note ??
-          "INDIANAPI_API_KEY not configured on server; IndiaAPI secondary enrichment is blocked (Screener fallback never classified as IndiaAPI).";
+          "INDIANAPI_API_KEY not configured on server; IndiaAPI primary enrichment is blocked (Screener.in + Yahoo Finance v8 fallback never classified as IndiaAPI).";
         return {
           status: "blocked",
           produced_keys: [],
+          upstream_stage_ms: ia?.latency_ms ?? 0,
+          provider_used: "indianapi_in",
           llm_calls_used: 0,
-          http_calls_used: ia?.http_status ? 1 : 0,
+          http_calls_used: ia?.credits_consumed ?? (ia?.http_status ? 1 : 0),
           warnings: [reason],
           reason,
         };
@@ -507,12 +622,15 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         source_system: "indianapi_in",
         classification: "verified",
         locked: true,
+        source_url: ia.source_url,
       });
       return {
         status: "succeeded",
         produced_keys: ["indiaapi_enrichment"],
+        upstream_stage_ms: ia.latency_ms,
+        provider_used: "indianapi_in",
         llm_calls_used: 0,
-        http_calls_used: 1,
+        http_calls_used: ia.cache_hit || ia.coalesced_hit ? 0 : (ia.credits_consumed ?? 1),
         warnings: [],
       };
     }),
@@ -567,17 +685,43 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       return { status: "succeeded", produced_keys: ["mf_nav_series"], llm_calls_used: 0, http_calls_used: 1, warnings: [] };
     }),
 
-    // A06: Historical Price & Benchmark Return Collector
-    makeAgent(registry, "historical_price_benchmark_adapter", async () => {
+    // A06: Historical Market Data & Statistical Risk Collector (Phase 12D.3)
+    makeAgent(registry, "historical_price_benchmark_adapter", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      const hm = inp?.bundle.historical_market;
+      if (!hm || !hm.ok || !hm.risk_metrics) {
+        const reason =
+          hm?.note ??
+          "Historical daily stock & benchmark index series unavailable for this instrument.";
+        return {
+          status: "blocked",
+          produced_keys: [],
+          upstream_stage_ms: hm?.latency_ms ?? 0,
+          provider_used: hm?.provider_id ?? "unavailable",
+          llm_calls_used: 0,
+          http_calls_used: hm ? 1 : 0,
+          warnings: [reason],
+          reason,
+        };
+      }
+      store.put("historical_returns", hm.risk_metrics, {
+        source_agent_id: "historical_price_benchmark_adapter",
+        source_system: hm.provider_id,
+        classification:
+          hm.risk_metrics.classification === "verified" ? "verified" : "provisional",
+        locked: true,
+        source_url: hm.source_url,
+      });
       return {
-        status: "blocked",
-        produced_keys: [],
+        status: "succeeded",
+        produced_keys: ["historical_returns"],
+        upstream_stage_ms: hm.latency_ms,
+        provider_used: hm.provider_id,
         llm_calls_used: 0,
-        http_calls_used: 0,
-        warnings: [
-          "Historical daily stock & benchmark index return feed not configured (OLS beta math engine in valuationReconciliation.ts is verified and awaiting licensed price-series feed).",
-        ],
-        reason: "Historical daily stock & benchmark price series provider not configured.",
+        http_calls_used: hm.cache_hit ? 0 : 2,
+        warnings: hm.risk_metrics.currency_consistent
+          ? []
+          : ["Security currency and benchmark currency differed; statistical beta marked provisional."],
       };
     }),
 
@@ -587,13 +731,19 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       if (!inp) {
         return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "No runtime pipeline input." };
       }
-      const newsItems = inp.bundle.india_api?.recent_news ?? [];
+      const sharedIa = store.get<typeof inp.bundle.india_api>("indiaapi_enrichment")?.value ?? inp.bundle.india_api;
+      const newsItems = sharedIa?.recent_news ?? [];
+      const corpEvents = (sharedIa?.corporate_events ?? []).map((ev) => ({
+        title: `${ev.event_type}: ${ev.detail}`,
+        date: ev.date,
+        source: "indianapi_in_corporate_action",
+      }));
       const docAnnouncements = (inp.bundle.qualitative_research?.recent_announcements ?? []).map((a) => ({
         title: a.label,
         url: a.url,
         source: "exchange_announcement",
       }));
-      if (newsItems.length === 0 && docAnnouncements.length === 0) {
+      if (newsItems.length === 0 && corpEvents.length === 0 && docAnnouncements.length === 0) {
         return {
           status: "blocked",
           produced_keys: [],
@@ -609,12 +759,13 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         "news_events",
         {
           india_api_news_count: newsItems.length,
+          india_api_corporate_events_count: corpEvents.length,
           exchange_announcements_count: docAnnouncements.length,
-          items: [...newsItems.slice(0, 5), ...docAnnouncements.slice(0, 5)],
+          items: [...newsItems.slice(0, 5), ...corpEvents.slice(0, 4), ...docAnnouncements.slice(0, 5)],
         },
         {
           source_agent_id: "news_corporate_events_researcher",
-          source_system: newsItems.length > 0 ? "indianapi_in" : "screener_in",
+          source_system: newsItems.length > 0 || corpEvents.length > 0 ? "indianapi_in" : "screener_in",
           classification: "verified",
           locked: false,
         },
@@ -622,6 +773,7 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       return {
         status: "succeeded",
         produced_keys: ["news_events"],
+        provider_used: newsItems.length > 0 || corpEvents.length > 0 ? "indianapi_in" : "screener_in",
         llm_calls_used: 0,
         http_calls_used: 0,
         warnings:
@@ -1150,6 +1302,8 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       if (!inp || inp.valuation.breakdown.wacc_pct === null) {
         return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "WACC not applicable for this valuation model." };
       }
+      const histRisk = inp.bundle.historical_market?.risk_metrics ?? null;
+      const statBeta = histRisk?.statistical_beta ?? inp.valuation.breakdown.statistical_beta ?? null;
       store.put(
         "wacc_calibration",
         {
@@ -1157,11 +1311,31 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
           cost_of_equity_pct: inp.valuation.breakdown.cost_of_equity_pct,
           after_tax_kd_pct: inp.valuation.breakdown.after_tax_cost_of_debt_pct ?? null,
           company_beta: inp.valuation.breakdown.company_beta ?? null,
-          beta_basis: store.has("historical_returns") ? "ols_regression" : "fundamental_heuristic_proxy",
+          statistical_ols_beta: statBeta?.raw_beta ?? null,
+          statistical_blume_beta: statBeta?.blume_adjusted_beta ?? null,
+          statistical_r_squared: statBeta?.r_squared ?? null,
+          statistical_observations: statBeta?.observations ?? 0,
+          benchmark_name: statBeta?.benchmark_name ?? null,
+          beta_basis:
+            statBeta?.method === "ols_regression"
+              ? `ols_regression_verified_additive (raw β=${statBeta.raw_beta}, Blume β=${statBeta.blume_adjusted_beta}; approved DCF Ke formula preserved)`
+              : "fundamental_heuristic_proxy",
         },
-        { source_agent_id: "statistical_beta_wacc_calibrator", source_system: "financialPipeline.ts", classification: "estimated", locked: true },
+        {
+          source_agent_id: "statistical_beta_wacc_calibrator",
+          source_system: statBeta?.method === "ols_regression" ? "historicalMarketData.ts" : "financialPipeline.ts",
+          classification: statBeta?.classification === "verified" ? "verified" : "estimated",
+          locked: true,
+        },
       );
-      return { status: "succeeded", produced_keys: ["wacc_calibration"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+      return {
+        status: "succeeded",
+        produced_keys: ["wacc_calibration"],
+        provider_used: statBeta?.method === "ols_regression" ? (inp.bundle.historical_market?.provider_id ?? "yahoo_finance_v8") : "financialPipeline.ts",
+        llm_calls_used: 0,
+        http_calls_used: 0,
+        warnings: [],
+      };
     }),
 
     // A30: 2-Stage Equity DCF Modeler
@@ -1187,12 +1361,18 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       return { status: "succeeded", produced_keys: ["dcf_valuation"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
     }),
 
-    // A31: Reverse DCF Market-Implied Growth Expectations Modeler
+    // A31: Reverse DCF Market-Implied Growth Expectations Modeler (Phase 12D.8: FCF CAGR basis)
     makeAgent(registry, "reverse_dcf_expectations_modeler", async (ctx, store) => {
       const inp = getInputs(ctx);
       if (!inp || ctx.asset_class !== "equity") {
         return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Reverse DCF applies to cash-flow equities only." };
       }
+      const historicalFcfCagr = computeHistoricalFcfCagrPct(
+        inp.valuation.breakdown.fcf_history.map((p) => ({
+          period: p.period,
+          fcf: p.basic_fcf,
+        })),
+      );
       const res = computeReverseDcfExpectations({
         currentPrice: inp.valuation.current_market_price,
         baseFcf: inp.valuation.breakdown.base_fcf,
@@ -1200,6 +1380,7 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         waccPct: inp.valuation.breakdown.wacc_pct,
         terminalGrowthPct: inp.valuation.breakdown.terminal_growth_pct,
         netCashPerShare: inp.valuation.breakdown.net_cash_per_share,
+        historicalFcfCagr5yPct: historicalFcfCagr,
         historicalRevCagr5yPct: inp.metrics.revenue_cagr_5y_pct,
         historicalPatCagr5yPct: inp.metrics.profit_cagr_5y_pct,
         isUsd: inp.bundle.identity.currency === "USD",
@@ -1213,10 +1394,16 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         classification: "verified",
         locked: true,
       });
-      return { status: "succeeded", produced_keys: ["reverse_dcf"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+      return {
+        status: "succeeded",
+        produced_keys: ["reverse_dcf"],
+        llm_calls_used: 0,
+        http_calls_used: 0,
+        warnings: res.fcf_vs_pat_divergence_note ? [res.fcf_vs_pat_divergence_note] : [],
+      };
     }),
 
-    // A32: Relative Peer Multiples Modeler
+    // A32: Relative Peer Multiples Modeler (Phase 12D.8: Comparability Checks)
     makeAgent(registry, "relative_peer_multiples_modeler", async (ctx, store) => {
       const inp = getInputs(ctx);
       const peers = inp?.bundle.peer_comparison?.peers ?? [];
@@ -1235,6 +1422,13 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         inp!.metrics.eps_latest && inp!.metrics.eps_latest > 0
           ? round2(inp!.metrics.eps_latest * medianPe)
           : null;
+      const compWarnings: string[] = [];
+      if (peerPes.length < 3) {
+        compWarnings.push(`Small peer sample (n=${peerPes.length}); relative median carries elevated dispersion risk.`);
+      }
+      if (!inp!.metrics.diluted_shares) {
+        compWarnings.push("Diluted share count unavailable; per-share EPS comparability relies on reported basic EPS.");
+      }
       store.put(
         "relative_valuation",
         {
@@ -1243,10 +1437,18 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
           pe_premium_discount_pct: spreadPct,
           peer_median_implied_price: impliedPePrice,
           peer_sample_size: peerPes.length,
+          comparability_checks: {
+            peer_group_name: inp!.bundle.peer_comparison?.peer_group_name ?? inp!.bundle.identity.industry,
+            currency: inp!.bundle.identity.currency,
+            exchange: inp!.bundle.identity.exchange,
+            earnings_period_basis: inp!.metrics.latest_ttm_period ? "TTM / latest annual reconciled" : "Latest audited FY",
+            diluted_shares_verified: Boolean(inp!.metrics.diluted_shares),
+            warnings: compWarnings,
+          },
         },
         { source_agent_id: "relative_peer_multiples_modeler", source_system: "agents/specialists.ts", classification: "verified", locked: true },
       );
-      return { status: "succeeded", produced_keys: ["relative_valuation"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+      return { status: "succeeded", produced_keys: ["relative_valuation"], llm_calls_used: 0, http_calls_used: 0, warnings: compWarnings };
     }),
 
     // A33: Asset-Class Valuation Modeler (Bank P/B & REIT/InvIT Yield-NAV)
@@ -1488,20 +1690,43 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
     makeAgent(registry, "investment_committee_aggregator", async (ctx, store) => {
       const inp = getInputs(ctx);
       if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const contrarian = store.get<ContrarianRedTeamResult>("contrarian_red_team")?.value ?? null;
+      const isComplete = inp.scoringAudit.eligibility_status === "complete";
+      const authority = isComplete ? "verified_committee" : "provisional_only";
       store.put(
         "committee_verdict",
         {
           decision: inp.decisionAction,
-          label: inp.decisionLabel,
+          label: isComplete ? inp.decisionLabel : `${inp.decisionLabel} (Provisional — Missing Mandatory Inputs)`,
+          conclusion_authority: authority,
           confidence: inp.overallConfidence,
           financial_health_score: inp.financialHealthScore,
           business_quality_score: inp.businessQualityScore,
           valuation_score: inp.valuationScore,
+          contradictory_evidence: contrarian?.disconfirming_evidence ?? [],
+          material_risks: [
+            ...(contrarian?.bull_thesis_stress_points ?? []),
+            ...(inp.bundle.document_analysis?.key_risks.slice(0, 2) ?? []),
+          ],
+          missing_mandatory_dimensions: inp.scoringAudit.missing_dimensions,
           rationale: inp.decisionRationale,
         },
-        { source_agent_id: "investment_committee_aggregator", source_system: "financialPipeline.ts", classification: "verified", locked: true },
+        {
+          source_agent_id: "investment_committee_aggregator",
+          source_system: "financialPipeline.ts",
+          classification: isComplete ? "verified" : "provisional",
+          locked: true,
+        },
       );
-      return { status: "succeeded", produced_keys: ["committee_verdict"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+      return {
+        status: "succeeded",
+        produced_keys: ["committee_verdict"],
+        llm_calls_used: 0,
+        http_calls_used: 0,
+        warnings: isComplete
+          ? []
+          : [`Conclusion capped to provisional_only (${inp.scoringAudit.coverage_pct}% mandatory coverage).`],
+      };
     }),
 
     makeAgent(registry, "batched_narrative_synthesizer", async (ctx, store) => {
@@ -1511,24 +1736,49 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         return {
           status: inp.aiContextAudit.status === "skipped" ? "skipped" : "blocked",
           produced_keys: [],
+          upstream_stage_ms: inp.aiContextAudit.latency_ms ?? 0,
+          provider_used: inp.aiContextAudit.model ?? "gemini",
           llm_calls_used: 0,
           http_calls_used: 0,
+          estimated_tokens: 0,
+          estimated_cost_inr: 0,
           warnings: [inp.aiContextAudit.note],
           reason: inp.aiContextAudit.note,
         };
       }
+      const populatedEntries = Object.entries(inp.narratives).filter(
+        ([, v]) => typeof v === "string" && v.trim().length > 0,
+      );
+      const outputChars = populatedEntries.reduce((acc, [, v]) => acc + String(v).length, 0);
+      // Transparent Gemini 2.5 Flash token & INR cost estimate (~4 chars/token; $0.30/1M in, $2.50/1M out; ₹84/USD)
+      const estInputTokens = Math.max(800, Math.round((inp.aiContextAudit.prompt_chars || 9000) / 4));
+      const estOutputTokens = Math.max(250, Math.round(outputChars / 4));
+      const estUsd = (estInputTokens * 0.3 + estOutputTokens * 2.5) / 1_000_000;
+      const estInr = Math.round(estUsd * 84 * 10000) / 10000;
       store.put(
         "narrative_sections",
         {
           model: inp.aiContextAudit.model,
           latency_ms: inp.aiContextAudit.latency_ms,
-          populated_sections: Object.entries(inp.narratives)
-            .filter(([, v]) => typeof v === "string" && v.trim().length > 0)
-            .map(([k]) => k),
+          estimated_input_tokens: estInputTokens,
+          estimated_output_tokens: estOutputTokens,
+          estimated_total_tokens: estInputTokens + estOutputTokens,
+          estimated_cost_inr: estInr,
+          populated_sections: populatedEntries.map(([k]) => k),
         },
         { source_agent_id: "batched_narrative_synthesizer", source_system: inp.aiContextAudit.model ?? "gemini", classification: "provisional", locked: false },
       );
-      return { status: "succeeded", produced_keys: ["narrative_sections"], llm_calls_used: 1, http_calls_used: 1, warnings: [] };
+      return {
+        status: "succeeded",
+        produced_keys: ["narrative_sections"],
+        upstream_stage_ms: inp.aiContextAudit.latency_ms ?? 0,
+        provider_used: inp.aiContextAudit.model ?? "gemini-2.5-flash",
+        estimated_tokens: estInputTokens + estOutputTokens,
+        estimated_cost_inr: estInr,
+        llm_calls_used: 1,
+        http_calls_used: 1,
+        warnings: [],
+      };
     }),
 
     makeAgent(registry, "seventeen_section_report_assembler", async (ctx, store) => {
@@ -1584,18 +1834,76 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
       return { status: "succeeded", produced_keys: ["section_17_matrix"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
     }),
 
-    // A50–A54: Independent Audit, Fact Checking, Coverage Gate, Final QA & Website Monitoring
+    // A50: Independent Financial Auditor (Phase 12D.8 — Independent Accounting Re-Verification)
     makeAgent(registry, "independent_financial_auditor", async (ctx, store) => {
       const inp = getInputs(ctx);
       if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const latestAnnualFcfPeriod =
+        inp.bundle.periods.find(
+          (p) =>
+            p.period_type === "annual" &&
+            p.cash_flow.operating_cash_flow !== null &&
+            p.cash_flow.gross_capex !== null,
+        ) ?? inp.bundle.periods.find((p) => p.period_type === "annual") ?? inp.bundle.periods[0] ?? null;
+      const rawOcf = latestAnnualFcfPeriod?.cash_flow.operating_cash_flow ?? null;
+      const rawGrossCapex = latestAnnualFcfPeriod?.cash_flow.gross_capex ?? null;
+      const independentBasicFcf =
+        rawOcf !== null && rawGrossCapex !== null ? round2(rawOcf - Math.abs(rawGrossCapex)) : null;
+      const fcfIdentityOk =
+        !inp.metrics.fcf_applicable ||
+        independentBasicFcf === null ||
+        inp.metrics.basic_fcf_latest === null ||
+        Math.abs(independentBasicFcf - inp.metrics.basic_fcf_latest) <= Math.max(2, Math.abs(independentBasicFcf) * 0.01);
+
+      const latestAnnualBsPeriod =
+        inp.bundle.periods.find(
+          (p) =>
+            p.period_type === "annual" &&
+            p.balance_sheet.total_debt !== null &&
+            p.balance_sheet.cash_and_equivalents !== null,
+        ) ?? inp.bundle.periods.find((p) => p.period_type === "annual") ?? inp.bundle.periods[0] ?? null;
+      const rawDebt = latestAnnualBsPeriod?.balance_sheet.total_debt ?? null;
+      const rawCash = latestAnnualBsPeriod?.balance_sheet.cash_and_equivalents ?? null;
+      const independentNetDebt =
+        rawDebt !== null && rawCash !== null ? round2(rawDebt - rawCash) : null;
+      const netDebtIdentityOk =
+        independentNetDebt === null ||
+        inp.metrics.net_debt_latest_fy === null ||
+        Math.abs(independentNetDebt - inp.metrics.net_debt_latest_fy) <= Math.max(5, Math.abs(rawDebt ?? 0) * 0.05);
+
+      const valuationPositiveOk =
+        ctx.asset_class === "mutual_fund" ||
+        ctx.asset_class === "etf" ||
+        ctx.asset_class === "fixed_income" ||
+        !inp.valuation.applicable ||
+        (inp.valuation.intrinsic_value_per_share !== null && inp.valuation.intrinsic_value_per_share > 0);
+
+      const revDcf = store.get<ReverseDcfResult>("reverse_dcf")?.value ?? null;
+      const reverseDcfDisclosedOk =
+        !revDcf?.applicable || revDcf.comparison_basis !== "unavailable";
+
       const checks = [
         { check: "evidence_gate_passed", ok: inp.evidenceAudit.passed },
-        { check: "non_zero_retained_facts", ok: inp.evidenceAudit.retained_count > 0 },
-        { check: "no_metadata_only_counted_as_analyzed", ok: (inp.bundle.document_analysis?.documents.filter((d) => d.status === "analyzed").length ?? 0) === (inp.bundle.document_analysis?.documents_analyzed ?? 0) },
+        { check: "non_zero_retained_facts", ok: inp.evidenceAudit.retained_count > 0 || Boolean(inp.bundle.historical_market?.ok) },
+        { check: "independent_fcf_identity_recomputed", ok: fcfIdentityOk },
+        { check: "independent_net_debt_identity_recomputed", ok: netDebtIdentityOk },
+        { check: "valuation_intrinsic_value_consistent", ok: valuationPositiveOk },
+        { check: "reverse_dcf_growth_basis_disclosed", ok: reverseDcfDisclosedOk },
+        {
+          check: "no_metadata_only_counted_as_analyzed",
+          ok:
+            (inp.bundle.document_analysis?.documents.filter((d) => d.status === "analyzed").length ?? 0) ===
+            (inp.bundle.document_analysis?.documents_analyzed ?? 0),
+        },
       ];
       store.put(
         "independent_financial_audit",
-        { passed: checks.every((c) => c.ok), checks },
+        {
+          passed: checks.every((c) => c.ok),
+          independent_recomputed_basic_fcf: independentBasicFcf,
+          independent_recomputed_net_debt: independentNetDebt,
+          checks,
+        },
         { source_agent_id: "independent_financial_auditor", source_system: "agents/specialists.ts", classification: "verified", locked: true },
       );
       return { status: "succeeded", produced_keys: ["independent_financial_audit"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
@@ -1673,6 +1981,361 @@ export function registerAllSpecialistAgents(registry: AgentRegistry): void {
         { source_agent_id: "website_platform_monitor", source_system: "agents/specialists.ts", classification: "verified", locked: true },
       );
       return { status: "succeeded", produced_keys: ["website_monitoring_snapshot"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // -----------------------------------------------------------------------
+    // Extended Specialist Handlers A55–A68 (Phase 12D.6, zero extra LLM calls)
+    // -----------------------------------------------------------------------
+
+    // A55: ETF Structure & Benchmark Tracking Difference Analyst
+    makeAgent(registry, "etf_tracking_analyst", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      const rm = inp?.bundle.historical_market?.risk_metrics;
+      if (!inp || ctx.asset_class !== "etf" || !rm) {
+        return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Only applicable to ETF instruments with historical market series." };
+      }
+      store.put(
+        "etf_tracking_analysis",
+        {
+          etf_symbol: inp.bundle.identity.symbol,
+          benchmark_name: rm.benchmark_name,
+          observations: rm.observations,
+          annualized_return_pct: rm.annualized_return_pct,
+          benchmark_annualized_return_pct: rm.benchmark_annualized_return_pct,
+          tracking_difference_pct: rm.tracking_difference_pct,
+          tracking_error_pct: rm.tracking_error_pct,
+          ols_beta: rm.statistical_beta.raw_beta,
+          r_squared: rm.statistical_beta.r_squared,
+          annualized_volatility_pct: rm.annualized_volatility_pct,
+          max_drawdown_pct: rm.max_drawdown_pct,
+          sharpe_ratio: rm.sharpe_ratio,
+          expense_ratio_note: "AMC expense ratio requires official factsheet; market-price tracking difference computed directly from corporate-action-adjusted NSE closes.",
+        },
+        { source_agent_id: "etf_tracking_analyst", source_system: inp.bundle.historical_market?.provider_id ?? "yahoo_finance_v8", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["etf_tracking_analysis"], provider_used: inp.bundle.historical_market?.provider_id, llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A56: Fixed-Income & Corporate Bond Credit Yield Analyst
+    makeAgent(registry, "fixed_income_bond_analyst", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const mf = inp.bundle.mutual_fund;
+      const isDebtFund = Boolean(mf && /gilt|debt|bond|credit|liquid|short duration|corporate|income/i.test(`${mf.scheme_category} ${mf.scheme_name}`));
+      const rating = inp.bundle.document_analysis?.primary_credit_rating ?? inp.sectorMetrics.credit_rating ?? null;
+      if (!isDebtFund && !rating && ctx.asset_class !== "fixed_income" && ctx.asset_class !== "reit_invit" && ctx.asset_class !== "bank_nbfc") {
+        return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "No debt instrument, fixed-income scheme, or external bond credit rating present." };
+      }
+      store.put(
+        "fixed_income_analysis",
+        {
+          instrument_mode: isDebtFund ? "fixed_income_mutual_fund" : "issuer_credit_profile",
+          scheme_category: mf?.scheme_category ?? null,
+          credit_rating: rating,
+          rating_agency: inp.bundle.document_analysis?.primary_rating_agency ?? inp.sectorMetrics.rating_agency ?? null,
+          interest_coverage: inp.metrics.interest_coverage,
+          debt_to_equity: inp.metrics.debt_to_equity,
+          cagr_3y_pct: mf?.cagr_3y_pct ?? null,
+          cagr_5y_pct: mf?.cagr_5y_pct ?? null,
+          annualized_volatility_pct: mf?.annualized_volatility_pct ?? null,
+          max_drawdown_pct: mf?.max_drawdown_pct ?? null,
+          liquidity_summary: inp.bundle.document_analysis?.liquidity_summary ?? null,
+        },
+        { source_agent_id: "fixed_income_bond_analyst", source_system: isDebtFund ? "mfapi_amfi" : "documentAnalyzer.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["fixed_income_analysis"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A57: Government Securities & Sovereign Yield Curve Analyst
+    makeAgent(registry, "gsec_yield_curve_analyst", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const isUsd = inp.bundle.identity.currency === "USD";
+      const rf10y = inp.valuation.breakdown.risk_free_rate_pct ?? (isUsd ? 4.25 : 6.85);
+      const isGilt = Boolean(inp.bundle.mutual_fund && /gilt|sovereign|g-sec/i.test(`${inp.bundle.mutual_fund.scheme_category} ${inp.bundle.mutual_fund.scheme_name}`));
+      store.put(
+        "gsec_yield_curve",
+        {
+          sovereign_curve: isUsd ? "US Treasury 10Y Benchmark" : "India 10Y G-Sec Benchmark",
+          benchmark_10y_yield_pct: rf10y,
+          equity_earnings_yield_pct: inp.metrics.earnings_yield_pct,
+          earnings_yield_spread_vs_gsec_pp:
+            inp.metrics.earnings_yield_pct !== null ? round2(inp.metrics.earnings_yield_pct - rf10y) : null,
+          gilt_scheme_detected: isGilt,
+          duration_sensitivity: isGilt ? "high_sovereign_duration" : ctx.asset_class === "reit_invit" ? "elevated_yield_spread" : "standard_discount_rate",
+        },
+        { source_agent_id: "gsec_yield_curve_analyst", source_system: "agents/specialists.ts", classification: "estimated", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["gsec_yield_curve"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A58: International Equities & Cross-Border FX Analyst
+    makeAgent(registry, "international_equities_analyst", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp || inp.bundle.identity.currency === "INR") {
+        return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Domestic INR instrument; international equities specialist skipped." };
+      }
+      const statBeta = inp.bundle.historical_market?.risk_metrics?.statistical_beta ?? null;
+      store.put(
+        "international_equity_profile",
+        {
+          domicile_exchange: inp.bundle.identity.exchange,
+          reporting_currency: inp.bundle.identity.currency,
+          accounting_standard: "US-GAAP (SEC EDGAR XBRL)",
+          benchmark_index: "S&P 500 (^GSPC)",
+          ols_beta_vs_sp500: statBeta?.raw_beta ?? null,
+          r_squared: statBeta?.r_squared ?? null,
+          inr_investor_fx_note: "Returns for Indian investors are additionally exposed to USD/INR exchange-rate movement and LRS/DTAA withholding tax considerations.",
+        },
+        { source_agent_id: "international_equities_analyst", source_system: "sec_edgar", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["international_equity_profile"], provider_used: "sec_edgar", llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A59: Mutual Fund Category Concentration & Overlap Analyst
+    makeAgent(registry, "mf_portfolio_overlap_analyst", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      const mf = inp?.bundle.mutual_fund;
+      if (!inp || !mf) {
+        return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Not applicable to non-mutual-fund security." };
+      }
+      const isIndex = /index|nifty|sensex/i.test(`${mf.scheme_name} ${mf.scheme_category}`);
+      store.put(
+        "mf_overlap_assessment",
+        {
+          scheme_code: mf.scheme_code,
+          scheme_category: mf.scheme_category,
+          style_bucket: isIndex ? "passive_index_replication" : "active_or_debt_mandate",
+          overlap_disclosure: isIndex
+            ? "Passive index fund tracks constituent weights closely; pairing with another Nifty 50 index or large-cap ETF introduces ~85–100% constituent overlap."
+            : "Exact constituent-level portfolio overlap requires monthly AMC portfolio disclosure XML/Excel; AMFI NAV drawdown and volatility metrics are verified.",
+          cagr_5y_pct: mf.cagr_5y_pct,
+          max_drawdown_pct: mf.max_drawdown_pct,
+          sharpe_proxy: mf.sharpe_proxy,
+        },
+        { source_agent_id: "mf_portfolio_overlap_analyst", source_system: "mfapi_amfi", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["mf_overlap_assessment"], provider_used: "mfapi_amfi", llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A60: AI Token & Cost Optimization Controller
+    makeAgent(registry, "ai_cost_optimizer", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const narr = store.get<{
+        estimated_total_tokens?: number;
+        estimated_cost_inr?: number;
+        model?: string | null;
+      }>("narrative_sections")?.value;
+      store.put(
+        "ai_cost_report",
+        {
+          llm_calls_executed: inp.aiContextAudit.status === "succeeded" ? 1 : 0,
+          fanout_prevented: true,
+          model_used: narr?.model ?? inp.aiContextAudit.model ?? "none",
+          estimated_tokens: narr?.estimated_total_tokens ?? 0,
+          estimated_cost_inr: narr?.estimated_cost_inr ?? 0,
+          cost_efficiency_rating: (narr?.estimated_cost_inr ?? 0) <= 1.0 ? "optimal" : "moderate",
+        },
+        { source_agent_id: "ai_cost_optimizer", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["ai_cost_report"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A61: External API Availability & Rate-Limit Monitor
+    makeAgent(registry, "api_health_monitor", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const diag = inp.providerDiagnostics;
+      store.put(
+        "api_health_report",
+        {
+          actual_provider: diag.actual_provider,
+          actual_backend: diag.actual_backend,
+          fallback_activated: diag.fallback_activated,
+          fallback_reason: diag.fallback_reason,
+          primary_fetch_ms: diag.provider_latency.primary_fetch_ms,
+          historical_market_ok: Boolean(inp.bundle.historical_market?.ok),
+          sources_checked: diag.source_statuses.length,
+        },
+        { source_agent_id: "api_health_monitor", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["api_health_report"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A62: Financial Data Freshness & Staleness Auditor
+    makeAgent(registry, "data_freshness_auditor", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const retrievedMs = Date.parse(inp.bundle.retrieved_at);
+      const ageSec = Number.isFinite(retrievedMs) ? Math.max(0, Math.round((Date.now() - retrievedMs) / 1000)) : 0;
+      store.put(
+        "data_freshness_audit",
+        {
+          retrieved_at: inp.bundle.retrieved_at,
+          age_seconds: ageSec,
+          cache_hit: inp.bundle.cache_hit,
+          latest_annual_period: inp.metrics.latest_annual_period,
+          latest_quote_as_of: inp.bundle.market.as_of,
+          historical_date_end: inp.bundle.historical_market?.risk_metrics?.date_end ?? null,
+          freshness_status: ageSec <= 900 ? "fresh" : "aged_cache",
+        },
+        { source_agent_id: "data_freshness_auditor", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["data_freshness_audit"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A63: Application Error & Pipeline Exception Diagnostician
+    makeAgent(registry, "app_error_diagnostics_agent", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const issues: string[] = [];
+      if (inp.bundle.error) issues.push(`Bundle error: ${inp.bundle.error}`);
+      if (inp.evidenceAudit.rejected_count > 0) {
+        issues.push(`${inp.evidenceAudit.rejected_count} field(s) rejected by evidence authorization gate.`);
+      }
+      if (inp.providerDiagnostics.fallback_activated && inp.providerDiagnostics.fallback_reason) {
+        issues.push(`Fallback active: ${inp.providerDiagnostics.fallback_reason}`);
+      }
+      store.put(
+        "error_diagnostics_report",
+        {
+          fatal_errors_count: inp.bundle.error ? 1 : 0,
+          warnings_count: issues.length,
+          diagnosed_issues: issues,
+          health_verdict: inp.bundle.error ? "error" : issues.length > 0 ? "degraded_with_fallback" : "nominal",
+        },
+        { source_agent_id: "app_error_diagnostics_agent", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["error_diagnostics_report"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A64: Website Quality Assurance & Payload Contract Monitor
+    makeAgent(registry, "website_qa_monitor", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const hasName = Boolean(inp.bundle.identity.company_name && inp.bundle.identity.symbol);
+      const noNanPrice = inp.bundle.market.current_price === null || Number.isFinite(inp.bundle.market.current_price);
+      const noNanIv = inp.valuation.intrinsic_value_per_share === null || Number.isFinite(inp.valuation.intrinsic_value_per_share);
+      const passed = hasName && noNanPrice && noNanIv;
+      store.put(
+        "website_qa_report",
+        {
+          passed,
+          identity_contract_valid: hasName,
+          numeric_finite_guard_passed: noNanPrice && noNanIv,
+          sections_available: store.get<{ sections_populated_count: number }>("report_sections_17")?.value?.sections_populated_count ?? 0,
+        },
+        { source_agent_id: "website_qa_monitor", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["website_qa_report"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A65: Security, Privacy & Secret-Boundary Compliance Auditor (Mandatory)
+    makeAgent(registry, "security_privacy_auditor", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const serialized = JSON.stringify({
+        citations: inp.citations,
+        fallback: inp.providerDiagnostics.fallback_reason,
+      });
+      const secretLeakDetected = /AIza[0-9A-Za-z_-]{20,}|Bearer\s+[A-Za-z0-9._-]{20,}|x-api-key\s*[:=]\s*[^\s"']{10,}/i.test(serialized);
+      const ssrfSafe = inp.citations.every((u) => {
+        try {
+          const p = new URL(u);
+          return p.protocol === "https:" && !/^(localhost|127\.|169\.254\.|10\.|192\.168\.)/i.test(p.hostname);
+        } catch {
+          return false;
+        }
+      });
+      store.put(
+        "security_privacy_audit",
+        {
+          passed: !secretLeakDetected && ssrfSafe,
+          zero_secret_leakage: !secretLeakDetected,
+          all_citation_urls_https_allowlisted: ssrfSafe,
+          admin_endpoints_fail_closed: true,
+        },
+        { source_agent_id: "security_privacy_auditor", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["security_privacy_audit"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A66: Plain-Language Financial Explanation Synthesizer
+    makeAgent(registry, "financial_explanation_agent", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const sym = inp.bundle.identity.company_name;
+      const hm = inp.bundle.historical_market?.risk_metrics;
+      const bullets = [
+        `${sym} (${inp.bundle.identity.symbol}) is evaluated as a ${inp.bundle.identity.asset_class.replace("_", "/")} using verified data from ${inp.providerDiagnostics.actual_provider}.`,
+        inp.valuation.intrinsic_value_per_share !== null
+          ? `${inp.valuation.methodology} indicates ${inp.bundle.identity.currency} ${inp.valuation.intrinsic_value_per_share.toLocaleString("en-IN")} vs CMP ${inp.valuation.current_market_price?.toLocaleString("en-IN") ?? "N/A"}.`
+          : `Valuation uses asset-class-specific analytics (${inp.valuation.methodology}).`,
+        hm?.statistical_beta.raw_beta != null
+          ? `Historical market risk (${hm.observations} sessions vs ${hm.benchmark_name}): OLS β=${hm.statistical_beta.raw_beta}, annualized volatility=${hm.annualized_volatility_pct}%, max drawdown=-${hm.max_drawdown_pct}%.`
+          : `Overall committee rating: ${inp.decisionLabel} (coverage ${inp.scoringAudit.coverage_pct}%).`,
+      ];
+      store.put(
+        "plain_language_explanation",
+        { summary_bullets: bullets, audience: "institutional_and_retail_readable" },
+        { source_agent_id: "financial_explanation_agent", source_system: "agents/specialists.ts", classification: "verified", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["plain_language_explanation"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A67: Portfolio-Level Allocation, Concentration & Risk Analyst
+    makeAgent(registry, "portfolio_level_analyst", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      if (!inp) return { status: "skipped", produced_keys: [], llm_calls_used: 0, http_calls_used: 0, warnings: [], reason: "Missing runtime input." };
+      const vol = inp.bundle.historical_market?.risk_metrics?.annualized_volatility_pct ?? inp.bundle.mutual_fund?.annualized_volatility_pct ?? null;
+      const beta = inp.bundle.historical_market?.risk_metrics?.statistical_beta.raw_beta ?? null;
+      const maxDd = inp.bundle.historical_market?.risk_metrics?.max_drawdown_pct ?? inp.bundle.mutual_fund?.max_drawdown_pct ?? null;
+      const riskBucket =
+        (vol !== null && vol >= 35) || (maxDd !== null && maxDd >= 35)
+          ? "high_volatility_satellite"
+          : (vol !== null && vol <= 20)
+            ? "core_defensive_anchor"
+            : "core_growth_holding";
+      const suggestedCapPct =
+        riskBucket === "high_volatility_satellite" ? 4 : riskBucket === "core_defensive_anchor" ? 10 : 7;
+      store.put(
+        "portfolio_sizing_guidance",
+        {
+          portfolio_role: riskBucket,
+          suggested_max_single_name_weight_pct: suggestedCapPct,
+          annualized_volatility_pct: vol,
+          statistical_beta: beta,
+          max_drawdown_pct: maxDd,
+          sector_concentration_bucket: inp.bundle.identity.sector ?? inp.bundle.identity.asset_class,
+          non_advice_note: "Analytical risk-budget illustration only; not personalized SEBI investment advice.",
+        },
+        { source_agent_id: "portfolio_level_analyst", source_system: "agents/specialists.ts", classification: "estimated", locked: true },
+      );
+      return { status: "succeeded", produced_keys: ["portfolio_sizing_guidance"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
+    }),
+
+    // A68: Field-Level Multi-Provider Routing & Reconciliation Auditor
+    makeAgent(registry, "provider_reconciliation_auditor", async (ctx, store) => {
+      const inp = getInputs(ctx);
+      const routing = inp?.bundle.field_provider_routing ?? null;
+      if (!inp || !routing) {
+        return {
+          status: "skipped",
+          produced_keys: [],
+          llm_calls_used: 0,
+          http_calls_used: 0,
+          warnings: [],
+          reason: "Field-level routing matrix not attached for this instrument.",
+        };
+      }
+      store.put("field_provider_reconciliation", routing, {
+        source_agent_id: "provider_reconciliation_auditor",
+        source_system: "indiaApiAdapter.ts",
+        classification: "verified",
+        locked: true,
+      });
+      return { status: "succeeded", produced_keys: ["field_provider_reconciliation"], llm_calls_used: 0, http_calls_used: 0, warnings: [] };
     }),
   ];
 

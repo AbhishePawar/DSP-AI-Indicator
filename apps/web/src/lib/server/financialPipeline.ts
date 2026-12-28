@@ -32,24 +32,44 @@ function hasGeminiApiKey(): boolean {
   return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0);
 }
 import {
+  defaultAgentControlPlane,
   defaultMasterOrchestrator,
-  resolveExecutionBudget,
 } from "./agents/foundation";
 import type { AgentAssetClassScope, ResearchBudgetMode } from "./agents/contracts";
 import {
   ensureDefaultSpecialistsRegistered,
   type LivePipelineAgentInputs,
 } from "./agents/specialists";
-import { getIndiaApiStatus } from "./indiaApiAdapter";
+import {
+  buildIndiaApiFieldUtilizationMatrix,
+  getIndiaApiStatus,
+  type IndiaApiFieldUtilizationMatrix,
+} from "./indiaApiAdapter";
+import { defaultGovernedEvidenceService } from "./documentIntelligence";
+import {
+  reconcileFinancialEvidence,
+  type FinancialReconciliationReport,
+  type MetricObservationMap,
+} from "./financialReconciliation";
+import {
+  buildSeventeenSectionAuditMatrix,
+  type SeventeenSectionAuditMatrix,
+} from "./reportSectionMatrix";
 import type {
   FinancialStatementPeriod,
   LiveFinancialBundle,
 } from "./liveFinancialData";
-import type { PythonBackendProbeStatus } from "./pythonBackendBridge";
+import {
+  buildStrictPythonAnalyseRequest,
+  classifyPhase13RunStatus,
+  invokePythonCompositionEngine,
+  type PythonBackendProbeStatus,
+} from "./pythonBackendBridge";
 import {
   buildValuationAssumptionLedger,
   computeFcffFcfeReconciliation,
   type FcffFcfeReconciliation,
+  type StatisticalBetaResult,
   type ValuationAssumptionEntry,
 } from "./valuationReconciliation";
 
@@ -58,6 +78,59 @@ export type EvidenceRejection = {
   period: string;
   reason: string;
 };
+
+export type SecurityDiagnosticDossier = {
+  symbol: string;
+  company_name: string;
+  asset_class: string;
+  analysis_id: string;
+  recorded_at: string;
+  requested_domains: string[];
+  providers_responded: string[];
+  india_api_field_matrix: IndiaApiFieldUtilizationMatrix;
+  financial_reconciliation: FinancialReconciliationReport;
+  seventeen_section_matrix: SeventeenSectionAuditMatrix;
+  documents_discovered_count: number;
+  documents_verified_count: number;
+  document_titles: Array<{ title: string; status: string; agency_or_source: string }>;
+  agents_executed_count: number;
+  agents_succeeded_count: number;
+  agents_failed_or_blocked: Array<{ code: string; agent_id: string; status: string; reason: string | null }>;
+  calculations_succeeded: string[];
+  calculations_unavailable: string[];
+  evidence_audit: {
+    received_count: number;
+    retained_count: number;
+    rejected_count: number;
+    rejections: EvidenceRejection[];
+  };
+  python_engine_executed: boolean;
+  execution_layer: string;
+};
+
+const MAX_SECURITY_DIAGNOSTICS = 40;
+const recentSecurityDiagnostics = new Map<string, SecurityDiagnosticDossier>();
+
+export function recordSecurityDiagnosticDossier(dossier: SecurityDiagnosticDossier): void {
+  const key = dossier.symbol.trim().toUpperCase();
+  if (recentSecurityDiagnostics.has(key)) {
+    recentSecurityDiagnostics.delete(key);
+  }
+  recentSecurityDiagnostics.set(key, dossier);
+  while (recentSecurityDiagnostics.size > MAX_SECURITY_DIAGNOSTICS) {
+    const oldestKey = recentSecurityDiagnostics.keys().next().value;
+    if (oldestKey) recentSecurityDiagnostics.delete(oldestKey);
+    else break;
+  }
+}
+
+export function getSecurityDiagnosticDossier(symbol: string): SecurityDiagnosticDossier | null {
+  return recentSecurityDiagnostics.get(symbol.trim().toUpperCase()) ?? null;
+}
+
+export function listRecentSecurityDiagnostics(): SecurityDiagnosticDossier[] {
+  return Array.from(recentSecurityDiagnostics.values()).reverse();
+}
 
 export type EvidenceAuditResult = {
   received_count: number;
@@ -271,6 +344,7 @@ export type ValuationBreakdown = {
   sensitivity_matrix: ValuationSensitivityCell[];
   constant_disclosures: string[];
   fcff_fcfe_reconciliation?: FcffFcfeReconciliation | null;
+  statistical_beta?: StatisticalBetaResult | null;
   assumption_ledger?: ValuationAssumptionEntry[];
 };
 
@@ -422,6 +496,21 @@ export function authorizeFinancialEvidence(
       field: "mutual_fund.expense_ratio_ter",
       period: "latest",
       reason: "TER and monthly portfolio holdings are absent from AMFI daily NAV feeds.",
+    });
+  } else if (bundle.identity.asset_class === "etf") {
+    const rm = bundle.historical_market?.risk_metrics ?? null;
+    checkNumeric("etf.current_price", "spot", bundle.market.current_price);
+    checkNumeric("etf.annualized_return_pct", "2Y", rm?.annualized_return_pct ?? null);
+    checkNumeric("etf.annualized_volatility_pct", "2Y", rm?.annualized_volatility_pct ?? null);
+    checkNumeric("etf.max_drawdown_pct", "2Y", rm?.max_drawdown_pct ?? null);
+    checkNumeric("etf.tracking_difference_pct", "2Y", rm?.tracking_difference_pct ?? null);
+    checkNumeric("etf.tracking_error_pct", "2Y", rm?.tracking_error_pct ?? null);
+    checkNumeric("etf.ols_beta", "2Y", rm?.statistical_beta.raw_beta ?? null);
+    checkNumeric("etf.sharpe_ratio", "2Y", rm?.sharpe_ratio ?? null, true);
+    rejections.push({
+      field: "etf.expense_ratio_and_inav",
+      period: "latest",
+      reason: "AMC TER and real-time exchange iNAV require AMC factsheet / exchange iNAV feed.",
     });
   } else {
     checkNumeric("market.current_price", "spot", bundle.market.current_price);
@@ -908,6 +997,47 @@ export function computeAssetClassValuation(
     constant_disclosures: [],
   };
 
+  const liveStatisticalBeta: StatisticalBetaResult | null =
+    bundle.historical_market?.risk_metrics?.statistical_beta ?? null;
+
+  if (assetClass === "etf") {
+    const hm = bundle.historical_market;
+    const rm = hm?.risk_metrics ?? null;
+    const annualRet = rm?.annualized_return_pct ?? null;
+    const td = rm?.tracking_difference_pct ?? null;
+    const te = rm?.tracking_error_pct ?? null;
+    return {
+      applicable: Boolean(rm),
+      authorization_status: rm ? "provisional" : "unavailable",
+      methodology: "ETF Benchmark Tracking, Volatility & Risk-Adjusted Evaluation (Corporate DCF N/A)",
+      intrinsic_value_per_share: null,
+      current_market_price: price,
+      margin_of_safety: null,
+      valuation_band: rm
+        ? `Ann. Return ${annualRet ?? "N/A"}% · Tracking Diff ${td ?? "N/A"}% · Tracking Error ${te ?? "N/A"}% · Sharpe ${rm.sharpe_ratio ?? "N/A"}`
+        : "ETF market tracking metrics unavailable",
+      assumptions: [
+        "Exchange-Traded Funds are passive index/commodity tracking vehicles; corporate FCF DCF does not apply.",
+        rm
+          ? `Live historical alignment: ${rm.observations} daily observations vs ${rm.benchmark_name} (${hm?.provider_id ?? "authorized feed"}).`
+          : "Requires authorized historical ETF and benchmark price series.",
+      ],
+      limitations: [
+        "Intraday iNAV premium/discount and AMC expense ratio (TER) require AMC factsheet / exchange iNAV feed.",
+      ],
+      confidence: rm && rm.observations >= 120 ? 0.72 : 0.45,
+      breakdown: {
+        ...emptyBreakdown,
+        authorization_status: rm ? "provisional" : "unavailable",
+        base_period: rm?.date_end ?? null,
+        statistical_beta: liveStatisticalBeta,
+        constant_disclosures: [
+          `Risk-free benchmark constant: ${bundle.identity.currency === "USD" ? "4.3% US 10Y Treasury" : "6.85% India 10Y G-Sec"} for Sharpe ratio.`,
+        ],
+      },
+    };
+  }
+
   if (assetClass === "mutual_fund") {
     const mf = bundle.mutual_fund;
     return {
@@ -1026,6 +1156,7 @@ export function computeAssetClassValuation(
             metrics.outstanding_shares_cr !== null ? `${metrics.outstanding_shares_cr} Cr` : null,
           final_intrinsic_value: iv,
           sensitivity_matrix: sensitivity,
+          statistical_beta: liveStatisticalBeta,
           constant_disclosures: [
             `Company-calibrated Ke = ${kePct.toFixed(2)}% (${keAdjustments.join(" | ")}).`,
             `Retention ratio (${(retention * 100).toFixed(0)}%, derived from audited payout ratio) × 0.68 fade factor → sustainable growth g = ${(g * 100).toFixed(2)}%.`,
@@ -1363,9 +1494,10 @@ export function computeAssetClassValuation(
           debtToEquity: metrics.debt_to_equity,
           fcfApplicable: metrics.fcf_applicable,
         }),
+        statistical_beta: liveStatisticalBeta,
         assumption_ledger: buildValuationAssumptionLedger({
           beta,
-          betaStatistical: null,
+          betaStatistical: liveStatisticalBeta,
           rfPct,
           erpPct,
           taxRatePct,
@@ -1652,6 +1784,22 @@ async function synthesizeNarrativesWithGemini(options: {
       annual_reports_available: bundle.qualitative_research.annual_reports.length,
       concalls_presentations_available: bundle.qualitative_research.concalls_presentations.length,
     },
+    india_api_primary_enrichment: bundle.india_api?.ok
+      ? {
+          plan_tier: bundle.india_api.plan_tier ?? "free",
+          cache_hit: Boolean(bundle.india_api.cache_hit),
+          nse_price: bundle.india_api.nse_price,
+          bse_price: bundle.india_api.bse_price,
+          week_52_high: bundle.india_api.week_52_high,
+          week_52_low: bundle.india_api.week_52_low,
+          analyst_consensus: bundle.india_api.analyst_consensus,
+          peer_names: bundle.india_api.peer_names.slice(0, 8),
+          recent_news: bundle.india_api.recent_news.slice(0, 5),
+          corporate_events: (bundle.india_api.corporate_events ?? []).slice(0, 5),
+          financial_snapshot: bundle.india_api.financial_snapshot ?? null,
+          fields_utilized_count: bundle.india_api.fields_utilized_count ?? 0,
+        }
+      : null,
     mutual_fund: bundle.mutual_fund,
     valuation,
     health_score_100: healthScore,
@@ -1719,7 +1867,8 @@ async function synthesizeNarrativesWithGemini(options: {
     "risk_bear_case",
   ] as const;
 
-  const modelId = resolveCostAwareChatModel("gemini-helium");
+  const routing = defaultAgentControlPlane.getModelRouting();
+  const modelId = resolveCostAwareChatModel(routing.narrative_model || "gemini-helium");
   const t0 = Date.now();
   try {
     const client = getGeminiClient();
@@ -1729,7 +1878,7 @@ async function synthesizeNarrativesWithGemini(options: {
         system_instruction: systemInstruction,
         input: prompt,
         generation_config: {
-          thinking_level: "low",
+          thinking_level: routing.thinking_level || "low",
         },
         response_format: {
           type: "text",
@@ -3571,18 +3720,88 @@ export async function buildLiveAnalyseResponse(
   ];
 
   const indiaApiStatusNote = indiaApiStatus.configured
-    ? indiaApiStatus.cooldown_active
-      ? `IndiaAPI cooldown active (${indiaApiStatus.cooldown_reason ?? "rate-limited"})`
-      : `IndiaAPI configured (${indiaApiStatus.base_url})`
-    : "INDIANAPI_API_KEY not configured on server; Screener.in primary feed active.";
+    ? indiaApiStatus.quota_exhausted
+      ? `IndiaAPI (${indiaApiStatus.plan_tier} plan) quota exhausted — fallback active (auto-upgrade disabled)`
+      : indiaApiStatus.cooldown_active
+        ? `IndiaAPI (${indiaApiStatus.plan_tier} plan) cooldown active (${indiaApiStatus.cooldown_reason ?? "rate-limited"})`
+        : `IndiaAPI (${indiaApiStatus.plan_tier} plan, ${indiaApiStatus.base_url}) active (${indiaApiStatus.usage.remaining_daily_credits}/${indiaApiStatus.usage.daily_credit_limit} daily credits remaining)`
+    : `INDIANAPI_API_KEY not configured (${indiaApiStatus.plan_tier} plan ready on ${indiaApiStatus.base_url}); Screener.in & Yahoo Finance v8 fallback active.`;
+
+  const latestAnnualPeriod =
+    bundle.periods.find((p) => p.period_type === "annual") ?? bundle.periods[0] ?? null;
+
+  const pythonRequestBody = buildStrictPythonAnalyseRequest({
+    ticker: bundle.identity.symbol,
+    exchange: bundle.identity.exchange,
+    companyName: bundle.identity.company_name,
+    currency,
+    currentPrice: bundle.market.current_price,
+    latestAnnual: latestAnnualPeriod
+      ? {
+          period: latestAnnualPeriod.period_label,
+          revenue: latestAnnualPeriod.income_statement.revenue,
+          operating_profit: latestAnnualPeriod.income_statement.operating_profit,
+          net_profit: latestAnnualPeriod.income_statement.net_income,
+          eps: latestAnnualPeriod.income_statement.eps,
+          equity: latestAnnualPeriod.balance_sheet.total_equity,
+          borrowings: latestAnnualPeriod.balance_sheet.total_debt,
+          total_assets: latestAnnualPeriod.balance_sheet.total_assets,
+          cash: latestAnnualPeriod.balance_sheet.cash_and_equivalents,
+          ocf: latestAnnualPeriod.cash_flow.operating_cash_flow,
+          capex: latestAnnualPeriod.cash_flow.capital_expenditures,
+          fcf: latestAnnualPeriod.cash_flow.free_cash_flow,
+        }
+      : null,
+    valuationSignals: {
+      intrinsic_value_per_share: valuation.intrinsic_value_per_share,
+      margin_of_safety: valuation.margin_of_safety,
+      confidence: bundle.ok ? 0.75 : 0.35,
+    },
+    evidenceSource: activeProviders.join(" + "),
+  });
+
+  const effectivePyProbe: PythonBackendProbeStatus = pyStatus ?? {
+    configured: false,
+    connected: false,
+    target_origin: null,
+    execution_layer: "nextjs_live_adapter",
+    last_checked_at: new Date().toISOString(),
+    latency_ms: null,
+    health_http_status: null,
+    health_endpoint_used: null,
+    version_verified: false,
+    platform_version: null,
+    pipeline_version: null,
+    capabilities_verified: false,
+    capabilities_count: null,
+    analytical_modules: [],
+    pipeline_stages: [],
+    supported_reports: [],
+    package_versions: {},
+    platform_capabilities: [],
+    detail: "DSP_PYTHON_BACKEND_URL not configured; Next.js live pipeline active.",
+  };
+
+  const pythonEngineExecution = await invokePythonCompositionEngine({
+    requestBody: pythonRequestBody,
+    probe: effectivePyProbe,
+    correlationId,
+  });
 
   const runtimeArchitecture = {
-    execution_layer: pyStatus?.connected ? "python_fastapi_bridge" : "nextjs_route_handler",
+    execution_layer: pythonEngineExecution.executed
+      ? "python_fastapi_bridge"
+      : "nextjs_route_handler",
     route_path: "/api/v1/[...path]/route.ts",
     python_fastapi_connected: Boolean(pyStatus?.connected),
+    python_engine_executed: pythonEngineExecution.executed,
+    python_analytical_modules: effectivePyProbe.analytical_modules,
+    python_stages_executed: pythonEngineExecution.stages_executed,
     python_backend_configured: Boolean(pyStatus?.configured),
-    python_backend_status: pyStatus?.detail ?? "DSP_PYTHON_BACKEND_URL not configured; Next.js live pipeline active.",
+    python_backend_status:
+      pyStatus?.detail ?? "DSP_PYTHON_BACKEND_URL not configured; Next.js live pipeline active.",
     india_api_configured: indiaApiStatus.configured,
+    india_api_plan_tier: indiaApiStatus.plan_tier,
     india_api_active: Boolean(bundle.india_api?.ok),
     india_api_status: indiaApiStatusNote,
     synthetic_preview: false,
@@ -3594,8 +3813,10 @@ export async function buildLiveAnalyseResponse(
     ? Math.max(0, Math.round((Date.now() - retrievedTs) / 1000))
     : 0;
   const requestedBackend = "python_fastapi";
-  const actualBackend = pyStatus?.connected ? "python_fastapi" : "nextjs_live_adapter";
-  const backendFallbackActivated = !pyStatus?.connected;
+  const actualBackend = pythonEngineExecution.executed
+    ? "python_fastapi"
+    : "nextjs_live_adapter";
+  const backendFallbackActivated = !pythonEngineExecution.executed;
 
   const isIndiaEquityOrIncome =
     bundle.provider_id === "screener_in" ||
@@ -3629,7 +3850,9 @@ export async function buildLiveAnalyseResponse(
       : "LIVE PRIMARY";
 
   const indiaApiClassification: ProviderDeliveryClassification = bundle.india_api?.ok
-    ? "LIVE SECONDARY"
+    ? bundle.india_api.cache_hit
+      ? "CACHED"
+      : "LIVE PRIMARY"
     : "UNAVAILABLE";
 
   const docClassification: ProviderDeliveryClassification =
@@ -3712,12 +3935,23 @@ export async function buildLiveAnalyseResponse(
     ].filter((x): x is string => Boolean(x));
   }
   if (bundle.india_api?.ok) {
+    const snap = bundle.india_api.financial_snapshot;
     fieldContributions.indianapi_in = [
       bundle.india_api.nse_price !== null ? "nse_price" : null,
       bundle.india_api.bse_price !== null ? "bse_price" : null,
+      bundle.india_api.week_52_high !== null ? "week_52_high" : null,
+      bundle.india_api.week_52_low !== null ? "week_52_low" : null,
       bundle.india_api.analyst_consensus ? "analyst_consensus" : null,
       bundle.india_api.peer_names.length > 0 ? `peer_names(${bundle.india_api.peer_names.length})` : null,
       bundle.india_api.recent_news.length > 0 ? `recent_news(${bundle.india_api.recent_news.length})` : null,
+      (bundle.india_api.corporate_events?.length ?? 0) > 0
+        ? `corporate_events(${bundle.india_api.corporate_events!.length})`
+        : null,
+      snap?.pe_ratio !== null && snap?.pe_ratio !== undefined ? "pe_ratio" : null,
+      snap?.roe_pct !== null && snap?.roe_pct !== undefined ? "roe_pct" : null,
+      snap?.promoter_holding_pct !== null && snap?.promoter_holding_pct !== undefined
+        ? "shareholding"
+        : null,
     ].filter((x): x is string => Boolean(x));
   }
   if (aiContextAudit.status === "succeeded") {
@@ -3871,7 +4105,11 @@ export async function buildLiveAnalyseResponse(
   const resolvedResearchMode: ResearchBudgetMode =
     options.researchMode ?? "detailed_dsp_analysis";
   const agentAssetClass: AgentAssetClassScope =
-    assetClass === "bank_nbfc" || assetClass === "reit_invit" || assetClass === "mutual_fund"
+    assetClass === "bank_nbfc" ||
+    assetClass === "reit_invit" ||
+    assetClass === "mutual_fund" ||
+    assetClass === "etf" ||
+    assetClass === "fixed_income"
       ? assetClass
       : "equity";
   const liveAgentInputs: LivePipelineAgentInputs = {
@@ -3903,8 +4141,17 @@ export async function buildLiveAnalyseResponse(
       research_mode: resolvedResearchMode,
       runtime_inputs: { livePipeline: liveAgentInputs },
     },
-    budgetLimits: resolveExecutionBudget(resolvedResearchMode),
+    budgetLimits: defaultAgentControlPlane.resolveBudget(resolvedResearchMode),
   });
+
+  const totalAiTokens = agentRun.results.reduce(
+    (sum, r) => sum + (r.estimated_tokens ?? 0),
+    0,
+  );
+  const totalAiCostInr =
+    Math.round(
+      agentRun.results.reduce((sum, r) => sum + (r.estimated_cost_inr ?? 0), 0) * 10_000,
+    ) / 10_000;
 
   const agentOrchestrationSummary = {
     run_id: agentRun.run_id,
@@ -3913,8 +4160,11 @@ export async function buildLiveAnalyseResponse(
     partial_completion: agentRun.partial_completion,
     verification: agentRun.verification,
     budget_usage: agentRun.budget_usage,
+    total_ai_tokens: totalAiTokens,
+    total_ai_cost_inr: totalAiCostInr,
     evidence_keys: agentRun.evidence_keys,
     specialist_outputs: {
+      historical_returns: agentRun.evidence_snapshot.historical_returns ?? null,
       reverse_dcf: agentRun.evidence_snapshot.reverse_dcf ?? null,
       buffett_analysis: agentRun.evidence_snapshot.buffett_analysis ?? null,
       contrarian_red_team: agentRun.evidence_snapshot.contrarian_red_team ?? null,
@@ -3923,14 +4173,203 @@ export async function buildLiveAnalyseResponse(
       industry_structure: agentRun.evidence_snapshot.industry_structure ?? null,
       competitor_benchmark: agentRun.evidence_snapshot.competitor_benchmark ?? null,
       macro_regulatory_profile: agentRun.evidence_snapshot.macro_regulatory_profile ?? null,
+      investment_decision: agentRun.evidence_snapshot.investment_decision ?? null,
       report_sections_17: agentRun.evidence_snapshot.report_sections_17 ?? null,
       independent_financial_audit: agentRun.evidence_snapshot.independent_financial_audit ?? null,
       fact_check_report: agentRun.evidence_snapshot.fact_check_report ?? null,
       final_qa_attestation: agentRun.evidence_snapshot.final_qa_attestation ?? null,
       website_monitoring_snapshot: agentRun.evidence_snapshot.website_monitoring_snapshot ?? null,
+      etf_tracking_analysis: agentRun.evidence_snapshot.etf_tracking_analysis ?? null,
+      fixed_income_analysis: agentRun.evidence_snapshot.fixed_income_analysis ?? null,
+      gsec_yield_curve: agentRun.evidence_snapshot.gsec_yield_curve ?? null,
+      international_equity_profile: agentRun.evidence_snapshot.international_equity_profile ?? null,
+      mf_overlap_assessment: agentRun.evidence_snapshot.mf_overlap_assessment ?? null,
+      ai_cost_report: agentRun.evidence_snapshot.ai_cost_report ?? null,
+      api_health_report: agentRun.evidence_snapshot.api_health_report ?? null,
+      data_freshness_audit: agentRun.evidence_snapshot.data_freshness_audit ?? null,
+      error_diagnostics_report: agentRun.evidence_snapshot.error_diagnostics_report ?? null,
+      website_qa_report: agentRun.evidence_snapshot.website_qa_report ?? null,
+      security_privacy_audit: agentRun.evidence_snapshot.security_privacy_audit ?? null,
+      plain_language_explanation: agentRun.evidence_snapshot.plain_language_explanation ?? null,
+      portfolio_sizing_guidance: agentRun.evidence_snapshot.portfolio_sizing_guidance ?? null,
+      field_provider_reconciliation: agentRun.evidence_snapshot.field_provider_reconciliation ?? null,
     },
     results: agentRun.results,
   };
+
+  const indiaApiFieldMatrix = buildIndiaApiFieldUtilizationMatrix(
+    bundle.identity.symbol,
+    bundle.india_api ?? null,
+  );
+
+  const iaSnap = bundle.india_api?.financial_snapshot ?? null;
+  const indiaApiObs: MetricObservationMap = {
+    equity_value: iaSnap?.market_cap_cr ?? null,
+  };
+
+  const independentObs: MetricObservationMap = latestAnnualPeriod
+    ? {
+        revenue: latestAnnualPeriod.income_statement.revenue,
+        operating_profit: latestAnnualPeriod.income_statement.operating_profit,
+        net_profit: latestAnnualPeriod.income_statement.net_income,
+        total_assets: latestAnnualPeriod.balance_sheet.total_assets,
+        total_liabilities: latestAnnualPeriod.balance_sheet.total_liabilities,
+        shareholder_equity: latestAnnualPeriod.balance_sheet.total_equity,
+        total_debt: latestAnnualPeriod.balance_sheet.total_debt,
+        cash_and_equivalents: latestAnnualPeriod.balance_sheet.cash_and_equivalents,
+        liquid_investments: latestAnnualPeriod.balance_sheet.liquid_investments,
+        operating_cash_flow: latestAnnualPeriod.cash_flow.operating_cash_flow,
+        investing_cash_flow: latestAnnualPeriod.cash_flow.investing_cash_flow,
+        financing_cash_flow: latestAnnualPeriod.cash_flow.financing_cash_flow,
+        gross_capex: latestAnnualPeriod.cash_flow.gross_capex,
+        net_capex: latestAnnualPeriod.cash_flow.net_capex,
+        eps: latestAnnualPeriod.income_statement.eps,
+        interest_expense: latestAnnualPeriod.income_statement.interest_expense,
+        equity_value: bundle.market.market_cap_cr,
+      }
+    : {};
+
+  const approvedForSymbol = defaultGovernedEvidenceService
+    .listQueue(bundle.identity.symbol)
+    .some((q) => q.release.status === "approved" && q.release.permissions.valuation);
+
+  const financialReconciliation = reconcileFinancialEvidence({
+    symbol: bundle.identity.symbol,
+    periodLabel: latestAnnualPeriod?.period_label ?? "Unavailable",
+    periodType: latestAnnualPeriod?.period_type ?? "annual",
+    consolidationBasis:
+      bundle.identity.reporting_basis === "standalone" ? "standalone" : "consolidated",
+    indiaApiMetrics: indiaApiObs,
+    independentMetrics: independentObs,
+    independentEvidenceApproved: approvedForSymbol,
+  });
+
+  const availableSectionKeys = new Set<string>();
+  if (bundle.identity.company_name) availableSectionKeys.add("company_identity");
+  if (bundle.identity.sector || bundle.identity.industry) availableSectionKeys.add("sector_classification");
+  if (bundle.market.current_price !== null) availableSectionKeys.add("market_quote");
+  if (latestAnnualPeriod?.income_statement.revenue !== null) availableSectionKeys.add("annual_income_statement");
+  if (metrics.revenue_cagr_5y_pct !== null || metrics.revenue_cagr_3y_pct !== null) availableSectionKeys.add("revenue_cagr");
+  if (metrics.profit_cagr_5y_pct !== null || metrics.profit_cagr_3y_pct !== null) availableSectionKeys.add("profit_cagr");
+  if (bundle.quarterly_results.length > 0) {
+    availableSectionKeys.add("quarterly_results");
+    availableSectionKeys.add("quarterly_margin_trend");
+  }
+  if (metrics.operating_margin_pct !== null) availableSectionKeys.add("operating_margin");
+  if (metrics.roe_pct !== null) availableSectionKeys.add("roe");
+  if (metrics.roce_pct !== null) availableSectionKeys.add("roce");
+  if (metrics.roe_pct !== null || metrics.operating_margin_pct !== null) availableSectionKeys.add("profitability_returns");
+  if (latestAnnualPeriod?.balance_sheet.total_assets !== null) availableSectionKeys.add("balance_sheet");
+  if (latestAnnualPeriod?.balance_sheet.total_debt !== null) availableSectionKeys.add("total_debt");
+  if (latestAnnualPeriod?.balance_sheet.cash_and_equivalents !== null) availableSectionKeys.add("cash_and_equivalents");
+  if (latestAnnualPeriod?.cash_flow.operating_cash_flow !== null) {
+    availableSectionKeys.add("cash_flow_statement");
+    availableSectionKeys.add("operating_cash_flow");
+  }
+  if (latestAnnualPeriod?.cash_flow.gross_capex !== null) availableSectionKeys.add("gross_capex");
+  if (bundle.efficiency_ratios.length > 0) {
+    availableSectionKeys.add("working_capital");
+    availableSectionKeys.add("efficiency_ratios");
+  }
+  if (bundle.shareholding.length > 0 || iaSnap?.promoter_holding_pct !== null) {
+    availableSectionKeys.add("shareholding_pattern");
+  }
+  if (docAnalysis && docAnalysis.documents_analyzed > 0) availableSectionKeys.add("primary_documents");
+  if ((bundle.peer_comparison?.peers?.length ?? 0) > 0 || (bundle.india_api?.peer_names?.length ?? 0) > 0) {
+    availableSectionKeys.add("peer_comparison");
+  }
+  if (bundle.historical_market?.ok) {
+    availableSectionKeys.add("historical_prices");
+    if (bundle.historical_market.risk_metrics?.statistical_beta?.raw_beta !== null) {
+      availableSectionKeys.add("statistical_beta");
+    }
+  }
+  if (bundle.india_api?.analyst_consensus) availableSectionKeys.add("analyst_consensus");
+  if (valuation.intrinsic_value_per_share !== null) {
+    availableSectionKeys.add("valuation_model");
+    availableSectionKeys.add("cost_of_capital");
+  }
+  if ((valuation.breakdown?.sensitivity_matrix?.length ?? 0) > 0) {
+    availableSectionKeys.add("sensitivity_matrix");
+  }
+  if (citations.length > 0) availableSectionKeys.add("citations");
+  availableSectionKeys.add("reconciliation_report");
+  if (financialHealthScore !== null) availableSectionKeys.add("financial_health_score");
+
+  const seventeenSectionMatrix = buildSeventeenSectionAuditMatrix({
+    symbol: bundle.identity.symbol,
+    assetClass: bundle.identity.asset_class,
+    availableKeys: availableSectionKeys,
+    sources: activeProviders,
+    aiEnriched: aiContextAudit.status === "succeeded",
+    reconciliation: financialReconciliation,
+  });
+
+  const calculationsSucceeded: string[] = [];
+  const calculationsUnavailable: string[] = [];
+  const trackCalc = (label: string, val: unknown) => {
+    if (val !== null && val !== undefined) calculationsSucceeded.push(label);
+    else calculationsUnavailable.push(label);
+  };
+  trackCalc("Financial Health Score (0–100)", financialHealthScore);
+  trackCalc("Business Quality Score", businessQualityScore);
+  trackCalc("ROE %", metrics.roe_pct);
+  trackCalc("ROCE %", metrics.roce_pct);
+  trackCalc("Operating Margin %", metrics.operating_margin_pct);
+  trackCalc("Intrinsic Valuation", valuation.intrinsic_value_per_share);
+  trackCalc("Margin of Safety", valuation.margin_of_safety);
+
+  recordSecurityDiagnosticDossier({
+    symbol: bundle.identity.symbol,
+    company_name: bundle.identity.company_name,
+    asset_class: bundle.identity.asset_class,
+    analysis_id: analysisId,
+    recorded_at: new Date().toISOString(),
+    requested_domains: (bundle.field_provider_routing?.routes ?? []).map((r) => r.domain),
+    providers_responded: activeProviders,
+    india_api_field_matrix: indiaApiFieldMatrix,
+    financial_reconciliation: financialReconciliation,
+    seventeen_section_matrix: seventeenSectionMatrix,
+    documents_discovered_count: docAnalysis?.documents.length ?? 0,
+    documents_verified_count: docAnalysis?.documents_analyzed ?? 0,
+    document_titles: (docAnalysis?.documents ?? []).map((d) => ({
+      title: d.title,
+      status: d.status,
+      agency_or_source: d.agency_or_source,
+    })),
+    agents_executed_count: agentRun.results.length,
+    agents_succeeded_count: agentRun.results.filter((r) => r.status === "succeeded").length,
+    agents_failed_or_blocked: agentRun.results
+      .filter((r) => r.status === "failed" || r.status === "blocked" || r.status === "budget_blocked")
+      .map((r) => ({
+        code: r.code,
+        agent_id: r.agent_id,
+        status: r.status,
+        reason: r.reason ?? null,
+      })),
+    calculations_succeeded: calculationsSucceeded,
+    calculations_unavailable: calculationsUnavailable,
+    evidence_audit: {
+      received_count: evidenceAudit.received_count,
+      retained_count: evidenceAudit.retained_count,
+      rejected_count: evidenceAudit.rejected_count,
+      rejections: evidenceAudit.rejections,
+    },
+    python_engine_executed: pythonEngineExecution.executed,
+    execution_layer: runtimeArchitecture.execution_layer,
+  });
+
+  const phase13Status = classifyPhase13RunStatus({
+    pythonProbeConnected: Boolean(pyStatus?.connected),
+    pythonExecution: pythonEngineExecution,
+    reconciliationOverallStatus: financialReconciliation.overall_status,
+    valuationPermitted:
+      financialReconciliation.permissions.valuation &&
+      Boolean(pythonEngineExecution.python_authority_verified),
+    reportComplete:
+      seventeenSectionMatrix.unavailable_sections === 0 &&
+      seventeenSectionMatrix.verified_sections >= 14,
+  });
 
   return {
     ok: bundle.ok,
@@ -3950,10 +4389,21 @@ export async function buildLiveAnalyseResponse(
       analysis_id: analysisId,
       audit_reference: analysisId,
       provenance_persisted: false,
-      runtime_architecture: runtimeArchitecture,
+      phase13_status: phase13Status,
+      runtime_architecture: {
+        ...runtimeArchitecture,
+        backend_status_code: phase13Status.status_code,
+        python_authority_verified: phase13Status.python_authority_verified,
+      },
+      python_engine_execution: pythonEngineExecution,
       provider_diagnostics: providerDiagnostics,
+      india_api_field_matrix: indiaApiFieldMatrix,
+      financial_reconciliation: financialReconciliation,
+      seventeen_section_matrix: seventeenSectionMatrix,
       identity: bundle.identity,
       market: bundle.market,
+      historical_market: bundle.historical_market ?? null,
+      field_provider_routing: bundle.field_provider_routing ?? null,
       computed_metrics: metrics,
       sector_metrics: sectorMetrics,
       efficiency_ratios: bundle.efficiency_ratios,

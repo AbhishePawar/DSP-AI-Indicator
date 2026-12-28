@@ -16,6 +16,7 @@
  */
 
 import type {
+  AgentActivityClass,
   AgentAssetClassScope,
   AgentDescriptor,
   AgentDomain,
@@ -71,19 +72,20 @@ export const FIFTY_FOUR_AGENT_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
   {
     code: "A03",
     id: "indiaapi_enrichment_adapter",
-    name: "IndiaAPI Secondary Enrichment Collector",
-    responsibility: "IndiaAPI live quote, peer, shareholding & recent news enrichment",
+    name: "Primary Indian Financial Data Collector (IndiaAPI)",
+    responsibility: "Primary Indian financial provider: market quotes, historical prices, statements, balance sheet, cash flow, ratios, shareholding, peers, corporate events & news",
     domain: "data_acquisition",
     execution_mode: "provider_adapter",
     implementation_status: "active_adapter",
+    activity_class: "external_collector",
     backing_module: "indiaApiAdapter.ts",
-    executable_function: "fetchIndiaApiEnrichment / getIndiaApiStatus",
-    actual_data_provider: "stock.indianapi.in (requires INDIANAPI_API_KEY)",
-    permitted_tools: ["https_fetch_indiaapi", "cooldown_circuit_breaker"],
+    executable_function: "fetchIndiaApiEnrichment / fetchIndiaApiHistoricalPrices / buildFieldLevelProviderRouting",
+    actual_data_provider: "stock.indianapi.in (Primary Indian provider; requires INDIANAPI_API_KEY)",
+    permitted_tools: ["https_fetch_indiaapi", "cooldown_circuit_breaker", "field_provider_router"],
     depends_on: ["symbol_identity_resolver"],
     required_evidence_keys: ["identity"],
     produced_evidence_keys: ["indiaapi_enrichment"],
-    asset_classes: ["equity", "bank_nbfc", "reit_invit"],
+    asset_classes: ["equity", "bank_nbfc", "reit_invit", "etf"],
     uses_llm: false,
   },
   {
@@ -94,6 +96,7 @@ export const FIFTY_FOUR_AGENT_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
     domain: "data_acquisition",
     execution_mode: "provider_adapter",
     implementation_status: "active_adapter",
+    activity_class: "external_collector",
     backing_module: "liveFinancialData.ts",
     executable_function: "fetchLiveFinancialBundle (SEC EDGAR adapter)",
     actual_data_provider: "data.sec.gov (SEC EDGAR XBRL)",
@@ -112,6 +115,7 @@ export const FIFTY_FOUR_AGENT_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
     domain: "data_acquisition",
     execution_mode: "provider_adapter",
     implementation_status: "active_adapter",
+    activity_class: "external_collector",
     backing_module: "liveFinancialData.ts",
     executable_function: "fetchLiveFinancialBundle (MFAPI adapter)",
     actual_data_provider: "api.mfapi.in (AMFI NAV)",
@@ -119,25 +123,26 @@ export const FIFTY_FOUR_AGENT_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
     depends_on: ["symbol_identity_resolver"],
     required_evidence_keys: ["identity"],
     produced_evidence_keys: ["mf_nav_series"],
-    asset_classes: ["mutual_fund"],
+    asset_classes: ["mutual_fund", "fixed_income"],
     uses_llm: false,
   },
   {
     code: "A06",
     id: "historical_price_benchmark_adapter",
-    name: "Historical Price & Benchmark Return Collector",
-    responsibility: "Multi-source financial research: historical daily equity & index price series for OLS beta",
+    name: "Historical Market Data & Statistical Risk Collector",
+    responsibility: "Corporate-action-adjusted daily equity/ETF & benchmark (^NSEI/^GSPC) price series for OLS beta, volatility, drawdown & Sharpe",
     domain: "data_acquisition",
     execution_mode: "provider_adapter",
-    implementation_status: "ready_slot",
-    backing_module: "valuationReconciliation.ts",
-    executable_function: "computeAlignedReturns (awaiting licensed daily history feed)",
-    actual_data_provider: "Not configured (requires historical price feed / Python backend)",
-    permitted_tools: ["historical_series_aligner"],
+    implementation_status: "active_adapter",
+    activity_class: "external_collector",
+    backing_module: "historicalMarketData.ts",
+    executable_function: "fetchHistoricalMarketRiskBundle / computeHistoricalRiskAnalytics",
+    actual_data_provider: "IndiaAPI /historical_data (primary when configured) + Yahoo Finance v8 adjusted chart API (live fallback)",
+    permitted_tools: ["https_fetch_indiaapi", "https_fetch_yahoo_v8", "historical_series_aligner", "ols_beta_engine"],
     depends_on: ["symbol_identity_resolver"],
     required_evidence_keys: ["identity"],
     produced_evidence_keys: ["historical_returns"],
-    asset_classes: ["equity", "bank_nbfc", "reit_invit"],
+    asset_classes: ["equity", "bank_nbfc", "reit_invit", "etf"],
     uses_llm: false,
   },
   {
@@ -1034,6 +1039,334 @@ export const FIFTY_FOUR_AGENT_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
 ];
 
 // ---------------------------------------------------------------------------
+// 1B. Extended Specialist & Control-Plane Coverage (A55–A68, Phase 12D.6)
+// Zero extra LLM calls — lightweight deterministic, verifier & monitoring agents.
+// ---------------------------------------------------------------------------
+
+export const EXTENDED_SPECIALIST_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
+  {
+    code: "A55",
+    id: "etf_tracking_analyst",
+    name: "ETF Structure & Benchmark Tracking Difference Analyst",
+    responsibility: "ETF analysis: annualized return vs benchmark, tracking difference, tracking error, liquidity range & Sharpe",
+    domain: "sector_specialists",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "original_analysis",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeEtfTrackingAgent",
+    actual_data_provider: "Yahoo Finance v8 / IndiaAPI adjusted ETF & benchmark closes",
+    permitted_tools: ["historical_series_aligner", "tracking_error_engine"],
+    depends_on: ["historical_price_benchmark_adapter"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["etf_tracking_analysis"],
+    asset_classes: ["etf"],
+    uses_llm: false,
+  },
+  {
+    code: "A56",
+    id: "fixed_income_bond_analyst",
+    name: "Fixed-Income & Corporate Bond Credit Yield Analyst",
+    responsibility: "Fixed-income & corporate bond analysis: credit rating quality, duration/yield proxy, debt service coverage & refinancing risk",
+    domain: "sector_specialists",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "original_analysis",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeFixedIncomeBondAgent",
+    actual_data_provider: "AMFI debt/gilt NAV + CRISIL/CARE/ICRA rating documents + issuer debt profile",
+    permitted_tools: ["credit_spread_analyzer", "debt_coverage_engine"],
+    depends_on: ["statement_normalizer"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["fixed_income_analysis"],
+    asset_classes: ["fixed_income", "mutual_fund", "reit_invit", "bank_nbfc"],
+    uses_llm: false,
+  },
+  {
+    code: "A57",
+    id: "gsec_yield_curve_analyst",
+    name: "Government Securities & Sovereign Yield Curve Analyst",
+    responsibility: "Government securities analysis: sovereign 10Y G-Sec / US Treasury benchmark, real yield & duration sensitivity",
+    domain: "sector_specialists",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "original_analysis",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeGsecYieldCurveAgent",
+    actual_data_provider: "Sovereign yield benchmarks + AMFI Gilt NAV series",
+    permitted_tools: ["sovereign_yield_engine"],
+    depends_on: ["macroeconomic_regulatory_researcher"],
+    required_evidence_keys: ["macro_regulatory_profile"],
+    produced_evidence_keys: ["gsec_yield_curve"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A58",
+    id: "international_equities_analyst",
+    name: "International Equities & Cross-Border FX Analyst",
+    responsibility: "International equities: US-GAAP accounting normalization, USD currency risk, S&P 500 beta & cross-border comparability",
+    domain: "sector_specialists",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "original_analysis",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeInternationalEquitiesAgent",
+    actual_data_provider: "SEC EDGAR XBRL + Yahoo Finance v8 USD market series",
+    permitted_tools: ["us_gaap_comparability_engine"],
+    depends_on: ["statement_normalizer"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["international_equity_profile"],
+    asset_classes: ["equity"],
+    uses_llm: false,
+  },
+  {
+    code: "A59",
+    id: "mf_portfolio_overlap_analyst",
+    name: "Mutual Fund Category Concentration & Overlap Analyst",
+    responsibility: "Mutual fund analysis: category benchmark alignment, style concentration, rolling drawdown & overlap risk disclosures",
+    domain: "sector_specialists",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "original_analysis",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeMfPortfolioOverlapAgent",
+    actual_data_provider: "AMFI MFAPI scheme metadata & NAV series",
+    permitted_tools: ["mf_overlap_disclosure_engine"],
+    depends_on: ["mutual_fund_nav_risk_specialist"],
+    required_evidence_keys: ["mf_risk_metrics"],
+    produced_evidence_keys: ["mf_overlap_assessment"],
+    asset_classes: ["mutual_fund"],
+    uses_llm: false,
+  },
+  {
+    code: "A60",
+    id: "ai_cost_optimizer",
+    name: "AI Token & Cost Optimization Controller",
+    responsibility: "AI cost optimization: tracks LLM call discipline (strictly batched), token estimate & INR cost per research report",
+    domain: "verification_compliance",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "monitoring_control",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeAiCostOptimizerAgent",
+    actual_data_provider: "Gemini AI context audit & ExecutionBudgetController",
+    permitted_tools: ["token_cost_estimator"],
+    depends_on: ["batched_narrative_synthesizer"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["ai_cost_report"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A61",
+    id: "api_health_monitor",
+    name: "External API Availability & Rate-Limit Monitor",
+    responsibility: "API monitoring: evaluates live HTTP availability, latency, cooldowns & fallback activation across all external providers",
+    domain: "verification_compliance",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "monitoring_control",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeApiHealthMonitorAgent",
+    actual_data_provider: "ProviderDiagnosticsSnapshot & IndiaAPI/Python status probes",
+    permitted_tools: ["provider_health_auditor"],
+    depends_on: ["symbol_identity_resolver"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["api_health_report"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A62",
+    id: "data_freshness_auditor",
+    name: "Financial Data Freshness & Staleness Auditor",
+    responsibility: "Financial data freshness: verifies quote timestamp, latest fiscal period age, cache status & stale-data warnings",
+    domain: "verification_compliance",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "independent_verifier",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeDataFreshnessAuditorAgent",
+    actual_data_provider: "LiveFinancialBundle timestamps & fiscal period dates",
+    permitted_tools: ["freshness_staleness_checker"],
+    depends_on: ["statement_normalizer"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["data_freshness_audit"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A63",
+    id: "app_error_diagnostics_agent",
+    name: "Application Error & Pipeline Exception Diagnostician",
+    responsibility: "Application error diagnosis: classifies upstream provider failures, missing feeds & partial completion root causes",
+    domain: "verification_compliance",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "monitoring_control",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeAppErrorDiagnosticsAgent",
+    actual_data_provider: "Pipeline limitations, provider diagnostics & evidence rejections",
+    permitted_tools: ["pipeline_error_classifier"],
+    depends_on: ["evidence_reconciliation_auditor"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["error_diagnostics_report"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A64",
+    id: "website_qa_monitor",
+    name: "Website Quality Assurance & Payload Contract Monitor",
+    responsibility: "Website QA: verifies frontend-required payload fields, zero NaN/undefined leaks & non-empty display contracts",
+    domain: "verification_compliance",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "independent_verifier",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeWebsiteQaMonitorAgent",
+    actual_data_provider: "17-section report payload & scoring audit",
+    permitted_tools: ["payload_contract_verifier"],
+    depends_on: ["seventeen_section_report_assembler"],
+    required_evidence_keys: ["report_sections_17"],
+    produced_evidence_keys: ["website_qa_report"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A65",
+    id: "security_privacy_auditor",
+    name: "Security, Privacy & Secret-Boundary Compliance Auditor",
+    responsibility: "Security & privacy monitoring: verifies zero API key/secret leakage in outputs, SSRF allowlist & fail-closed admin boundaries",
+    domain: "verification_compliance",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "independent_verifier",
+    mandatory: true,
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeSecurityPrivacyAuditorAgent",
+    actual_data_provider: "Serialized citations, diagnostics & provenance boundaries",
+    permitted_tools: ["secret_redaction_scanner", "ssrf_policy_checker"],
+    depends_on: ["evidence_matrix_citation_builder"],
+    required_evidence_keys: ["section_17_matrix"],
+    produced_evidence_keys: ["security_privacy_audit"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A66",
+    id: "financial_explanation_agent",
+    name: "Plain-Language Financial Explanation Synthesizer",
+    responsibility: "Financial explanation: translates deterministic valuation, cash-flow, beta & risk findings into transparent investor takeaways",
+    domain: "synthesis_reporting",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "qualitative_synthesizer",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executeFinancialExplanationAgent",
+    actual_data_provider: "Locked valuation, Reverse DCF, Buffett & Contrarian evidence",
+    permitted_tools: ["plain_language_explainer"],
+    depends_on: ["investment_committee_aggregator"],
+    required_evidence_keys: ["committee_verdict"],
+    produced_evidence_keys: ["plain_language_explanation"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A67",
+    id: "portfolio_level_analyst",
+    name: "Portfolio-Level Sizing, Correlation & Concentration Analyst",
+    responsibility: "Portfolio-level analysis: single-name position-sizing guidance, beta/volatility risk budget & diversification role",
+    domain: "risk_forensics",
+    execution_mode: "deterministic_engine",
+    implementation_status: "active_engine",
+    activity_class: "original_analysis",
+    backing_module: "agents/specialists.ts",
+    executable_function: "executePortfolioLevelAgent",
+    actual_data_provider: "Historical volatility, OLS beta, drawdown & balance-sheet risk tier",
+    permitted_tools: ["portfolio_risk_budget_engine"],
+    depends_on: ["comprehensive_risk_profiler"],
+    required_evidence_keys: ["risk_profile"],
+    produced_evidence_keys: ["portfolio_sizing_guidance"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+  {
+    code: "A68",
+    id: "provider_reconciliation_auditor",
+    name: "Field-Level Multi-Provider Routing & Reconciliation Auditor",
+    responsibility: "Provider reconciliation: audits all 12 financial domains for IndiaAPI primary vs Screener/Yahoo/SEC fallback coverage",
+    domain: "data_acquisition",
+    execution_mode: "verifier",
+    implementation_status: "active_engine",
+    activity_class: "independent_verifier",
+    backing_module: "indiaApiAdapter.ts",
+    executable_function: "buildFieldLevelProviderRouting / executeProviderReconciliationAgent",
+    actual_data_provider: "FieldLevelProviderRoutingReport across all active sources",
+    permitted_tools: ["field_provider_router"],
+    depends_on: ["symbol_identity_resolver"],
+    required_evidence_keys: ["identity"],
+    produced_evidence_keys: ["field_provider_reconciliation"],
+    asset_classes: ["all"],
+    uses_llm: false,
+  },
+];
+
+export const INSTITUTIONAL_AGENT_CATALOGUE: ReadonlyArray<AgentDescriptor> = [
+  ...FIFTY_FOUR_AGENT_CATALOGUE,
+  ...EXTENDED_SPECIALIST_CATALOGUE,
+];
+
+/**
+ * Mandatory financial, evidence, audit, and security agents that CANNOT be disabled
+ * via the Admin Control Plane (fail-safe governance protection).
+ */
+export const MANDATORY_AGENT_IDS = new Set<string>([
+  "symbol_identity_resolver",
+  "statement_normalizer",
+  "evidence_reconciliation_auditor",
+  "fcf_capex_reconciler",
+  "two_stage_dcf_modeler",
+  "asset_class_valuation_modeler",
+  "investment_committee_aggregator",
+  "independent_financial_auditor",
+  "fact_checking_citation_verifier",
+  "mandatory_coverage_gate_verifier",
+  "final_report_quality_assurance",
+  "security_privacy_auditor",
+]);
+
+export function inferAgentActivityClass(desc: AgentDescriptor): AgentActivityClass {
+  if (desc.activity_class) return desc.activity_class;
+  if (desc.execution_mode === "provider_adapter") return "external_collector";
+  if (desc.execution_mode === "document_parser") return "document_extractor";
+  if (desc.execution_mode === "batched_llm_synthesis") return "qualitative_synthesizer";
+  if (desc.execution_mode === "verifier") {
+    return desc.id.includes("monitor") || desc.id.includes("cost") || desc.id.includes("diagnostics")
+      ? "monitoring_control"
+      : "independent_verifier";
+  }
+  if (
+    [
+      "reverse_dcf_expectations_modeler",
+      "buffett_owner_earnings_analyst",
+      "contrarian_red_team_analyst",
+      "relative_peer_multiples_modeler",
+      "forensic_accounting_screener",
+      "industry_structure_researcher",
+      "competitor_benchmarking_analyst",
+      "economic_moat_evaluator",
+      "management_capital_allocation_assessor",
+      "corporate_governance_assessor",
+    ].includes(desc.id)
+  ) {
+    return "original_analysis";
+  }
+  return "deterministic_engine";
+}
+
+// ---------------------------------------------------------------------------
 // 2. Agent Registry
 // ---------------------------------------------------------------------------
 
@@ -1041,9 +1374,13 @@ export class AgentRegistry {
   private readonly descriptors = new Map<string, AgentDescriptor>();
   private readonly implementations = new Map<string, StandardAgent>();
 
-  constructor(initialCatalogue: ReadonlyArray<AgentDescriptor> = FIFTY_FOUR_AGENT_CATALOGUE) {
+  constructor(initialCatalogue: ReadonlyArray<AgentDescriptor> = INSTITUTIONAL_AGENT_CATALOGUE) {
     for (const d of initialCatalogue) {
-      this.descriptors.set(d.id, d);
+      this.descriptors.set(d.id, {
+        ...d,
+        activity_class: inferAgentActivityClass(d),
+        mandatory: d.mandatory ?? MANDATORY_AGENT_IDS.has(d.id),
+      });
     }
   }
 
@@ -1121,8 +1458,10 @@ export class AgentRegistry {
 export type ProviderRouteDecision = {
   asset_class: AgentAssetClassScope;
   primary_backend: "python_fastapi" | "nextjs_live_adapter";
-  primary_data_provider: "screener_in" | "sec_edgar" | "mfapi_amfi";
-  secondary_enrichment: "indianapi_in" | "none";
+  configured_primary_provider: "indianapi_in" | "sec_edgar" | "mfapi_amfi";
+  primary_data_provider: "indianapi_in" | "screener_in" | "sec_edgar" | "mfapi_amfi" | "yahoo_finance_v8";
+  secondary_enrichment: "screener_in" | "yahoo_finance_v8" | "indianapi_in" | "none";
+  historical_price_provider: "indianapi_in" | "yahoo_finance_v8" | "mfapi_amfi";
   document_extractors: Array<"crisil_html" | "care_pdf" | "icra_pdf_or_html" | "bse_pdf">;
   fallback_activated: boolean;
   fallback_reasons: string[];
@@ -1140,31 +1479,59 @@ export class ProviderRouter {
       assetClass === "equity" &&
       typeof exchange === "string" &&
       /^(NASDAQ|NYSE|AMEX|US)$/i.test(exchange.trim());
+    const isMfOrDebt = assetClass === "mutual_fund" || assetClass === "fixed_income";
 
     const fallbackReasons: string[] = [];
     if (!pythonBackendConnected) {
       fallbackReasons.push("Python FastAPI backend disconnected; routing to Next.js live adapter.");
     }
 
-    const primaryProvider: ProviderRouteDecision["primary_data_provider"] =
-      assetClass === "mutual_fund"
+    const configuredPrimary: ProviderRouteDecision["configured_primary_provider"] =
+      isMfOrDebt ? "mfapi_amfi" : isUs ? "sec_edgar" : "indianapi_in";
+
+    const wantsIndiaApi = !isUs && !isMfOrDebt;
+    if (wantsIndiaApi && !indiaApiConfigured) {
+      fallbackReasons.push(
+        "IndiaAPI is configured as Primary Indian Financial Provider, but INDIANAPI_API_KEY is not set; falling back transparently to Screener.in & Yahoo Finance v8.",
+      );
+    }
+
+    const actualPrimary: ProviderRouteDecision["primary_data_provider"] =
+      isMfOrDebt
         ? "mfapi_amfi"
         : isUs
           ? "sec_edgar"
-          : "screener_in";
+          : indiaApiConfigured
+            ? "indianapi_in"
+            : assetClass === "etf"
+              ? "yahoo_finance_v8"
+              : "screener_in";
 
-    const wantsIndiaApi = !isUs && assetClass !== "mutual_fund";
-    if (wantsIndiaApi && !indiaApiConfigured) {
-      fallbackReasons.push("INDIANAPI_API_KEY not configured; IndiaAPI enrichment inactive.");
-    }
+    const secondaryEnrichment: ProviderRouteDecision["secondary_enrichment"] =
+      isMfOrDebt
+        ? "none"
+        : isUs
+          ? "yahoo_finance_v8"
+          : indiaApiConfigured
+            ? "screener_in"
+            : "yahoo_finance_v8";
+
+    const historicalProvider: ProviderRouteDecision["historical_price_provider"] =
+      isMfOrDebt
+        ? "mfapi_amfi"
+        : !isUs && indiaApiConfigured
+          ? "indianapi_in"
+          : "yahoo_finance_v8";
 
     return {
       asset_class: assetClass,
       primary_backend: pythonBackendConnected ? "python_fastapi" : "nextjs_live_adapter",
-      primary_data_provider: primaryProvider,
-      secondary_enrichment: wantsIndiaApi && indiaApiConfigured ? "indianapi_in" : "none",
+      configured_primary_provider: configuredPrimary,
+      primary_data_provider: actualPrimary,
+      secondary_enrichment: secondaryEnrichment,
+      historical_price_provider: historicalProvider,
       document_extractors:
-        primaryProvider === "screener_in"
+        !isUs && !isMfOrDebt && assetClass !== "etf"
           ? ["crisil_html", "care_pdf", "icra_pdf_or_html", "bse_pdf"]
           : [],
       fallback_activated: fallbackReasons.length > 0,
@@ -1548,6 +1915,257 @@ export type OrchestratorExecutionResult = {
   evidence_snapshot: Record<string, unknown>;
 };
 
+// ---------------------------------------------------------------------------
+// 7B. Agent Control Plane (Admin Governance, Optional Toggles, Cost & Traces)
+// ---------------------------------------------------------------------------
+
+export type ModelRoutingConfig = {
+  narrative_model: string;
+  copilot_model: string;
+  thinking_level: "low" | "medium";
+  inr_per_usd: number;
+};
+
+export type AgentTelemetryStats = {
+  agent_id: string;
+  code: string;
+  total_executions: number;
+  succeeded: number;
+  blocked: number;
+  failed: number;
+  skipped: number;
+  total_elapsed_ms: number;
+  total_upstream_ms: number;
+  total_tokens: number;
+  total_cost_inr: number;
+  total_http_calls: number;
+  total_llm_calls: number;
+  evidence_keys_produced: number;
+  last_status: AgentTaskResult["status"] | "never_run";
+  last_provider: string | null;
+  last_success_at: string | null;
+  last_run_at: string | null;
+  last_reason: string | null;
+};
+
+export type SanitizedExecutionTrace = {
+  trace_id: string;
+  run_id: string;
+  symbol: string;
+  agent_id: string;
+  code: string;
+  status: AgentTaskResult["status"];
+  elapsed_ms: number;
+  upstream_stage_ms: number;
+  provider_used: string | null;
+  produced_keys: string[];
+  llm_calls_used: number;
+  http_calls_used: number;
+  estimated_tokens: number;
+  estimated_cost_inr: number;
+  reason: string | null;
+  recorded_at: string;
+};
+
+const ALLOWED_GEMINI_MODELS = new Set([
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-pro",
+  "gemini-3-flash-preview",
+  "gemini-3.1-pro-preview",
+  "gemini-2.0-flash",
+]);
+
+export class AgentControlPlane {
+  private readonly disabledOptionalAgents = new Set<string>();
+  private readonly stats = new Map<string, AgentTelemetryStats>();
+  private readonly traces: SanitizedExecutionTrace[] = [];
+  private modelRouting: ModelRoutingConfig = {
+    narrative_model: "gemini-2.5-flash",
+    copilot_model: "gemini-2.5-flash",
+    thinking_level: "low",
+    inr_per_usd: 84,
+  };
+  private readonly budgetOverrides = new Map<ResearchBudgetMode, ExecutionBudgetLimits>();
+
+  isAgentEnabled(agentId: string): boolean {
+    if (MANDATORY_AGENT_IDS.has(agentId)) return true;
+    return !this.disabledOptionalAgents.has(agentId);
+  }
+
+  setAgentEnabled(
+    agentId: string,
+    enabled: boolean,
+    registry: AgentRegistry = defaultAgentRegistry,
+  ): { ok: boolean; error?: string; enabled: boolean } {
+    const desc = registry.getDescriptor(agentId);
+    if (!desc) {
+      return { ok: false, error: `Unknown agent_id '${agentId}'.`, enabled: false };
+    }
+    if (!enabled && (MANDATORY_AGENT_IDS.has(agentId) || desc.mandatory)) {
+      return {
+        ok: false,
+        error: `Mandatory financial/evidence validation agent '${desc.code} (${agentId})' cannot be disabled.`,
+        enabled: true,
+      };
+    }
+    if (enabled) {
+      this.disabledOptionalAgents.delete(agentId);
+    } else {
+      this.disabledOptionalAgents.add(agentId);
+    }
+    return { ok: true, enabled: this.isAgentEnabled(agentId) };
+  }
+
+  getModelRouting(): ModelRoutingConfig {
+    return { ...this.modelRouting };
+  }
+
+  updateModelRouting(patch: Partial<ModelRoutingConfig>): { ok: boolean; config: ModelRoutingConfig; error?: string } {
+    if (patch.narrative_model && !ALLOWED_GEMINI_MODELS.has(patch.narrative_model)) {
+      return { ok: false, config: this.getModelRouting(), error: `Unsupported narrative model '${patch.narrative_model}'.` };
+    }
+    if (patch.copilot_model && !ALLOWED_GEMINI_MODELS.has(patch.copilot_model)) {
+      return { ok: false, config: this.getModelRouting(), error: `Unsupported copilot model '${patch.copilot_model}'.` };
+    }
+    if (patch.thinking_level && patch.thinking_level !== "low" && patch.thinking_level !== "medium") {
+      return { ok: false, config: this.getModelRouting(), error: "thinking_level must be 'low' or 'medium'." };
+    }
+    this.modelRouting = {
+      ...this.modelRouting,
+      ...(patch.narrative_model ? { narrative_model: patch.narrative_model } : {}),
+      ...(patch.copilot_model ? { copilot_model: patch.copilot_model } : {}),
+      ...(patch.thinking_level ? { thinking_level: patch.thinking_level } : {}),
+    };
+    return { ok: true, config: this.getModelRouting() };
+  }
+
+  resolveBudget(mode?: ResearchBudgetMode | string | null): ExecutionBudgetLimits {
+    const base = resolveExecutionBudget(mode);
+    return this.budgetOverrides.get(base.mode) ?? base;
+  }
+
+  updateBudgetOverride(
+    mode: ResearchBudgetMode,
+    patch: Partial<Pick<ExecutionBudgetLimits, "max_wall_clock_ms" | "max_llm_calls" | "max_http_calls" | "max_pdf_bytes">>,
+  ): { ok: boolean; limits?: ExecutionBudgetLimits; error?: string } {
+    if (!(mode in RESEARCH_MODE_BUDGETS)) {
+      return { ok: false, error: `Unknown research mode '${mode}'.` };
+    }
+    const curr = this.resolveBudget(mode);
+    const nextLlm = patch.max_llm_calls ?? curr.max_llm_calls;
+    if (nextLlm < 0 || nextLlm > 4) {
+      return { ok: false, error: "max_llm_calls must be between 0 and 4 (multi-agent fanout strictly forbidden)." };
+    }
+    const nextWall = Math.min(180_000, Math.max(5_000, patch.max_wall_clock_ms ?? curr.max_wall_clock_ms));
+    const nextHttp = Math.min(60, Math.max(2, patch.max_http_calls ?? curr.max_http_calls));
+    const nextPdf = Math.min(25_000_000, Math.max(0, patch.max_pdf_bytes ?? curr.max_pdf_bytes));
+    const updated: ExecutionBudgetLimits = {
+      ...curr,
+      max_wall_clock_ms: nextWall,
+      max_llm_calls: nextLlm,
+      max_http_calls: nextHttp,
+      max_pdf_bytes: nextPdf,
+    };
+    this.budgetOverrides.set(mode, updated);
+    return { ok: true, limits: updated };
+  }
+
+  getAllBudgets(): Record<ResearchBudgetMode, ExecutionBudgetLimits> {
+    return {
+      simple_search: this.resolveBudget("simple_search"),
+      detailed_dsp_analysis: this.resolveBudget("detailed_dsp_analysis"),
+      deep_research: this.resolveBudget("deep_research"),
+      company_comparison: this.resolveBudget("company_comparison"),
+      portfolio_analysis: this.resolveBudget("portfolio_analysis"),
+    };
+  }
+
+  recordAgentResult(result: AgentTaskResult, symbol: string, runId: string): void {
+    const nowIso = new Date().toISOString();
+    const existing: AgentTelemetryStats = this.stats.get(result.agent_id) ?? {
+      agent_id: result.agent_id,
+      code: result.code,
+      total_executions: 0,
+      succeeded: 0,
+      blocked: 0,
+      failed: 0,
+      skipped: 0,
+      total_elapsed_ms: 0,
+      total_upstream_ms: 0,
+      total_tokens: 0,
+      total_cost_inr: 0,
+      total_http_calls: 0,
+      total_llm_calls: 0,
+      evidence_keys_produced: 0,
+      last_status: "never_run",
+      last_provider: null,
+      last_success_at: null,
+      last_run_at: null,
+      last_reason: null,
+    };
+
+    existing.total_executions += 1;
+    if (result.status === "succeeded") {
+      existing.succeeded += 1;
+      existing.last_success_at = nowIso;
+    } else if (result.status === "blocked" || result.status === "budget_blocked") {
+      existing.blocked += 1;
+    } else if (result.status === "failed") {
+      existing.failed += 1;
+    } else {
+      existing.skipped += 1;
+    }
+
+    existing.total_elapsed_ms += Math.max(0, result.elapsed_ms);
+    existing.total_upstream_ms += Math.max(0, result.upstream_stage_ms ?? 0);
+    existing.total_tokens += Math.max(0, result.estimated_tokens ?? 0);
+    existing.total_cost_inr = Math.round((existing.total_cost_inr + Math.max(0, result.estimated_cost_inr ?? 0)) * 10000) / 10000;
+    existing.total_http_calls += Math.max(0, result.http_calls_used);
+    existing.total_llm_calls += Math.max(0, result.llm_calls_used);
+    existing.evidence_keys_produced += result.produced_keys.length;
+    existing.last_status = result.status;
+    existing.last_provider = result.provider_used ?? existing.last_provider;
+    existing.last_run_at = nowIso;
+    existing.last_reason = result.reason ?? result.error ?? null;
+    this.stats.set(result.agent_id, existing);
+
+    this.traces.unshift({
+      trace_id: `${runId}:${result.code}`,
+      run_id: runId,
+      symbol,
+      agent_id: result.agent_id,
+      code: result.code,
+      status: result.status,
+      elapsed_ms: result.elapsed_ms,
+      upstream_stage_ms: result.upstream_stage_ms ?? 0,
+      provider_used: result.provider_used ?? null,
+      produced_keys: result.produced_keys,
+      llm_calls_used: result.llm_calls_used,
+      http_calls_used: result.http_calls_used,
+      estimated_tokens: result.estimated_tokens ?? 0,
+      estimated_cost_inr: result.estimated_cost_inr ?? 0,
+      reason: result.reason ?? result.error ?? null,
+      recorded_at: nowIso,
+    });
+    if (this.traces.length > 200) {
+      this.traces.length = 200;
+    }
+  }
+
+  getAgentStats(agentId: string): AgentTelemetryStats | null {
+    return this.stats.get(agentId) ?? null;
+  }
+
+  getRecentTraces(limit = 50): SanitizedExecutionTrace[] {
+    return this.traces.slice(0, Math.max(1, Math.min(limit, 200)));
+  }
+
+  getDisabledAgents(): string[] {
+    return Array.from(this.disabledOptionalAgents);
+  }
+}
+
 export class MasterResearchOrchestrator {
   private readonly dependencyManager = new TaskDependencyManager();
   private readonly verifier = new IndependentVerificationLayer();
@@ -1556,6 +2174,7 @@ export class MasterResearchOrchestrator {
     public readonly registry: AgentRegistry,
     public readonly monitor: AgentMonitoringService = new AgentMonitoringService(),
     public readonly providerRouter: ProviderRouter = new ProviderRouter(),
+    public readonly controlPlane: AgentControlPlane = defaultAgentControlPlane,
   ) {}
 
   async run(options: {
@@ -1567,7 +2186,7 @@ export class MasterResearchOrchestrator {
     const startedAtIso = new Date().toISOString();
     const store = options.store ?? new SharedFinancialEvidenceStore();
     const resolvedLimits =
-      options.budgetLimits ?? resolveExecutionBudget(options.context.research_mode);
+      options.budgetLimits ?? this.controlPlane.resolveBudget(options.context.research_mode);
     const budget = new ExecutionBudgetController(resolvedLimits);
 
     const descriptors = options.agentIds
@@ -1589,12 +2208,32 @@ export class MasterResearchOrchestrator {
       const waveResults = await Promise.all(
         wave.map(async (desc): Promise<AgentTaskResult> => {
           const t0 = Date.now();
+          const activityClass = inferAgentActivityClass(desc);
+
+          if (!this.controlPlane.isAgentEnabled(desc.id)) {
+            return {
+              agent_id: desc.id,
+              code: desc.code,
+              name: desc.name,
+              activity_class: activityClass,
+              status: "skipped",
+              elapsed_ms: 0,
+              produced_keys: [],
+              consumed_keys: [],
+              llm_calls_used: 0,
+              http_calls_used: 0,
+              warnings: [],
+              reason: "Disabled by administrator control plane (optional specialist).",
+            };
+          }
+
           const impl = this.registry.getImplementation(desc.id);
           if (!impl) {
             return {
               agent_id: desc.id,
               code: desc.code,
               name: desc.name,
+              activity_class: activityClass,
               status: "skipped",
               elapsed_ms: 0,
               produced_keys: [],
@@ -1614,6 +2253,7 @@ export class MasterResearchOrchestrator {
               agent_id: desc.id,
               code: desc.code,
               name: desc.name,
+              activity_class: activityClass,
               status: "budget_blocked",
               elapsed_ms: Date.now() - t0,
               produced_keys: [],
@@ -1631,6 +2271,7 @@ export class MasterResearchOrchestrator {
               agent_id: desc.id,
               code: desc.code,
               name: desc.name,
+              activity_class: activityClass,
               status: "skipped",
               elapsed_ms: Date.now() - t0,
               produced_keys: [],
@@ -1652,6 +2293,7 @@ export class MasterResearchOrchestrator {
               agent_id: desc.id,
               code: desc.code,
               name: desc.name,
+              activity_class: out.activity_class ?? activityClass,
               elapsed_ms: Date.now() - t0,
               consumed_keys: desc.required_evidence_keys,
               ...out,
@@ -1662,6 +2304,7 @@ export class MasterResearchOrchestrator {
               agent_id: desc.id,
               code: desc.code,
               name: desc.name,
+              activity_class: activityClass,
               status: "failed",
               elapsed_ms: Date.now() - t0,
               produced_keys: [],
@@ -1675,6 +2318,9 @@ export class MasterResearchOrchestrator {
           }
         }),
       );
+      for (const r of waveResults) {
+        this.controlPlane.recordAgentResult(r, options.context.symbol, options.context.run_id);
+      }
       allResults.push(...waveResults);
     }
 
@@ -1752,7 +2398,8 @@ export class MasterResearchOrchestrator {
   }
 }
 
-// Shared singleton registry + monitoring instance for live pipeline & diagnostics routes
+// Shared singleton registry, control plane + monitoring instance for live pipeline & diagnostics routes
+export const defaultAgentControlPlane = new AgentControlPlane();
 export const defaultAgentRegistry = new AgentRegistry();
 export const defaultAgentMonitor = new AgentMonitoringService();
 export const defaultProviderRouter = new ProviderRouter();
@@ -1760,4 +2407,5 @@ export const defaultMasterOrchestrator = new MasterResearchOrchestrator(
   defaultAgentRegistry,
   defaultAgentMonitor,
   defaultProviderRouter,
+  defaultAgentControlPlane,
 );

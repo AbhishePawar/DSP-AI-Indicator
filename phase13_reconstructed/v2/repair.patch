@@ -1,0 +1,624 @@
+--- a/api_platform/api/internal_research.py
++++ b/api_platform/api/internal_research.py
+@@ -163,6 +163,7 @@
+             identity, period_start=body.period_start, initial_documents=retained,
+             providers=providers,
+             indianapi_client=client, allow_recovery=allow_network,
++            allow_other_fiscal_years=_flag("DSP_INDIANAPI_OTHER_FISCAL_YEARS"),
+             amfi_provider=AmfiCaseProvider() if allow_network and _flag("DSP_INTERNAL_RESEARCH_AMFI_ENABLED") else None,
+             vendor_access_authorized=client is not None,
+             allow_discovery=allow_network and _flag("DSP_INTERNAL_RESEARCH_DISCOVERY_ENABLED"),
+--- a/data_engine/financial_statement/adapters.py
++++ b/data_engine/financial_statement/adapters.py
+@@ -566,6 +566,10 @@
+         require_authenticated_http_adapter,
+     )
+ 
++    if os.getenv("DSP_INVESTMENT_DATA_PROVIDER", "").strip().lower() == "indianapi":
++        from data_engine.indianapi_reviewed import configured_pair
++        return configured_pair().statements
++
+     memory_adapter_allowed(
+         "DSP_FINANCIAL_STATEMENT_MEMORY", connector="financial_statement"
+     )
+--- a/data_engine/financial_statement/service.py
++++ b/data_engine/financial_statement/service.py
+@@ -211,7 +211,7 @@
+             query.limit,
+             bool(query.include_restated),
+         )
+-        cached = self._cache.get(cache_key)
++        cached = None if self.provider_id == "indianapi_reviewed" else self._cache.get(cache_key)
+         if isinstance(cached, AuthenticatedFinancialStatements):
+             try:
+                 _validate_statement_identity(
+@@ -319,7 +319,8 @@
+                 cache_hit=False,
+             ),
+         )
+-        self._cache.set(cache_key, stamped, ttl_seconds=self._cache_ttl)
++        if self.provider_id != "indianapi_reviewed":
++            self._cache.set(cache_key, stamped, ttl_seconds=self._cache_ttl)
+         self.metrics.successes += 1
+         _LOG.info(
+             "financial_statement_ok",
+--- a/data_engine/investment_data_provider.py
++++ b/data_engine/investment_data_provider.py
+@@ -1,6 +1,6 @@
+ """Investment data provider selection for authenticated quote + statements.
+ 
+-``DSP_INVESTMENT_DATA_PROVIDER`` accepts unset/``auto``, ``http``, or ``upstox``.
++``DSP_INVESTMENT_DATA_PROVIDER`` accepts unset/``auto``, ``http``, ``upstox``, or ``indianapi``.
+ Upstox selection applies to market quotes only; financial statements retain their
+ separately configured authenticated HTTP route. Missing data is never fabricated.
+ """
+@@ -23,7 +23,7 @@
+ DSP_INVESTMENT_DATA_PROVIDER_ENV = "DSP_INVESTMENT_DATA_PROVIDER"
+ 
+ # Normalized selection values
+-InvestmentDataProvider = str  # "auto" | "http" | "upstox"
++InvestmentDataProvider = str  # "auto" | "http" | "upstox" | "indianapi"
+ 
+ 
+ def resolve_investment_data_provider(
+@@ -34,9 +34,9 @@
+     raw = str(env_map.get(DSP_INVESTMENT_DATA_PROVIDER_ENV) or "").strip().lower()
+     if not raw or raw in {"auto", "default"}:
+         return "auto"
+-    if raw in {"http", "upstox"}:
++    if raw in {"http", "upstox", "indianapi"}:
+         return raw
+     raise ConnectorConfigurationError(
+         f"P1-03: invalid {DSP_INVESTMENT_DATA_PROVIDER_ENV}={raw!r}; "
+-        "allowed values: auto, http, upstox (or unset)"
++        "allowed values: auto, http, upstox, indianapi (or unset)"
+     )
+--- a/data_engine/market_quote/adapters.py
++++ b/data_engine/market_quote/adapters.py
+@@ -353,6 +353,10 @@
+         require_authenticated_http_adapter,
+     )
+ 
++    if os.getenv("DSP_INVESTMENT_DATA_PROVIDER", "").strip().lower() == "indianapi":
++        from data_engine.indianapi_reviewed import configured_pair
++        return configured_pair().quotes
++
+     selected_provider = (
+         os.environ.get("DSP_INVESTMENT_DATA_PROVIDER", "").strip().lower()
+     )
+--- a/data_engine/market_quote/service.py
++++ b/data_engine/market_quote/service.py
+@@ -228,7 +228,7 @@
+             self.provider_id,
+             instrument,
+         )
+-        cached = self._cache.get(cache_key)
++        cached = None if self.provider_id == "indianapi_reviewed" else self._cache.get(cache_key)
+         if isinstance(cached, AuthenticatedMarketQuote):
+             try:
+                 validate_authenticated_quote(
+@@ -355,7 +355,8 @@
+                 metadata=dict(quote.provenance.metadata),
+             ),
+         )
+-        self._cache.set(cache_key, stamped, ttl_seconds=self._cache_ttl)
++        if self.provider_id != "indianapi_reviewed":
++            self._cache.set(cache_key, stamped, ttl_seconds=self._cache_ttl)
+         self.metrics.successes += 1
+         _LOG.info(
+             "market_quote_ok",
+--- a/dsp_platform/composition/authenticated_valuation.py
++++ b/dsp_platform/composition/authenticated_valuation.py
+@@ -300,6 +300,14 @@
+     return float(field.value)
+ 
+ 
++def _check_reviewed_pair(left, right):
++    ids = (left.provider_id, right.provider_id)
++    if "indianapi_reviewed" in ids:
++        digest = (left.metadata or {}).get("snapshot")
++        if ids[0] != ids[1] or not digest or digest != (right.metadata or {}).get("snapshot"):
++            raise AuthenticatedValuationError(f"{DATA_UNAVAILABLE} (inconsistent IndianAPI snapshot)")
++
++
+ def _reject_null_provider(provider_id: str, *, connector: str) -> None:
+     pid = str(provider_id or "").strip().lower()
+     if not pid or pid.startswith("null") or pid == "null":
+@@ -807,7 +815,8 @@
+     statements = _fetch_statements(
+         symbol,
+         exchange=exchange,
+-        currency=currency,
++        # Instrument currency is a trading hint only. Never relabel the filings.
++        currency="INR" if _canonical_valuation_exchange(exchange) in {"NSE", "BSE"} else currency,
+         statement_service=statement_service,
+         get_statements=get_statements,
+     )
+@@ -873,6 +882,7 @@
+     _reject_null_provider(statements.provenance.provider_id, connector="statements")
+     _reject_null_provider(quote.provenance.provider_id, connector="quote")
+ 
++    _check_reviewed_pair(statements.provenance, quote.provenance)
+     identity_symbol = str(statements.identity.symbol or "").strip().upper()
+     quote_symbol = str(quote.symbol or "").strip().upper()
+     if identity_symbol != symbol:
+--- a/dsp_platform/financial_statements.py
++++ b/dsp_platform/financial_statements.py
+@@ -73,7 +73,7 @@
+     instrument = Instrument(
+         symbol=symbol.strip().upper(),
+         asset_class=AssetClass.EQUITY,
+-        currency=currency,
++        currency="INR" if (exchange or "").strip().upper() in ("NSE","BSE","NSE_EQ","BSE_EQ") else currency,
+         exchange=exchange,
+     )
+     query = StatementQuery(
+@@ -98,7 +98,7 @@
+     instrument = Instrument(
+         symbol=symbol.strip().upper(),
+         asset_class=AssetClass.EQUITY,
+-        currency=currency,
++        currency="INR" if (exchange or "").strip().upper() in ("NSE","BSE","NSE_EQ","BSE_EQ") else currency,
+         exchange=exchange,
+     )
+     identity = _service().resolve_company(instrument)
+--- a/dsp_platform/research_retrieval/research_case.py
++++ b/dsp_platform/research_retrieval/research_case.py
+@@ -32,11 +32,23 @@
+     authorized_for_customer_display: bool = False
+ 
+ 
++def _annual_window(start, end, extended):
++    # Existing March coverage remains the default. Other fiscal calendars
++    # require explicit server opt-in, a month end and exactly twelve months.
++    from calendar import monthrange
++    if type(start) is not date or type(end) is not date:
++        return False
++    if end.month != 3 and extended is not True:
++        return False
++    return (end.day == monthrange(end.year, end.month)[1] and start.day == 1
++            and (end.year-start.year)*12+end.month-start.month == 11)
++
++
+ def run_research_case(identity, *, initial_documents=(), initial_structured=(),
+                       period_start=None, providers=(), indianapi_client=None,
+                       allow_recovery=False, vendor_access_authorized=False,
+                       amfi_provider=None, allow_discovery=False, discovery_mode="openai",
+-                      max_provider_calls=4, max_discovery_queries=1):
++                      max_provider_calls=4, max_discovery_queries=1, allow_other_fiscal_years=False):
+     """Server-owned callers supply reviewed identities and eligible providers.
+ 
+     No vendor values are returned, cached or marked verified. All provider
+@@ -58,8 +70,7 @@
+     eligible = (identity.exchange == "NSE" and identity.currency == "INR"
+                 and identity.asset_class == "equity"
+                 and identity.accounting_basis in {"consolidated", "standalone"}
+-                and (identity.period_end.month, identity.period_end.day) == (3, 31)
+-                and period_start == date(identity.period_end.year - 1, 4, 1))
++                and _annual_window(period_start, identity.period_end, allow_other_fiscal_years))
+     if gaps and allow_recovery is True and vendor_access_authorized is True:
+         status = "unsupported_context"
+         if eligible and indianapi_client is not None:
+--- /dev/null
++++ b/data_engine/indianapi_reviewed.py
+@@ -0,0 +1,286 @@
++"""Opt-in IndianAPI adapter pair. Only a trusted server review service can supply evidence.
++No route, environment flag or client payload can install a reviewer.
++"""
++from __future__ import annotations
++
++import os
++import re
++from collections import OrderedDict
++from dataclasses import dataclass
++from datetime import UTC, date, datetime
++from decimal import Decimal, localcontext
++from threading import Lock
++from time import monotonic
++from typing import Protocol
++
++from contracts.enums import AssetClass
++from data_engine.exceptions import ConnectorConfigurationError, InvalidProviderDataError
++from data_engine.financial_statement.adapters import build_statements_from_mapping
++from data_engine.financial_statement.models import CompanyIdentity, FinancialStatementProvenance
++from data_engine.financial_statement.service import FinancialStatementPort, StatementProviderHealth
++from data_engine.market_quote.adapters import build_quote_from_mapping
++from data_engine.market_quote.models import MarketQuoteProvenance
++from data_engine.market_quote.service import MarketQuotePort, QuoteProviderHealth
++from data_engine.market_quote.validation import QuoteFreshnessPolicy, validate_authenticated_quote
++
++
++@dataclass(frozen=True)
++class Review:
++    # Returned only after primary source, access and independent evidence checks.
++    isin: str
++    symbol: str
++    response_sha256: str
++    expires_at: datetime
++    annual: tuple[dict, ...]  # independent actual INR figures + filing provenance
++    quote_time: datetime      # independently established observation time
++    price: Decimal
++    quote_reference: str
++    basis: str
++    exchange: str
++    currency: str
++
++
++class Reviewer(Protocol):
++    def ready(self) -> bool: ...
++    def resolve_nse_isin(self, symbol: str) -> str: ...
++    def verify(self, symbol: str, isin: str, digest: str, candidates: dict, price: Decimal) -> Review: ...
++
++
++def require(ok, reason):
++    if not ok:
++        raise InvalidProviderDataError("IndianAPI: " + reason)
++
++
++def valid_isin(value):
++    if not isinstance(value, str) or not re.fullmatch(r"IN[A-Z0-9]{9}[0-9]", value):
++        return False
++    digits = "".join(str(int(c, 36)) for c in value)
++    return sum(sum(map(int, str(int(c) * (1 + i % 2))))
++               for i, c in enumerate(digits[::-1])) % 10 == 0
++
++
++def amount(value):
++    require(isinstance(value, (Decimal, int, str)) and not isinstance(value, bool)
++            and re.fullmatch(r"-?[0-9]{1,22}(?:\.[0-9]{1,12})?", str(value)), "invalid number")
++    return Decimal(value)
++
++
++def instant(value):
++    require(isinstance(value, datetime) and value.utcoffset() is not None, "timestamp missing zone")
++    return value
++
++
++# Explicit semantic allowlist. Do not equate cash + investments to cash, or
++# weighted average shares to current shares. Review must confirm field scope.
++FIELDS = {
++    "revenue": "vendor_revenue", "net_income": "vendor_net_income",
++    "total_assets": "vendor_total_assets", "total_equity": "vendor_total_equity",
++    "total_liabilities": "vendor_total_liabilities", "total_debt": "vendor_total_debt",
++    "current_assets": "vendor_current_assets", "current_liabilities": "vendor_current_liabilities",
++    "gross_profit": "vendor_gross_profit", "operating_income": "vendor_operating_income",
++    "cost_of_revenue": "vendor_cost_of_revenue", "long_term_debt": "vendor_long_term_debt",
++    "operating_cash_flow": "vendor_operating_cash_flow", "investing_cash_flow": "vendor_investing_cash_flow",
++    "financing_cash_flow": "vendor_financing_cash_flow", "capital_expenditures": "vendor_capex_signed",
++    "cash_and_equivalents": "vendor_cash_equivalents", "shares_outstanding": "vendor_common_shares",
++}
++REQUIRED = {"revenue", "net_income", "total_assets", "total_liabilities", "total_equity",
++            "operating_cash_flow", "investing_cash_flow", "capital_expenditures"}
++
++
++def annual_rows(normalized, review, today):
++    periods = [p for p in normalized["periods"] if p["provider_period_type"] == "Annual"]
++    periods.sort(key=lambda p: p["period_end"], reverse=True)
++    require(0 < len(review.annual) <= len(periods), "missing annual evidence")
++    rows, refs = [], {}
++    for p, ref in zip(periods, review.annual):
++        end = date.fromisoformat(p["period_end"])
++        filed = date.fromisoformat(ref["filing_date"])
++        require(end.isoformat() == ref["period_end"] and end <= filed <= today and
++                p["fiscal_year"] == ref["fiscal_year"], "period mismatch")
++        if rows:
++            require(350 <= (rows[-1]["period_end"] - end).days <= 380 and
++                    rows[-1]["fiscal_year"] == p["fiscal_year"] + 1, "annual gap")
++        require(not p["issues"] and all(c["status"] != "review_required"
++                for c in p["accounting_checks"].values()), "statement review required")
++        require(ref["basis"] == review.basis and ref["currency"] == "INR" and
++                ref["restated"] is False, "unsupported reporting context")
++        require(re.fullmatch("[a-f0-9]{64}", ref["document_sha256"]) and
++                ref["document_sha256"] != review.response_sha256, "missing independent filing")
++        refs[p["period_end"]] = ref["document_sha256"]
++        facts = ref["actual"]
++        require(REQUIRED <= facts.keys() <= FIELDS.keys(), "incomplete or unknown metrics")
++        row = dict(period_end=end, filing_date=filed, fiscal_year=p["fiscal_year"],
++                   period_type="annual", reporting_currency="INR", statement_basis=review.basis,
++                   unit_scale="actual", restated=False)
++        for name, checked in facts.items():
++            key = FIELDS[name]
++            if name == "revenue":
++                key = ref["revenue_key"]
++                require(key in ("vendor_revenue", "vendor_total_revenue"), "invalid revenue scope")
++            field = p["mapped_candidates"].get(key)
++            require(field and field["source_hash"] == review.response_sha256, "missing " + name)
++            scale = ref["share_scale" if name == "shares_outstanding" else "money_scale"]
++            require(type(scale) is int and scale in (1,1000,100000,1000000,10000000,1000000000),
++                    "unverified scale")
++            with localcontext() as ctx:
++                ctx.prec = 50
++                value = amount(field["decimal"]) * scale
++            if name == "capital_expenditures":
++                require(value <= 0, "unexpected capex sign")
++                value = -value
++            if name == "shares_outstanding":
++                require(value > 0 and value == int(value), "invalid shares")
++            require(value == amount(checked), "independent mismatch: " + name)
++            from dsp_platform.research_retrieval.financial_eligibility import financial_evidence_rejection_reason
++            from dsp_platform.research_retrieval.indianapi_governed import NAMES
++            record = ref["records"][name]
++            expected_metric = NAMES.get(name,name)
++            # Compatibility for independently reviewed legacy records.
++            if record.metric_name == name:
++                expected_metric = name
++            rejection = financial_evidence_rejection_reason(
++                record, ticker=review.symbol, metric_name=expected_metric, period=end.isoformat(),
++                units="shares" if name == "shares_outstanding" else "INR")
++            require(rejection is None and record.provenance.content_hash == ref["document_sha256"]
++                    and value == Decimal(str(record.metric_value)), "ineligible primary record: " + name)
++            row[name] = value
++        rows.append(row)
++    return rows, refs
++
++
++class Pair:
++    """Process-local single flight for the valuation pair. No persistent vendor payload."""
++    def __init__(self, client, reviewer):
++        self.client, self.reviewer = client, reviewer
++        self.lock, self.cache = Lock(), OrderedDict()
++        self.statements, self.quotes = Statements(self), Quotes(self)
++
++    def identity(self, instrument):
++        require(self.reviewer.ready() is True, "reviewer unavailable")
++        symbol = instrument.symbol
++        require(instrument.exchange in ("NSE", "NSE_EQ") and instrument.currency == "INR"
++                and instrument.asset_class == AssetClass.EQUITY, "unsupported instrument")
++        isin = self.reviewer.resolve_nse_isin(symbol)
++        require(valid_isin(isin) and instrument.isin in (None, isin), "independent identity mismatch")
++        return CompanyIdentity(symbol=symbol, exchange="NSE", currency="INR", isin=isin)
++
++    def read(self, instrument):
++        from dsp_platform.research_retrieval.indianapi_snapshot_normalization import normalize_stock_snapshot
++        from dsp_platform.research_retrieval.indianapi_normalizer import normalize_payload
++        ident = self.identity(instrument)
++        key = (ident.symbol, ident.isin)
++        with self.lock:
++            entry = self.cache.get(key)
++            if not entry or monotonic() >= entry[0]:
++                snap = self.client.stock(ident.symbol, isin=ident.isin)
++                self.cache[key] = (monotonic() + 30, snap)
++                self.cache.move_to_end(key)
++                while len(self.cache) > 8:
++                    self.cache.popitem(last=False)
++            else:
++                snap = entry[1]
++        def strict(*args, **kwargs):
++            result = normalize_payload(*args, **kwargs)
++            require(not result["rejected_periods"], "provider periods rejected")
++            return result
++        try:
++            normalized = normalize_stock_snapshot(snap, normalizer=strict)
++            from copy import deepcopy
++            price = amount(snap.payload["currentPrice"]["NSE"])
++            r = self.reviewer.verify(ident.symbol, ident.isin, snap.response_sha256,
++                                     deepcopy(normalized), price)
++            now = datetime.now(UTC)
++            require(isinstance(r, Review) and r.symbol == snap.symbol == ident.symbol
++                    and r.isin == ident.isin and r.exchange == "NSE" and r.currency == "INR"
++                    and r.basis in ("standalone", "consolidated")
++                    and r.response_sha256 == snap.response_sha256 and instant(r.expires_at) > now,
++                    "review missing, expired or mismatched")
++            retrieved = instant(datetime.fromisoformat(snap.retrieved_at))
++            require(-5 <= (now - retrieved).total_seconds() <= 300, "stale snapshot")
++            require(price > 0 and price == amount(r.price) and re.fullmatch("[a-f0-9]{64}", r.quote_reference)
++                    and r.quote_reference != r.response_sha256, "quote mismatch")
++            rows, refs = annual_rows(normalized, r, now.date())
++            meta = dict(provider_id="indianapi_reviewed", provider_name="IndianAPI",
++                        source_type="authenticated_http", retrieved_at=retrieved)
++            quote = build_quote_from_mapping(symbol=ident.symbol, payload=dict(
++                exchange="NSE", currency="INR", current_price=price),
++                provenance=MarketQuoteProvenance(**meta, as_of=instant(r.quote_time),
++                metadata={"snapshot": snap.response_sha256, "quote_reference": r.quote_reference}))
++            validate_authenticated_quote(quote, evaluation_time=now,
++                freshness_policy=QuoteFreshnessPolicy(max_age_seconds=300, allow_market_closed=False,
++                    max_future_seconds=5, require_timestamp=True, require_timezone=True))
++            return ident, rows, FinancialStatementProvenance(**meta, metadata={
++                "snapshot": snap.response_sha256, **refs}), quote
++        except (ValueError, TypeError, AttributeError, KeyError, ArithmeticError):
++            raise InvalidProviderDataError("IndianAPI: unusable evidence or provider schema") from None
++
++
++class Statements(FinancialStatementPort):
++    provider_id = "indianapi_reviewed"
++    def __init__(self, pair):
++        self.pair = pair
++
++    def resolve_company(self, instrument):
++        return self.pair.identity(instrument)
++
++    def health(self):
++        ready = self.pair.reviewer.ready() is True
++        return StatementProviderHealth(self.provider_id, ready, ready, "configuration only, not live proof")
++
++    def get_statements(self, query):
++        require(query.period_type in (None, "annual") and type(query.limit) is int and
++                query.limit > 0, "annual statement query required")
++        ident, rows, provenance, _ = self.pair.read(query.instrument)
++        return build_statements_from_mapping(symbol=ident.symbol, payload={
++            "identity": ident.to_dict(), "reporting_currency": "INR",
++            "periods": rows[:query.limit]}, provenance=provenance)
++
++
++class Quotes(MarketQuotePort):
++    provider_id = "indianapi_reviewed"
++    def __init__(self, pair):
++        self.pair = pair
++
++    def health(self):
++        ready = self.pair.reviewer.ready() is True
++        return QuoteProviderHealth(self.provider_id, ready, ready, "configuration only, not live proof")
++
++    def get_quote(self, instrument):
++        return self.pair.read(instrument)[3]
++
++
++_lock = Lock()
++_pair = None
++
++
++def install_reviewed_provider(reviewer: Reviewer):
++    """Server bootstrap only. No client or environment-supplied evidence."""
++    global _pair
++    from dsp_platform.research_retrieval.indianapi_primary import IndianApiPrimary
++    from data_engine.connector_framework.production_profile import memory_adapter_allowed
++    from data_engine.investment_data_provider import resolve_investment_data_provider
++    with _lock:
++        if _pair is not None or resolve_investment_data_provider() != "indianapi":
++            raise ConnectorConfigurationError("IndianAPI selection or installation conflict")
++        for key, connector in (("DSP_MARKET_QUOTE_MEMORY","market_quote"),
++                               ("DSP_FINANCIAL_STATEMENT_MEMORY","financial_statement")):
++            memory_adapter_allowed(key, connector=connector)
++        if not all(os.getenv(k, "").lower().strip() in ("true","1","yes","on") for k in
++                   ("DSP_INDIANAPI_ENABLED","DSP_INDIANAPI_ACCESS_AUTHORIZED")):
++            raise ConnectorConfigurationError("IndianAPI disabled or access unauthorized")
++        from dsp_platform.research_retrieval.indianapi_governed import GovernedReviewer
++        if type(reviewer) is not GovernedReviewer or reviewer.ready() is not True:
++            raise ConnectorConfigurationError("IndianAPI independent reviewer required")
++        try:
++            client = IndianApiPrimary(api_key=os.getenv("DSP_INDIANAPI_API_KEY",""),
++                host=os.getenv("DSP_INDIANAPI_HOST","stock.indianapi.in"), enabled=True, access_authorized=True)
++        except ValueError:
++            raise ConnectorConfigurationError("IndianAPI configuration invalid") from None
++        _pair = Pair(client, reviewer)
++
++
++def configured_pair():
++    with _lock:
++        if _pair is None or _pair.reviewer.ready() is not True:
++            raise ConnectorConfigurationError("IndianAPI trusted reviewer not installed or unavailable")
++        return _pair
+--- /dev/null
++++ b/dsp_platform/research_retrieval/indianapi_governed.py
+@@ -0,0 +1,131 @@
++"""Join independently released server evidence with one vendor snapshot.
++No HTTP input, authority issuance, or implicit permission to publish.
++"""
++from dataclasses import dataclass
++from datetime import date, datetime, UTC
++from decimal import Decimal
++from typing import Protocol
++from contracts.enums import AssetClass
++from data_engine.indianapi_reviewed import Review, require, instant, amount, valid_isin
++from .ai_research_orchestrator import ResearchRequest
++from .financial_reconciliation import ContextualEvidence, MetricRequirement, reconcile
++from .financial_eligibility import financial_evidence_rejection_reason
++
++NAMES = {"net_income":"net_profit", "total_equity":"equity",
++         "capital_expenditures":"capital_expenditure","shares_outstanding":"outstanding_shares"}
++CORE = ("revenue","net_income","total_assets","total_equity","total_liabilities",
++        "operating_cash_flow","investing_cash_flow","capital_expenditures","shares_outstanding")
++
++
++@dataclass(frozen=True, slots=True)
++class AnnualRequest(ResearchRequest):
++    def required_metrics(self):
++        return ResearchRequest.required_metrics(self) + ("investing_cash_flow",)
++
++
++@dataclass(frozen=True)
++class Filing:
++    start: date
++    end: date
++    fiscal_year: int
++    filed: date
++    digest: str
++    money_scale: int
++    share_scale: int
++    revenue_key: str
++    evidence: tuple[ContextualEvidence, ...]
++    restated: bool
++
++
++@dataclass(frozen=True)
++class Release:
++    symbol: str
++    isin: str
++    exchange: str
++    currency: str
++    snapshot: str
++    basis: str
++    filings: tuple[Filing, ...]
++    price: Decimal
++    quote_time: datetime
++    quote_hash: str
++    expires: datetime
++    identity_verified: bool
++    quote_verified: bool
++    valuation_permitted: bool
++    semantics_verified: bool
++
++
++class Authority(Protocol):
++    # Trusted server service only. Include ALL conflicting records and revocations.
++    def ready(self) -> bool: ...
++    def resolve_nse_isin(self, symbol: str) -> str: ...
++    def lookup(self, symbol: str, isin: str, digest: str) -> Release | None: ...
++
++
++def checked_year(f, release):
++    require(type(f) is Filing and f.restated is False and
++            350 <= (f.end-f.start).days+1 <= 380 and
++            f.end <= f.filed <= datetime.now(UTC).date(), "invalid filing context")
++    req = AnnualRequest(release.symbol,"NSE","INR",AssetClass.EQUITY,f.end,release.isin)
++    # Rebind only after matching all original request fields, including subtype.
++    expected = ResearchRequest(release.symbol,"NSE","INR",AssetClass.EQUITY,f.end,release.isin)
++    require(isinstance(f.evidence,tuple) and 0 < len(f.evidence) <= 2048, "missing evidence")
++    batch = []
++    for item in f.evidence:
++        require(type(item) is ContextualEvidence and item.request == expected and
++                item.period_start == f.start and item.accounting_basis == release.basis,
++                "unmatched evidence context")
++        batch.append(ContextualEvidence(req,f.start,release.basis,item.record))
++    period = f.end.isoformat()
++    requirements = tuple(MetricRequirement(NAMES.get(k,k),
++        "shares" if k=="shares_outstanding" else "INR",period,f.start,release.basis) for k in CORE)
++    for e in batch:
++        for m in requirements:
++            if str(e.record.metric_name).strip().casefold()==m.metric:
++                require(financial_evidence_rejection_reason(e.record,ticker=req.symbol,
++                    metric_name=m.metric,period=period,units=m.units) is None,
++                    "rejected or unresolved primary evidence")
++    result = reconcile(req,requirements,tuple(batch))
++    require(not result.missing_metrics and not result.conflicting_metrics, "unreconciled financials")
++    actual,records = {},{}
++    for key,m in zip(CORE,result.metrics,strict=True):
++        require(m.status=="eligible_for_review" and m.value is not None,"missing metric")
++        matches = [e.record for e in batch if e.record.metric_name == m.metric and
++                   e.record.provenance.content_hash == f.digest and
++                   e.record.provenance.published_at[:10] == f.filed.isoformat() and
++                   e.record.evidence_id in m.evidence_ids]
++        require(bool(matches),"missing filing-linked evidence")
++        records[key] = matches[0]
++        actual[key] = format(m.value,"f")
++    return dict(period_end=period,fiscal_year=f.fiscal_year,filing_date=f.filed.isoformat(),
++        basis=release.basis,currency="INR",restated=False,document_sha256=f.digest,
++        money_scale=f.money_scale,share_scale=f.share_scale,revenue_key=f.revenue_key,
++        actual=actual,records=records)
++
++
++class GovernedReviewer:
++    def __init__(self, authority: Authority):
++        self.authority = authority
++
++    def ready(self):
++        return self.authority.ready() is True
++
++    def resolve_nse_isin(self,symbol):
++        return self.authority.resolve_nse_isin(symbol)
++
++    def verify(self,symbol,isin,digest,candidates,price):
++        require(self.ready() and valid_isin(isin) and self.resolve_nse_isin(symbol)==isin
++                and candidates["symbol"]==symbol and candidates["response_sha256"]==digest,
++                "identity or source mismatch")
++        r = self.authority.lookup(symbol,isin,digest)
++        require(type(r) is Release and r.symbol==symbol and r.isin==isin and
++                r.exchange=="NSE" and r.currency=="INR" and r.snapshot==digest and
++                r.basis in ("consolidated","standalone") and
++                all(x is True for x in (r.identity_verified,r.quote_verified,
++                    r.valuation_permitted,r.semantics_verified)) and
++                instant(r.expires)>datetime.now(UTC) and amount(r.price)==price and
++                isinstance(r.filings,tuple) and 1<=len(r.filings)<=100, "missing independent release")
++        years=tuple(checked_year(f,r) for f in r.filings)
++        return Review(isin,symbol,digest,r.expires,years,r.quote_time,r.price,
++                      r.quote_hash,r.basis,"NSE","INR")

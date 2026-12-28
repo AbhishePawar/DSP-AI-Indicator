@@ -1,4 +1,7 @@
 [install]
+# Use hoisted linker for workspace compatibility and fast, reliable container startup
+# without isolated symlink stalls on FUSE filesystems.
+linker = "hoisted"
 # Prefer cached package manifests and tarballs on startup to avoid unnecessary
 # registry round-trips during container boot.
 prefer = "offline"

@@ -60,6 +60,21 @@ export type ExtractedDocumentMetrics = {
   wale_years: number | null;
 };
 
+export type CorporateDocumentSignals = {
+  management_commentary: string[];
+  segment_performance: string[];
+  capex_plans: string[];
+  management_guidance: string[];
+  order_book: string[];
+  capacity_expansion: string[];
+  pricing_power: string[];
+  raw_material_exposure: string[];
+  related_party_transactions: string[];
+  auditor_observations: string[];
+  contingent_liabilities: string[];
+  future_opportunities: string[];
+};
+
 export type AnalyzedFinancialDocument = {
   document_id: string;
   document_type: FinancialDocumentType;
@@ -79,6 +94,7 @@ export type AnalyzedFinancialDocument = {
   liquidity_summary: string | null;
   key_drivers: string[];
   key_risks: string[];
+  corporate_signals?: CorporateDocumentSignals;
   evidence_references: DocumentEvidenceReference[];
   extracted_metrics: ExtractedDocumentMetrics;
   retrieved_at: string;
@@ -93,6 +109,7 @@ export type DocumentAnalysisBundle = {
   primary_credit_rating: string | null;
   primary_rating_agency: string | null;
   consolidated_metrics: ExtractedDocumentMetrics;
+  consolidated_corporate_signals?: CorporateDocumentSignals;
   key_drivers: string[];
   key_risks: string[];
   liquidity_summary: string | null;
@@ -197,6 +214,40 @@ function emptyExtractedMetrics(): ExtractedDocumentMetrics {
   };
 }
 
+export function emptyCorporateSignals(): CorporateDocumentSignals {
+  return {
+    management_commentary: [],
+    segment_performance: [],
+    capex_plans: [],
+    management_guidance: [],
+    order_book: [],
+    capacity_expansion: [],
+    pricing_power: [],
+    raw_material_exposure: [],
+    related_party_transactions: [],
+    auditor_observations: [],
+    contingent_liabilities: [],
+    future_opportunities: [],
+  };
+}
+
+function countCorporateSignals(signals: CorporateDocumentSignals): number {
+  return (
+    signals.management_commentary.length +
+    signals.segment_performance.length +
+    signals.capex_plans.length +
+    signals.management_guidance.length +
+    signals.order_book.length +
+    signals.capacity_expansion.length +
+    signals.pricing_power.length +
+    signals.raw_material_exposure.length +
+    signals.related_party_transactions.length +
+    signals.auditor_observations.length +
+    signals.contingent_liabilities.length +
+    signals.future_opportunities.length
+  );
+}
+
 function cleanHtmlToPlainText(html: string): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
@@ -288,10 +339,12 @@ export function extractStructuredDocumentFindings(options: {
   liquidity_summary: string | null;
   key_drivers: string[];
   key_risks: string[];
+  corporate_signals: CorporateDocumentSignals;
   metrics: ExtractedDocumentMetrics;
 } {
   const { text, agency } = options;
   const metrics = emptyExtractedMetrics();
+  const corporateSignals = emptyCorporateSignals();
 
   // Credit rating grade extraction (strict boundary prevents prose false positives like "ICRA An Affiliate")
   const ratingMatch = text.match(
@@ -435,6 +488,92 @@ export function extractStructuredDocumentFindings(options: {
     ) {
       liquiditySummary = `[${agency}] ${s}`;
     }
+    if (
+      corporateSignals.management_commentary.length < 2 &&
+      /(?:ceo|cfo|managing\s+director|management|we\s+(?:delivered|achieved|continue|expect|remain|saw)|chairperson|commentary)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.management_commentary.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.segment_performance.length < 2 &&
+      /(?:segment|vertical|bfsi|retail|manufacturing|north\s+america|europe|india\s+business|geography|business\s+unit|division)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.segment_performance.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.capex_plans.length < 2 &&
+      /(?:capex|capital\s+expenditure|capital\s+outlay|investment\s+plan|greenfield|brownfield)/i.test(s)
+    ) {
+      corporateSignals.capex_plans.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.management_guidance.length < 2 &&
+      /(?:guidance|outlook|target\s+margin|aspiration|fy2[5-9]|fy30|pipeline\s+remains|expects?\s+growth)/i.test(s)
+    ) {
+      corporateSignals.management_guidance.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.order_book.length < 2 &&
+      /(?:order\s+book|total\s+contract\s+value|\btcv\b|deal\s+wins?|backlog|order\s+inflow)/i.test(s)
+    ) {
+      corporateSignals.order_book.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.capacity_expansion.length < 2 &&
+      /(?:capacity\s+expansion|installed\s+capacity|commissioning|new\s+plant|mw\b|gw\b|utilization|store\s+addition)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.capacity_expansion.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.pricing_power.length < 2 &&
+      /(?:pricing\s+power|price\s+hike|realization|realisation|billing\s+rate|pass[- ]through|gross\s+margin\s+expansion)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.pricing_power.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.raw_material_exposure.length < 2 &&
+      /(?:raw\s+material|input\s+cost|crude\s+oil|commodity\s+price|pet\s+resin|titanium\s+dioxide|supply\s+chain)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.raw_material_exposure.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.related_party_transactions.length < 2 &&
+      /(?:related\s+party|arm'?s\s+length|associate\s+company|promoter\s+group\s+entity)/i.test(s)
+    ) {
+      corporateSignals.related_party_transactions.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.auditor_observations.length < 2 &&
+      /(?:statutory\s+auditor|independent\s+auditor|unmodified\s+opinion|emphasis\s+of\s+matter|key\s+audit\s+matter|internal\s+financial\s+controls)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.auditor_observations.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.contingent_liabilities.length < 2 &&
+      /(?:contingent\s+liabilit|tax\s+demand|disputed\s+dues|legal\s+proceedings|arbitration|litigation)/i.test(s)
+    ) {
+      corporateSignals.contingent_liabilities.push(`[${agency}] ${s}`);
+    }
+    if (
+      corporateSignals.future_opportunities.length < 2 &&
+      /(?:ai\s+|generative\s+ai|cloud\s+migration|digital\s+transformation|new\s+product|international\s+expansion|market\s+share\s+gain|tailwind)/i.test(
+        s,
+      )
+    ) {
+      corporateSignals.future_opportunities.push(`[${agency}] ${s}`);
+    }
   }
 
   return {
@@ -443,6 +582,7 @@ export function extractStructuredDocumentFindings(options: {
     liquidity_summary: liquiditySummary,
     key_drivers: keyDrivers,
     key_risks: keyRisks,
+    corporate_signals: corporateSignals,
     metrics,
   };
 }
@@ -456,15 +596,24 @@ function buildPageReferences(options: {
 }): DocumentEvidenceReference[] {
   const { documentId, sourceUrl, publicationDate, pages, findings } = options;
   const refs: DocumentEvidenceReference[] = [];
+  const cs = findings.corporate_signals;
   const targets: Array<{ hint: string; snippet: string }> = [
     ...findings.key_drivers.map((s) => ({ hint: "key_driver", snippet: s })),
     ...findings.key_risks.map((s) => ({ hint: "key_risk", snippet: s })),
     ...(findings.liquidity_summary
       ? [{ hint: "liquidity", snippet: findings.liquidity_summary }]
       : []),
+    ...cs.order_book.map((s) => ({ hint: "order_book", snippet: s })),
+    ...cs.management_guidance.map((s) => ({ hint: "management_guidance", snippet: s })),
+    ...cs.capex_plans.map((s) => ({ hint: "capex_plans", snippet: s })),
+    ...cs.segment_performance.map((s) => ({ hint: "segment_performance", snippet: s })),
+    ...cs.auditor_observations.map((s) => ({ hint: "auditor_observations", snippet: s })),
+    ...cs.contingent_liabilities.map((s) => ({ hint: "contingent_liabilities", snippet: s })),
+    ...cs.management_commentary.map((s) => ({ hint: "management_commentary", snippet: s })),
+    ...cs.future_opportunities.map((s) => ({ hint: "future_opportunities", snippet: s })),
   ];
 
-  for (const t of targets.slice(0, 6)) {
+  for (const t of targets.slice(0, 8)) {
     const needle = t.snippet.replace(/^\[[^\]]+\]\s*/, "").slice(0, 48).toLowerCase();
     let matchedPage: number | null = pages.length === 1 ? pages[0]!.page_number : null;
     for (const p of pages) {
@@ -562,7 +711,8 @@ function hasSubstantiveExtractedEvidence(
     hasMetric ||
     findings.key_drivers.length > 0 ||
     findings.key_risks.length > 0 ||
-    Boolean(findings.liquidity_summary)
+    Boolean(findings.liquidity_summary) ||
+    countCorporateSignals(findings.corporate_signals) >= 1
   );
 }
 
@@ -666,6 +816,7 @@ async function fetchAndAnalyzePdfUrl(options: {
       liquidity_summary: findings.liquidity_summary,
       key_drivers: findings.key_drivers,
       key_risks: findings.key_risks,
+      corporate_signals: findings.corporate_signals,
       evidence_references: refs,
       extracted_metrics: findings.metrics,
       retrieved_at: retrievedAt,
@@ -802,6 +953,7 @@ async function fetchAndAnalyzeSingleDocument(options: {
               liquidity_summary: findings.liquidity_summary,
               key_drivers: findings.key_drivers,
               key_risks: findings.key_risks,
+              corporate_signals: findings.corporate_signals,
               evidence_references: buildPageReferences({
                 documentId,
                 sourceUrl: cleanUrl,
@@ -917,6 +1069,7 @@ async function fetchAndAnalyzeSingleDocument(options: {
       liquidity_summary: findings.liquidity_summary,
       key_drivers: findings.key_drivers,
       key_risks: findings.key_risks,
+      corporate_signals: findings.corporate_signals,
       evidence_references: refs,
       extracted_metrics: findings.metrics,
       retrieved_at: retrievedAt,
@@ -1003,7 +1156,28 @@ export async function retrieveAndAnalyzePrimaryDocuments(options: {
     .sort((a, b) => b.score - a.score);
 
   const htmlTargets = ranked.filter((r) => r.isHtmlRationale).slice(0, 2);
-  const pdfTargets = ranked.filter((r) => !r.isHtmlRationale && r.isPdfTarget).slice(0, 2);
+
+  // Select up to 4 type-diverse PDFs so Rating PDFs (A09/A10), Annual/Quarterly Reports (A11),
+  // Investor Presentations (A12), and Earnings Call Transcripts (A13) are all covered cleanly.
+  const pdfPool = ranked.filter((r) => !r.isHtmlRationale && r.isPdfTarget);
+  const pdfTargets: typeof pdfPool = [];
+  const pickOneByTypes = (types: FinancialDocumentType[]) => {
+    const match = pdfPool.find(
+      (r) =>
+        types.includes(classifyDocumentType(r.url, r.label)) &&
+        !pdfTargets.some((p) => p.url === r.url),
+    );
+    if (match) pdfTargets.push(match);
+  };
+  pickOneByTypes(["care_rating", "icra_rating"]);
+  pickOneByTypes(["earnings_transcript"]);
+  pickOneByTypes(["investor_presentation"]);
+  pickOneByTypes(["annual_report", "quarterly_result"]);
+  for (const r of pdfPool) {
+    if (pdfTargets.length >= 4) break;
+    if (!pdfTargets.some((p) => p.url === r.url)) pdfTargets.push(r);
+  }
+
   const metaTargets = ranked
     .filter(
       (r) =>
@@ -1042,6 +1216,7 @@ export async function retrieveAndAnalyzePrimaryDocuments(options: {
 
   const allDocs = [...analyzedHtml, ...analyzedPdf, ...metaDocs];
   const consolidated = emptyExtractedMetrics();
+  const consolidatedSignals = emptyCorporateSignals();
   let primaryCreditRating: string | null = null;
   let primaryRatingAgency: string | null = null;
   let liquiditySummary: string | null = null;
@@ -1062,13 +1237,23 @@ export async function retrieveAndAnalyzePrimaryDocuments(options: {
       liquiditySummary = d.liquidity_summary;
     }
     for (const drv of d.key_drivers) {
-      if (keyDrivers.length < 5 && !keyDrivers.includes(drv)) keyDrivers.push(drv);
+      if (keyDrivers.length < 6 && !keyDrivers.includes(drv)) keyDrivers.push(drv);
     }
     for (const rsk of d.key_risks) {
-      if (keyRisks.length < 5 && !keyRisks.includes(rsk)) keyRisks.push(rsk);
+      if (keyRisks.length < 6 && !keyRisks.includes(rsk)) keyRisks.push(rsk);
     }
     for (const ref of d.evidence_references) {
-      if (evidenceRefs.length < 12) evidenceRefs.push(ref);
+      if (evidenceRefs.length < 18) evidenceRefs.push(ref);
+    }
+    if (d.corporate_signals) {
+      const mergeSignal = (key: keyof CorporateDocumentSignals) => {
+        for (const item of d.corporate_signals![key]) {
+          if (consolidatedSignals[key].length < 4 && !consolidatedSignals[key].includes(item)) {
+            consolidatedSignals[key].push(item);
+          }
+        }
+      };
+      (Object.keys(consolidatedSignals) as Array<keyof CorporateDocumentSignals>).forEach(mergeSignal);
     }
     const m = d.extracted_metrics;
     consolidated.credit_rating = consolidated.credit_rating ?? m.credit_rating;
@@ -1095,6 +1280,7 @@ export async function retrieveAndAnalyzePrimaryDocuments(options: {
     primary_credit_rating: primaryCreditRating,
     primary_rating_agency: primaryRatingAgency,
     consolidated_metrics: consolidated,
+    consolidated_corporate_signals: consolidatedSignals,
     key_drivers: keyDrivers,
     key_risks: keyRisks,
     liquidity_summary: liquiditySummary,
